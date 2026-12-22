@@ -1,6 +1,6 @@
 # Personal Agent 1.0
 
-面向个人科研和知识工作的 Codex Skill。用一个入口处理跨任务请求，按需读取相关指南。
+个人科研与知识工作共用一个入口。先找当前要做的判断，再按需要接上文献、数据、代码或图稿。已有的题录、计数表、对照条件和来源直接复用。
 
 > `$personal-agent` 先译图 2b 的图注，再说这个方法能不能用在我们的独立队列里，给我一段能放进周报的话。
 
@@ -45,13 +45,15 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 [查询脚本](scripts/science.py) 使用 Python 3.12 标准库，在仓库根目录可直接试用。
 
 ```sh
-python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte
+python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte --zotero
 python scripts/science.py papers "hematopoietic aging" --limit 2
 ```
 
+例中的 `--zotero` 会直接用查到的论文在本机只读查重，也支持批量基因。不同基因命中同一篇文章时保留各自的关联，判断独立证据时只算一次。未配置本机库可去掉该参数。
+
 ## 单细胞与空间组学
 
-[组学方法目录](references/omics-catalog.md)保留暂未使用的分析技能。按中文用途、软件英文名、平台或输入查找，打开对应原始指南和示例。上游有代码、本机已试用、课题已验证分别记录。
+[组学方法目录](references/omics-catalog.md)保留暂未使用的分析技能。按中文用途、软件英文名、平台或输入查找，打开对应原始指南和示例。目录区分上游资料、本机试用与课题验证。
 
 按输入选模块。项目环境已满足依赖时直接复用。也可在独立的 Python 3.12 环境安装 `anndata==0.12.19`，包含这三个脚本需要的 Python 依赖。Windows 本机约定的独立解释器位置为 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。示例命令见对应指南。
 
@@ -73,6 +75,8 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 ## 跨 Agent 共享记忆
 
+[按问题协作](references/knowledge.md#协作与交接)。例如核对一个候选基因，可分别查原始实验图、模型训练时用过的关系和留出队列结果。汇总时追到同一份材料，先排除重复来源和开发先验，再判断有哪些独立证据。冲突会改变结论时安排独立复核，最终图表和记录由指定的一方更新。
+
 本机各客户端共用[同一个读写入口](scripts/shared_memory.py)。接手先按项目查已确认决定和原始出处。新的经验先进入候选，用户确认后才生效。同一项目、同一主题只返回当前决定，旧版保留替代关系。周六复盘同时看新候选和返工标记。
 
 命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 [shared_memory.py](scripts/shared_memory.py) 的绝对路径、`serve`。它提供 `recall`、`propose` 和三个公开数据查询工具 `gene_evidence`、`search_papers`、`preprint_history`。确认和停用决定走[本机命令](references/knowledge.md#接续与记忆)。不启动网络监听。
@@ -93,26 +97,29 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 吸纳了哪些项目
 
-| 来源 | 融入的做法 |
-| --- | --- |
-| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、正向和竞争标记、按空间平台选择方法、分区置换。标记与邻域脚本按本工作流独立实现 |
-| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分组成与表达，比较前判断混杂，按点位或细胞选空间分析。仓库已归档，示例需核实版本和数据层 |
-| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | AnnData 计数层、分组求和与元数据对齐，差异分析前核对样本与设计 |
-| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按来源选库、跨库核对标识、精简证据输出，从已完成工作中提炼可复用步骤 |
-| [Nature Skills](https://github.com/Yuan1z0825/nature-skills) | 对照原图与原文，按需配合文献、统计、绘图和润色技能 |
-| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills) | 从竞争解释、评测公平性和证据链判断选题与论文主张 |
-| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 沿用现有笔记、双链、Bases 视图和 Canvas |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | 先找具体失败，控制修改和验证范围 |
-| [ANWS](https://github.com/Haaaiawd/ANWS) | 追溯实际交付包，分析 Git 共改与复杂度热点 |
-| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地 MCP 共享项目决定，按来源检索，区分临时要求与长期偏好，候选经确认后替代旧决定 |
-| [Harness²](https://github.com/google-research/harness2) | 用相同输入比较改动前后，再用相邻任务检查副作用 |
-| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 按需追问方案、接续教学、任务复盘和精简指令 |
+13 个来源按用途合并。表中“借鉴”说明采纳的方法，“本地实现”说明仓库提供的功能，“按需调用”依赖已安装的专项技能。每项链接指向实际执行位置。
 
-指南可独立使用，专项技能按需另装。已有 [Trellis](https://github.com/mindfold-ai/Trellis) 的项目沿用其工作流。
+| 来源 | 保留的长处 | 在本项目中的落点 |
+| --- | --- | --- |
+| [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/research.md#稿件与图)复用同一版本的原文，9 个专项按需调用，共用 `nature-shared` 资料 |
+| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [研究判断](references/research.md)串联竞争解释、可比对照与图表，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） |
+| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询实现](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集 |
+| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/single-cell.md#注释与标记)与[邻域分析](references/spatial.md#切片内邻域)独立实现，索引 44 项 |
+| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | [单细胞](references/single-cell.md)和[空间组学](references/spatial.md)借鉴选型，索引 29 项，原库已归档 |
+| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | 改编 [pseudobulk](scripts/omics_pseudobulk.py)，索引 58 项。三家[备查目录](references/omics-catalog.md)合计 131 项 |
+| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/knowledge.md#整理-obsidian)，按需调用库内 Markdown、Bases、Canvas 和 CLI |
+| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接 | [共享记忆](scripts/shared_memory.py)独立实现项目召回、候选和确认，区分临时要求与长期决定 |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) |
+| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 |
+| [Harness²](https://github.com/google-research/harness2) | 用相同输入重现问题，再查相邻任务 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围 | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 |
+| [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件 | [Git 共改与复杂度热点](references/engineering.md#git-漏改与回归)提供两个改编脚本 |
+
+本机 Nature 论文卡预处理已适配 Reader 的 `paper.title`、`blocks[].original_text` 和原图页码。该适配在本机 Nature 扩展，当前仓库只保留[交接规则](references/reading.md#从论文到课题)。更新专项后若出现空正文，先检查上述字段。
 
 ## 外部导航
 
-[Awesome · 按主题浏览资源清单](https://github.com/sindresorhus/awesome) 仅作导航。
+[Awesome](https://github.com/sindresorhus/awesome) 仅作资源导航。已有 [Trellis](https://github.com/mindfold-ai/Trellis) 的项目沿用项目约定。Biomni 的下载包未纳入，Antigravity 全库未引入。Dot 负责转交本机任务，Zotero 负责文献管理，均不计入上表。
 
 ## 脚本许可
 

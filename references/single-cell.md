@@ -22,7 +22,7 @@ python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --laye
 
 [标记脚本](../scripts/omics_markers.py)按 `var_names` 精确匹配。每个单位内对比该簇和其余簇，`fraction_in/out` 为实测细胞中检出比例，分母看 `measured_in/out`。没有同单位对照或基因缺测时为 `NA`。先分物种和面板，合并时填的零无法识别为未测。需同供者同条件对照时先分条件。这里没有做自动注释、显著性检验或删细胞。
 
-需要 DotPlot 时，先对齐细胞键，注明点大小的检出分母、颜色的表达层和缩放方向。可参考 [Seurat DotPlot](https://github.com/ning2978/codex-omics-skills/tree/main/skills/render-scrna-dotplot) 的数值定义，沿用[现有图稿](research.md#稿件与图)的可编辑格式。
+需要 DotPlot 时，先对齐细胞键，注明点大小的检出分母、颜色的表达层和缩放方向。可参考 [Seurat DotPlot](omics-catalog.md#聚类与注释) 的数值定义，沿用[现有图稿](research.md#稿件与图)的可编辑格式。
 
 ## 组成与表达
 
@@ -36,15 +36,10 @@ python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type --metadata co
 
 [汇总脚本](../scripts/omics_pseudobulk.py)将计数按基因求和，`counts.csv` 的列逐一对应 `samples.csv` 的 `pseudobulk_id`。核对 `n_cells`、总计数及未覆盖的组。只在确认 X 就是计数时改用 `--use-x`。整份对象需放入内存，大型图谱用项目已有的分块读取流程。配对或纵向设计把条件、时间点等加入 `--by`，模型保留个体配对。多物种分别分析，再按[同源映射](science.md#查基因与证据)对照效应方向。
 
-汇总完成后先数每类细胞的独立个体，检查设计能否分离目标效应及残差自由度。配对条件可用 `~ donor + condition`，个体内恒定的年龄组不能再和个体固定效应同时估计。缺重复时只做描述。再按适用模型检验，报告效应、区间和多重校正。进入[富集](science.md#候选列表与本地富集)时沿用该对比可入选的基因。大类变化可能来自亚型组成，必要时在相同阶段内重比。
+汇总完成后先数每类细胞的独立个体，检查设计能否分离目标效应及残差自由度。配对条件可用 `~ donor + condition`，个体内恒定的年龄组不能再和个体固定效应同时估计。缺重复时只做描述。再按适用模型检验，报告效应、区间和多重校正。将检验结果交给[候选与富集](science.md#候选列表与本地富集)。大类变化可能来自亚型组成，必要时在相同阶段内重比。
 
 ## 按需扩展
 
-下表给出选择依据。查具体入口时用[组学方法目录](omics-catalog.md)，包括暂未使用的分析。首次使用先查输入是否满足，拿已知例子核对会影响解释的结果，再按[实际验证范围](improvement.md#验证)记录。
+新供者泛化先看[聚类与注释](omics-catalog.md#聚类与注释)中的整合对照，按供者留出。比较组间变化查[丰度与表达](omics-catalog.md#丰度与表达)，注意模型需要的矩阵方向和样本顺序。
 
-| 问题 | 选用条件与核对重点 |
-| --- | --- |
-| [批次整合](https://github.com/GPTomics/bioSkills/tree/main/single-cell/batch-integration)与 [scVI](https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/scvi-tools) | 有共同细胞群再做方法对照。若评估新供者，按供者留出，避免参考泄漏 |
-| [差异丰度](https://github.com/GPTomics/bioSkills/tree/main/single-cell/differential-abundance)与 [PyDESeq2](https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/pydeseq2) | 分开丰度和计数模型。传入 DE 前核对矩阵方向、样本顺序、对比方向与可估计性 |
-| [轨迹、调控网络、通讯及 VDJ](https://github.com/ning2978/codex-omics-skills/tree/main/skills/single-cell/python) | 分别核对起点与方向依据、基因覆盖、细胞组成及条码配对。拟时序、推断调控和通讯分数均需独立验证 |
-| [scATAC、多模态、谱系与其他单细胞专题](https://github.com/GPTomics/bioSkills/tree/main/single-cell) | 从各自的测量单位与可配对样本出发。先核实版本和数据对应关系，再选择模型 |
+问分化方向先查[轨迹与谱系](omics-catalog.md#轨迹与谱系)，找起点与方向依据。问机制先查[调控与通讯](omics-catalog.md#调控与通讯)，核对分子覆盖、细胞组成和独立实验。免疫组库、scATAC 和多模态等查[专题](omics-catalog.md#多模态与专题)，按各自的测量单位和配对关系判断。

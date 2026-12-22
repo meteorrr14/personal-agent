@@ -185,6 +185,7 @@ def check_zotero(result):
         return
     rows = result["papers"]
     variants = []
+    histories = {}
     for row in rows:
         if row.get("journal_doi"):
             variants.append((row, {"doi": row["journal_doi"]}, "publication_doi"))
@@ -193,7 +194,10 @@ def check_zotero(result):
         if not server or not row.get("doi"):
             continue
         try:
-            history = preprint_history(row["doi"], server)
+            key = (row["doi"], server)
+            if key not in histories:
+                histories[key] = preprint_history(*key)
+            history = histories[key]
         except ArgumentTypeError:
             continue
         if history["errors"]:

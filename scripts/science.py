@@ -81,15 +81,44 @@ def read_symbols(path):
     return symbols
 
 
-def gene_batch(args):
-    if not args.file:
-        return gene_evidence(args.symbol, args.species, args.sources, args.limit, args.context)
-    names = _select_sources(args.species, args.sources, args.limit, args.context)
+def _batch_rows(args, names):
     for symbol in read_symbols(args.file):
         try:
-            result = _evidence(symbol, args.species, names, args.limit, args.context)
+            yield _evidence(symbol, args.species, names, args.limit, args.context)
         except LOOKUP_ERRORS as exc:
-            result = {"input": symbol, "errors": {"gene": str(exc)}}
+            yield {"input": symbol, "errors": {"gene": str(exc)}}
+
+
+def _check_zotero(payload, owners):
+    try:
+        science_papers.check_zotero(payload)
+    except (OSError, RuntimeError, sqlite3.Error, KeyError, ValueError) as exc:
+        for owner in owners:
+            owner["errors"]["zotero"] = f"未能完成本地查重，不能判为未入库。{exc}"
+
+
+def gene_batch(args):
+    names = _select_sources(args.species, args.sources, args.limit, args.context)
+    if args.match_papers and "papers" not in names:
+        raise ValueError("--zotero 需要在 --sources 中加入 papers")
+    if args.file:
+        results = _batch_rows(args, names)
+    else:
+        results = [gene_evidence(args.symbol, args.species, args.sources, args.limit, args.context)]
+    if args.match_papers:
+        # Keep the original hit objects so one library scan annotates each gene in place.
+        results = list(results)
+        papers, owners = [], []
+        for result in results:
+            hits = result.get("evidence", {}).get("papers", {}).get("papers", [])
+            if hits:
+                papers.extend(hits)
+                owners.append(result)
+        if papers:
+            _check_zotero({"papers": papers}, owners)
+    if not args.file:
+        return results[0]
+    for result in results:
         print(json.dumps(result, ensure_ascii=False), flush=True)
 
 
@@ -104,6 +133,8 @@ def main():
     gene.add_argument("--species", choices=science_gene.SPECIES, required=True)
     gene.add_argument("--sources", default=DEFAULT, help="Comma-separated: " + ",".join(SOURCE_NAMES))
     gene.add_argument("--context", default="", help="Extra public literature keywords for papers")
+    gene.add_argument("--zotero", dest="match_papers", action="store_true",
+                      help="Check hits against local Zotero (requires papers in --sources, buffers batches)")
     gene.add_argument("--limit", type=int, default=3)
     gene.set_defaults(run=gene_batch)
     local = commands.add_parser("enrich", help="Offline enrichment with a matched background and GMT")
@@ -119,10 +150,7 @@ def main():
         if result is None:
             return
         if getattr(args, "zotero", False):
-            try:
-                science_papers.check_zotero(result)
-            except (OSError, RuntimeError, sqlite3.Error, KeyError, ValueError) as exc:
-                result["errors"]["zotero"] = f"未能完成本地查重，不能判为未入库。{exc}"
+            _check_zotero(result, [result])
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (argparse.ArgumentTypeError, OSError, *LOOKUP_ERRORS) as exc:
         sys.exit(f"查询未完成。{exc}")

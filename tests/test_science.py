@@ -1,3 +1,5 @@
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +43,59 @@ class Evidence(unittest.TestCase):
 
 
 class LocalMatches(unittest.TestCase):
+    def run_gene(self, *options):
+        argv = ["science.py", "gene", "--species", "human", *options]
+        with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO) as output:
+            science.main()
+        return output.getvalue()
+
+    def test_gene_lookup_is_opt_in_and_keeps_hits_on_library_failure(self):
+        doi = "10.1000/j"
+        def search(*args):
+            return {"papers": [{"doi": doi, "sources": {"pubmed": "url"}}], "errors": {"europepmc": "busy"}}
+
+        options = ("GATA1", "--sources", "ids,papers")
+        with patch("science_gene.resolve", return_value={"symbol": "GATA1"}) as resolve, \
+             patch("science_papers.search_papers", side_effect=search), \
+             patch("zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": doi}}, {})) as read:
+            with self.assertRaisesRegex(SystemExit, "papers"):
+                self.run_gene("GATA1", "--zotero")
+            resolve.assert_not_called()
+            default = json.loads(self.run_gene(*options))
+            read.assert_not_called()
+            hit = json.loads(self.run_gene(*options, "--zotero"))["evidence"]["papers"]["papers"][0]
+            self.assertEqual(hit["zotero_candidates"], {"zotero://select/library/items/TEST": ["doi"]})
+            read.side_effect = OSError("offline")
+            failed = json.loads(self.run_gene(*options, "--zotero"))
+        self.assertEqual(failed["evidence"], default["evidence"])
+        self.assertIn("offline", failed["errors"]["zotero"])
+        self.assertNotIn("zotero_candidates", failed["evidence"]["papers"]["papers"][0])
+
+    def test_batch_checks_shared_preprint_once_without_merging_gene_results(self):
+        doi = "10.1101/2024.01.01.123456"
+        hits = [{"papers": [{"doi": doi, "venue": "bioRxiv", "sources": {source: "url"}}],
+                 "errors": {"other": "busy"}} for source in ("pubmed", "europepmc")]
+        history = {"versions": [], "publication_candidates": [{"doi": "10.1000/j"}], "errors": {}}
+        genes = [{"symbol": "A"}, ValueError("missing"), {"symbol": "B"}]
+        with patch("science.read_symbols", return_value=["A", "BAD", "B"]), \
+             patch("science_gene.resolve", side_effect=genes), \
+             patch("science_papers.search_papers", side_effect=hits) as search, \
+             patch("science_papers.preprint_history", return_value=history) as versions, \
+             patch("zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": "10.1000/j"}}, {})) as read:
+            output = self.run_gene("--file", "genes.txt", "--sources", "papers", "--zotero")
+        read.assert_called_once()
+        versions.assert_called_once_with(doi, "biorxiv")
+        self.assertEqual(search.call_count, 2)
+        rows = [json.loads(line) for line in output.splitlines()]
+        self.assertEqual([row["input"] for row in rows], ["A", "BAD", "B"])
+        self.assertEqual(rows[1]["errors"], {"gene": "missing"})
+        for row, source in zip(rows[::2], ("pubmed", "europepmc")):
+            evidence = row["evidence"]["papers"]
+            self.assertEqual(evidence["errors"], {"other": "busy"})
+            hit, = evidence["papers"]
+            self.assertEqual(hit["sources"], {source: "url"})
+            self.assertEqual(hit["zotero_candidates"], {"zotero://select/library/items/TEST": ["publication_doi"]})
+
     def test_title_change_and_arxiv_journal_doi_find_same_record_without_merging(self):
         local = {"key": "TEST", "DOI": "10.1000/j", "title": "Original title"}
         rows = [{"doi": "10.1101/2024.01.01.123456", "title": "Later title", "sources": {"biorxiv": "url"}},
