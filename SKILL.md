@@ -1,6 +1,6 @@
 ---
 name: personal-agent
-description: "个人科研工作流。联查人鼠基因与蛋白、同源关系、表达、调控、通路和文献，做本地基因集富集。每日荐文、收藏精读、Zotero 与预印本周检。评估选题、比较多组学与分支排名、修稿绘图。接续跨 Agent 决定、Dot、Obsidian、教学、每周 Notebook 和复盘，追查 Git 或集群问题。"
+description: "个人科研工作流。单细胞与空间组学分析、注释、供者比较、pseudobulk、空间邻域与 Obsidian 实作教学。联查人鼠基因、蛋白、同源、表达、调控、通路与文献，本地富集。每日荐文、精读、Zotero 与预印本周检。选题、多组学与分支排名、修稿绘图。接续跨 Agent 决定、Dot、每周 Notebook 和复盘，追查 Git 或集群问题。"
 ---
 
 # Personal Agent 1.0
@@ -14,9 +14,11 @@ description: "个人科研工作流。联查人鼠基因与蛋白、同源关系
 按交付目标选读，只补充影响结论的内容。可用时调用相关专用技能，缺少扩展时利用已有材料。
 
 - [查科研数据库](references/science.md)　按物种查基因、蛋白、调控与通路。用给定背景和本地 GMT 做富集。区分数据库先验、预测与独立实验。
+- [分析单细胞](references/single-cell.md)　按文库质控，复核注释和 marker，区分细胞组成和个体层表达差异，汇总 pseudobulk。
+- [分析空间组学](references/spatial.md)　区分混合点位、分箱和分割细胞，选择反卷积、空间域或局部邻域分析。
 - [读论文](references/reading.md)　多源检索和本机查重。选择收藏或精读后才新增论文，收藏不触发精读。周六[跟进库内预印本](references/reading.md#预印本周检)，确认发表就更新题录，正式全文入库后再替换旧 PDF。
 - [做研究](references/research.md)　评估选题、比较实验、修稿绘图。要求追问时才逐轮讨论。
-- [接续工作](references/knowledge.md)　整理每周工作 Notebook，回顾决策、整理第二大脑、继续学习。
+- [接续工作](references/knowledge.md)　整理每周工作 Notebook，回顾决策、继续学习。将[组学方法与实作](references/knowledge.md#组学实作与知识库)融入已有 Obsidian 章节。
 - [查工程问题](references/engineering.md)　定位漏改、打包差异和集群运行问题。
 - [改进做法](references/improvement.md)　复盘返工、修订技能或项目指令。
 

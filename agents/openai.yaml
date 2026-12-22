@@ -1,4 +1,4 @@
 interface:
   display_name: "Personal Agent 1.0 · 个人科研助手"
-  short_description: "联查基因与文献、核对调控证据、管理 Zotero、整理 Notebook 和接续课题"
+  short_description: "单细胞与空间分析、联查基因和文献、管理 Zotero、接续课题与 Obsidian 学习"
   default_prompt: "用 $personal-agent 结合我的项目和已有材料，说明能得出什么结论、依据是什么、还有什么不确定。"

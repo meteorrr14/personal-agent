@@ -19,6 +19,9 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 你可以这样说 | 对应指南 |
 | --- | --- |
 | 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
+| 同一供者里，哪些 marker 支持这群细胞的标签？能按条件汇总吗？ | [单细胞注释与个体层比较](references/single-cell.md) |
+| 两类细胞都在血管周围，同一组织区内还更常相邻吗？ | [空间数据与邻域置换](references/spatial.md) |
+| 用公开数据复现这一步，补进已有的 Obsidian 练习。 | [组学实作与知识库](references/knowledge.md#组学实作与知识库) |
 | 查 GATA1 的人鼠同源关系、调控证据及对应论文。 | [科研数据库](references/science.md#查基因与证据) |
 | 用我实际筛选的候选池做基因集富集。 | [离线富集](references/science.md#候选列表与本地富集) |
 | 这篇存过吗？找一下原来的 PDF。 | [Zotero 查重与全文定位](references/reading.md#zotero) |
@@ -44,6 +47,18 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte
 python scripts/science.py papers "hematopoietic aging" --limit 2
 ```
+
+## 单细胞与空间组学
+
+按输入选模块。项目环境已满足依赖时直接复用。也可在独立的 Python 3.12 环境安装 `anndata==0.12.19`，包含这三个脚本需要的 Python 依赖。Windows 本机约定的独立解释器位置为 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。示例命令见对应指南。
+
+| 工具 | 输入与输出 | 已核对到哪一步 |
+| --- | --- | --- |
+| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 同一供者或样本内的簇内外检出率 | [公开教学子集](https://zenodo.org/records/15275834)中 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致 |
+| [pseudobulk](scripts/omics_pseudobulk.py) | H5AD 计数层 → 全基因计数和分组信息 | 同一子集的 9,118 个细胞汇总为 20 列，按分组核对了 18,926 个基因的计数。不能据此认定有 10 位独立供者 |
+| [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 指定类型对的邻边数与置换结果 | [模拟六点环](tests/test_omics_spatial.py)和分区、跨片、缺失等例子。尚未用真实切片验证 |
+
+这些工具只在本地读取输入。批次整合、轨迹、反卷积和空间域等保留原方法入口及适用条件，按课题逐项验证。已有笔记承载原理与练习，技能维护可运行步骤。测试可在仓库根目录用 `python -m unittest discover -s tests -p "test_omics*.py"` 运行。缺少相应依赖时会跳过。
 
 ## Zotero 文献库
 
@@ -77,6 +92,9 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 | 来源 | 融入的做法 |
 | --- | --- |
+| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、正向和竞争标记、按空间平台选择方法、分区置换。标记与邻域脚本按本工作流独立实现 |
+| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分组成与表达，比较前判断混杂，按点位或细胞选空间分析。仓库已归档，示例需核实版本和数据层 |
+| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | AnnData 计数层、分组求和与元数据对齐，差异分析前核对样本与设计 |
 | [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按来源选库、跨库核对标识、精简证据输出，从已完成工作中提炼可复用步骤 |
 | [Nature Skills](https://github.com/Yuan1z0825/nature-skills) | 对照原图与原文，按需配合文献、统计、绘图和润色技能 |
 | [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills) | 从竞争解释、评测公平性和证据链判断选题与论文主张 |
@@ -94,6 +112,8 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 [Awesome · 按主题浏览资源清单](https://github.com/sindresorhus/awesome) 仅作导航。
 
 ## 脚本许可
+
+[pseudobulk 汇总](scripts/omics_pseudobulk.py)改编自 K-Dense 的 Scanpy 技能，改用 SciPy 稀疏矩阵汇总。[来源与许可](scripts/LICENSE-K-Dense.txt)保留该技能及仓库的许可声明。
 
 科研查询为独立实现。参考 Google LLC 2026 年发布的 [Science Skills](https://github.com/google-deepmind/science-skills#licensing--disclaimer) 的工作方法，增加人鼠关系、历史题名查重和本地候选背景分析。未打包上游脚本或数据库。使用第三方数据时请遵守[对应数据源的条款](https://github.com/google-deepmind/science-skills/blob/main/SKILL_LICENSES.md)。
 
