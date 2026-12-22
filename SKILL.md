@@ -1,6 +1,6 @@
 ---
 name: personal-agent
-description: "结合在研课题每日荐文，查找和整理 Zotero 文献，按需精读，整理每周工作 Notebook。评估选题、比较多组学与分支排名、修稿绘图、整理 Obsidian、接续教学、追查 Git 或集群问题。接续 Dot 转交的工作并复盘返工。"
+description: "结合在研课题每日荐文，收藏或精读选定论文时自动归入 Zotero，查找和整理文献，整理每周工作 Notebook。评估选题、比较多组学与分支排名、修稿绘图、整理 Obsidian、接续教学、追查 Git 或集群问题。接续 Dot 转交的工作并复盘返工。"
 ---
 
 # Personal Agent 1.0
@@ -13,7 +13,7 @@ Dot 转交时，按用户原意和本次范围执行。用给出的项目、材�
 
 按交付目标选读，只补充影响结论的内容。可用时调用相关专用技能，缺少扩展时利用已有材料。
 
-- [读论文](references/reading.md)　每日推荐、Zotero 查重与归类，选定后再精读或写独立文献报告。
+- [读论文](references/reading.md)　每日推荐只查重。明确选择收藏或精读后才自动入库，收藏不触发精读。
 - [做研究](references/research.md)　评估选题、比较实验、修稿绘图。要求追问时才逐轮讨论。
 - [接续工作](references/knowledge.md)　每周只自动整理工作 Notebook，回顾决策、整理第二大脑、继续学习。
 - [查工程问题](references/engineering.md)　定位漏改、打包差异和集群运行问题。

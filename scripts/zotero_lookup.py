@@ -5,7 +5,16 @@ import re
 import sqlite3
 import unicodedata
 from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import ProxyHandler, build_opener, url2pathname
+
+
+DEFAULT_DATA = Path("D:/zotero")
+API = "http://127.0.0.1:23119/api/users/0/"
+LOCAL = build_opener(ProxyHandler({}))
 
 
 def title_key(value):
@@ -21,18 +30,71 @@ def field(pattern, text):
     return match[1] if match else ""
 
 
+def collection_paths(cols):
+    def path(i):
+        _, name, parent = cols[i]
+        return path(parent) + "/" + name if parent in cols else name
+
+    return {i: path(i) for i in cols}
+
+
+def api_rows(endpoint):
+    start = 0
+    while True:
+        with LOCAL.open(f"{API}{endpoint}?start={start}&limit=100", timeout=4) as response:
+            rows = json.load(response)
+            total = int(response.headers["Total-Results"])
+        for row in rows:
+            yield row["data"]
+        start += len(rows)
+        if start >= total:
+            return
+        if not rows:
+            raise RuntimeError(f"Incomplete Zotero results for {endpoint}")
+
+
+def api_library(only_collections):
+    paths = collection_paths({c["key"]: (c["key"], c["name"], c.get("parentCollection"))
+                              for c in api_rows("collections") if not c.get("deleted")})
+    papers = {}
+    if only_collections:
+        return papers, paths
+    for d in api_rows("items/top"):
+        if d.get("deleted") or d.get("parentItem") or d["itemType"] in ("attachment", "note", "annotation", "computerProgram"):
+            continue
+        p = {k: d[k] for k in ("key", "title", "date", "DOI", "PMID", "extra", "archiveID", "url") if d.get(k)}
+        p.update(type=d["itemType"], collections=[paths[c] for c in d["collections"] if c in paths], pdf=[])
+        if d.get("creators"):
+            first = d["creators"][0]
+            p["first_creator"] = first.get("name") or (first.get("firstName", "") + " " + first.get("lastName", "")).strip()
+        papers[p["key"]] = p
+    return papers, paths
+
+
+def api_attachments(papers):
+    for key, paper in papers.items():
+        for d in api_rows(f"items/{key}/children"):
+            if d.get("deleted") or d.get("contentType") != "application/pdf":
+                continue
+            path = None
+            try:
+                with LOCAL.open(f"{API}items/{d['key']}/file/view/url", timeout=4) as response:
+                    url = urlsplit(response.read().decode().strip())
+                if url.scheme == "file":
+                    path = Path(url2pathname(url.path))
+            except HTTPError as exc:
+                if exc.code != 404:
+                    raise
+            paper["pdf"].append({"key": d["key"], "file": str(path) if path and path.is_file() else None})
+
+
 def library(db):
     cols = {i: (key, name, parent) for i, key, name, parent in db.execute("""
         SELECT collectionID,key,collectionName,parentCollectionID FROM collections
         JOIN libraries USING(libraryID) WHERE type='user'
         AND collectionID NOT IN (SELECT collectionID FROM deletedCollections)
     """)}
-
-    def path(i):
-        _, name, parent = cols[i]
-        return path(parent) + "/" + name if parent in cols else name
-
-    paths = {i: path(i) for i in cols}
+    paths = collection_paths(cols)
     papers = {}
     for i, key, kind, name, value in db.execute("""
         SELECT i.itemID,i.key,t.typeName,f.fieldName,v.value FROM items i
@@ -53,13 +115,16 @@ def library(db):
     for i, c in db.execute("SELECT itemID,collectionID FROM collectionItems"):
         if i in papers and c in paths:
             papers[i]["collections"].append(paths[c])
+    return papers, {cols[i][0]: name for i, name in paths.items()}
+
+
+def identifiers(papers):
     for p in papers.values():
         text = "\n".join([p.pop("extra", ""), p.pop("archiveID", ""), p.get("url", "")])
         p["doi"] = doi_key(p.pop("DOI", "") or field(r"^(?:DOI:\s*|https?://(?:dx\.)?doi\.org/)(\S+)", text))
         p["pmid"] = p.pop("PMID", "") or field(r"(?:^PMID:\s*|pubmed\.ncbi\.nlm\.nih\.gov/)(\d+)", text)
         p["arxiv"] = field(r"(?:arxiv:\s*|arxiv\.org/(?:abs|pdf|html)/|10\.48550/arxiv\.)(\d{4}\.\d{4,5})", text + "\n" + p["doi"])
         p["select"] = "zotero://select/library/items/" + p["key"]
-    return papers, {cols[i][0]: name for i, name in paths.items()}
 
 
 def attachments(db, root, papers):
@@ -92,9 +157,29 @@ def audit(papers):
                             if len(group) > 1 and (not group[0][1] or len({d for _, d in group}) > 1)]}
 
 
+def lookup(db, args, query):
+    papers, cols = library(db) if db is not None else api_library(args.collections)
+    if args.collections:
+        return cols
+    identifiers(papers)
+    if args.audit:
+        return audit(papers)
+    hits = {}
+    for i, p in papers.items():
+        values = dict(p, title=title_key(p.get("title", "")))
+        match = [k for k, v in query.items() if v and values.get(k) == v]
+        if match:
+            hits[i] = dict(p, matched=match)
+    if db is None:
+        api_attachments(hits)
+    else:
+        attachments(db, args.data, hits)
+    return list(hits.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("D:/zotero"))
+    parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--collections", action="store_true")
     for name in ["key", "title", "doi", "pmid", "arxiv"]:
@@ -105,22 +190,14 @@ def main():
     if not (any(query.values()) or args.collections or args.audit):
         parser.error("Specify an identifier, title, --collections or --audit")
     uri = (args.data / "zotero.sqlite").resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as db:
-        db.execute("BEGIN")
-        papers, cols = library(db)
-        if args.collections:
-            result = cols
-        elif args.audit:
-            result = audit(papers)
-        else:
-            hits = {}
-            for i, p in papers.items():
-                values = dict(p, title=title_key(p.get("title", "")))
-                match = [k for k, v in query.items() if v and values.get(k) == v]
-                if match:
-                    hits[i] = dict(p, matched=match)
-            attachments(db, args.data, hits)
-            result = list(hits.values())
+    try:
+        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
+            db.execute("BEGIN")
+            result = lookup(db, args, query)
+    except sqlite3.OperationalError as error:
+        if error.sqlite_errorcode not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or args.data != DEFAULT_DATA:
+            raise
+        result = lookup(None, args, query)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
