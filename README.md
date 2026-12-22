@@ -19,6 +19,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 你可以这样说 | 对应指南 |
 | --- | --- |
 | 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
+| 这篇存过吗？找一下原来的 PDF。 | [Zotero 查重与全文定位](references/reading.md#zotero) |
 | 精读昨天推荐的第一篇，重点讲图 3。 | [选定后精读](references/reading.md#用户选定后) |
 | 照旧整理本周工作。 | [每周工作 Notebook](references/knowledge.md#每周工作-notebook) |
 | 只讲这张图，每个子图能支持什么结论？ | [读论文](references/reading.md) |
@@ -28,6 +29,10 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 复盘这次返工，先别改文件。 | [改进做法](references/improvement.md) |
 
 按北京时间，每天 09:00 推荐 1–2 篇与当前课题有关的新文章，宁缺毋滥。选中后再精读，文献报告独立交付。每周六 18:00 将工作 Notebook 写回 Obsidian，汇报 PPT 由本人制作。定时任务由本机 Codex 单独启用，装上技能不会自动创建计划。
+
+## Zotero 文献库
+
+荐文前先查本机个人库，精读时优先使用已有 PDF。按 DOI、PMID、arXiv 编号和题名交叉检索，沿用现有专题。可用 [只读查询脚本](scripts/zotero_lookup.py) 的 `--audit` 找出未分类和疑似重复记录。写入使用 [Zotero 本地接口](https://www.zotero.org/support/dev/web_api/v3/local_api)，保留原有分类、笔记和批注。文献库和授权信息留在本机。
 
 ## 和 Dot 一起用
 
