@@ -18,6 +18,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 | 你可以这样说 | 对应指南 |
 | --- | --- |
+| 想看细胞分化方向，只有表达矩阵，还有哪些方法可选？ | [按问题查组学方法与备选工具](references/omics-catalog.md) |
 | 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
 | 同一供者里，哪些 marker 支持这群细胞的标签？能按条件汇总吗？ | [单细胞注释与个体层比较](references/single-cell.md) |
 | 两类细胞都在血管周围，同一组织区内还更常相邻吗？ | [空间数据与邻域置换](references/spatial.md) |
@@ -49,6 +50,8 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 ```
 
 ## 单细胞与空间组学
+
+[组学方法目录](references/omics-catalog.md)保留暂未使用的分析技能。按中文用途、软件英文名、平台或输入查找，打开对应原始指南和示例。上游有代码、本机已试用、课题已验证分别记录。
 
 按输入选模块。项目环境已满足依赖时直接复用。也可在独立的 Python 3.12 环境安装 `anndata==0.12.19`，包含这三个脚本需要的 Python 依赖。Windows 本机约定的独立解释器位置为 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。示例命令见对应指南。
 

@@ -29,6 +29,8 @@ H、E 和 10 微米是示例。每个供者的每张切片单独建图，固定�
 
 ## 按需扩展
 
+按数据类型或平台名查[组学方法目录](omics-catalog.md)。例如查 Xenium 能分别找到分割、图像叠加、注释转移和邻域分析。
+
 - [混合点位](https://github.com/ning2978/codex-omics-skills/tree/main/skills/spatial/low-resolution/visium-spot)可查 RCTD 与 cell2location。后者的[教程](https://cell2location.readthedocs.io/en/latest/notebooks/cell2location_tutorial.html)要求未归一化的空间计数。先用已知组成的混合例子核对丰度单位和漏掉参考类型时的偏差。
 - [高分辨率平台](https://github.com/ning2978/codex-omics-skills/tree/main/skills/spatial/high-resolution)按实际平台选择分割复核或标签转移。[空间专题](https://github.com/GPTomics/bioSkills/tree/main/spatial-transcriptomics)可查空间域、图像、多组学与邻域分析。用已知组织区和独立视野核对，检查尺度变化是否改变结论。
 - [分层置换与其他空间算法](https://github.com/ning2978/codex-omics-skills/tree/main/skills/spatial/shared)含固定锚点等不同检验。上述本地工具做对称的双类型检验。其他方法保留为待试选项，只在实际验证后[补入对应实作](knowledge.md#组学实作与知识库)。

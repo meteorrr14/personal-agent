@@ -40,7 +40,7 @@ python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type --metadata co
 
 ## 按需扩展
 
-以下为可选方法和原始指南。本机的两条命令不包含这些分析。首次使用先查输入是否满足，拿已知例子核对会影响解释的结果，再按[实际验证范围](improvement.md#验证)记录。
+下表给出选择依据。查具体入口时用[组学方法目录](omics-catalog.md)，包括暂未使用的分析。首次使用先查输入是否满足，拿已知例子核对会影响解释的结果，再按[实际验证范围](improvement.md#验证)记录。
 
 | 问题 | 选用条件与核对重点 |
 | --- | --- |
