@@ -22,6 +22,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 这篇存过吗？找一下原来的 PDF。 | [Zotero 查重与全文定位](references/reading.md#zotero) |
 | 库里的预印本正式发表了吗？ | [预印本周检](references/reading.md#预印本周检) |
 | 收藏昨天的第一篇，精读第二篇的图 3。 | [收藏与精读](references/reading.md#用户选定后) |
+| 换个 Agent 接着上次的决定做。 | [共享记忆与任务交接](references/knowledge.md#接续与记忆) |
 | 照旧整理本周工作。 | [每周工作 Notebook](references/knowledge.md#每周工作-notebook) |
 | 只讲这张图，每个子图能支持什么结论？ | [读论文](references/reading.md) |
 | 帮我挑实验设计的漏洞，重点看供者划分。 | [做研究](references/research.md) |
@@ -39,6 +40,14 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 [只读查询脚本](scripts/zotero_lookup.py) 按 DOI、PMID、arXiv 编号和题名查找论文，`--audit` 列出未分类和疑似重复记录，`--preprints` 用 PyMuPDF 结合题录与 PDF 首页列出周检候选。写入使用 [Zotero 本地接口](https://www.zotero.org/support/dev/web_api/v3/local_api)，需要桌面端可用并有写入授权。文献库和授权信息留在本机。
 
+## 跨 Agent 共享记忆
+
+本机各客户端共用[同一个读写入口](scripts/shared_memory.py)。接手先按项目查已确认决定和原始出处。新的经验先进入候选，用户确认后才生效。同一项目、同一主题只返回当前决定，旧版保留替代关系。周六复盘同时看新候选和返工标记。
+
+命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为脚本绝对路径、`serve`。它提供 `recall` 和 `propose`，确认和停用走[本机命令](references/knowledge.md#接续与记忆)。不启动网络监听。
+
+Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared.sqlite3`。可在同目录用 `sources.json` 指向已有课题页、工作日志和技能规则，例如 `{"示例课题":{"aliases":["示例"],"files":["D:/Example/WORKLOG.md"]}}`。只有指定项目和关键词后才查对应文件的片段。库、来源配置和私人内容均留在仓库外。
+
 ## 和 Dot 一起用
 
 先在 [ChatGPT 打开 Dot](https://chatgpt.com/dots)，再从桌面端的 Dot 资料页[连接本机](https://learn.chatgpt.com/docs/dots/computers-and-apps)。电脑在线、桌面应用打开时，可把下面这段发给 Dot。
@@ -49,7 +58,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 ## 本机复盘
 
-安装技能不会启动定时任务。启用时在 Windows 创建 `%LOCALAPPDATA%\PersonalAgent\Review`，再让本机 Codex 定期按[后台复盘](references/improvement.md#后台复盘)处理标记。只有明确交给本技能且出现纠正或返工的任务才留标记。目录在仓库外，文件为空。没有待办就结束。停用时暂停该计划并移走复盘目录。
+启用时在 Windows 创建 `%LOCALAPPDATA%\PersonalAgent\Review`，让本机 Codex 按[后台复盘](references/improvement.md#后台复盘)处理空标记和待审候选。只有明确交给本技能且出现纠正或返工的任务才留标记。无新事项时安静结束。停用时暂停该计划并移走复盘目录。
 
 ## 吸纳了哪些项目
 
@@ -60,7 +69,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 沿用现有笔记、双链、Bases 视图和 Canvas |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 先找具体失败，控制修改和验证范围 |
 | [ANWS](https://github.com/Haaaiawd/ANWS) | 追溯实际交付包，分析 Git 共改与复杂度热点 |
-| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 分开处理临时要求、项目决定和长期偏好 |
+| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地 MCP 共享项目决定，按来源检索，区分临时要求与长期偏好，候选经确认后替代旧决定 |
 | [Harness²](https://github.com/google-research/harness2) | 用相同输入比较改动前后，再用相邻任务检查副作用 |
 | [Matt Pocock Skills](https://github.com/mattpocock/skills) | 按需追问方案、接续教学、任务复盘和精简指令 |
 

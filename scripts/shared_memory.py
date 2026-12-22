@@ -1,0 +1,146 @@
+"""Shared research decisions. The CLI and local MCP clients use the same SQLite file."""
+import argparse
+import json
+import os
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+
+LOCAL = Path.home() / ("AppData/Local" if os.name == "nt" else ".local/share")
+HOME = Path(os.environ.get("LOCALAPPDATA", LOCAL)) / "PersonalAgent"
+GLOBAL = "通用"
+
+
+@contextmanager
+def store():
+    HOME.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(HOME / "shared.sqlite3")) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("""CREATE TABLE IF NOT EXISTS decisions (
+            id INTEGER PRIMARY KEY, project TEXT, topic TEXT, summary TEXT, source TEXT,
+            author TEXT, state TEXT DEFAULT 'pending', created_utc TEXT DEFAULT CURRENT_TIMESTAMP,
+            replaces INTEGER)""")
+        yield db
+
+
+def projects():
+    file = HOME / "sources.json"
+    return json.loads(file.read_text(encoding="utf-8-sig")) if file.exists() else {}
+
+
+def canonical(name, catalog):
+    name = name.strip() or GLOBAL
+    for key, entry in catalog.items():
+        if any(name.casefold() == s.casefold() for s in [key, *entry.get("aliases", [])]):
+            return key
+    return name
+
+
+def recall(project: str = "通用", query: str = "") -> dict:
+    """查本项目及通用的已确认决定。传关键词时同时查指定项目的原文片段。空项目列出项目名。"""
+    catalog = projects()
+    project = canonical(project, catalog)
+    query = query.strip().casefold()
+    with store() as db:
+        rows = db.execute("""SELECT * FROM decisions WHERE state='active'
+                             AND project IN (?,?) ORDER BY id DESC""", (GLOBAL, project))
+        confirmed = [dict(r) for r in rows if query in (r["topic"] + " " + r["summary"]).casefold()]
+        data = {"project": project, "confirmed": confirmed, "sources": []}
+        if project == GLOBAL:
+            data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
+                "SELECT DISTINCT project FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
+    for filename in catalog.get(project, {}).get("files", []):
+        path = Path(filename)
+        item = {"path": filename, "available": path.is_file()}
+        if query and item["available"]:
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+            hits = [(n, line) for n, line in enumerate(lines, 1) if query in line.casefold()]
+            item["match_count"] = len(hits)
+            item["matches"] = []
+            for n, line in hits[-6:]:
+                start = max(0, line.casefold().index(query) - 100)
+                item["matches"].append({"line": n, "text": line[start:start + 320]})
+        data["sources"].append(item)
+    return data
+
+
+def propose(project: str, topic: str, summary: str, source: str, author: str) -> dict:
+    """提交一条有来源的科研决定或经验供复盘。未确认的候选不会被当成已确认决定。"""
+    if not all(x.strip() for x in (project, topic, summary, source, author)):
+        raise ValueError("请给出项目、主题、简短结论、来源和提交者")
+    project = canonical(project, projects())
+    topic, summary = topic.strip(), summary.strip()
+    with store() as db:
+        db.execute("BEGIN IMMEDIATE")
+        same = db.execute("""SELECT * FROM decisions WHERE project=? AND topic=? AND summary=?
+                             AND state IN ('active','pending','reported')""",
+                          (project, topic, summary)).fetchone()
+        if same:
+            return dict(same)
+        row = db.execute("""INSERT INTO decisions(project,topic,summary,source,author)
+                            VALUES (?,?,?,?,?) RETURNING *""", (project, topic, summary, source, author))
+        return dict(row.fetchone())
+
+
+def review() -> list:
+    """列出待决定的候选和同主题当前决定。周六仅处理 pending，reported 已提示过。"""
+    with store() as db:
+        return [dict(r) for r in db.execute("""SELECT c.*, a.id AS current_id, a.summary AS current_summary
+            FROM decisions c LEFT JOIN decisions a
+              ON a.project=c.project AND a.topic=c.topic AND a.state='active'
+            WHERE c.state IN ('pending','reported') ORDER BY c.id""")]
+
+
+def resolve(number: int, action: str) -> dict:
+    """Mark a review notification, or apply an explicit user decision."""
+    with store() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM decisions WHERE id=?", (number,)).fetchone()
+        allowed = {"reported": ("pending",), "confirm": ("pending", "reported"),
+                   "dismiss": ("pending", "reported"), "retire": ("active",)}
+        if not row or row["state"] not in allowed[action]:
+            raise ValueError("记录不存在或状态已变化，请重新读取")
+        if action == "confirm":
+            old = db.execute("""UPDATE decisions SET state='superseded'
+                                WHERE project=? AND topic=? AND state='active' RETURNING id""",
+                             (row["project"], row["topic"])).fetchone()
+            db.execute("UPDATE decisions SET state='active', replaces=? WHERE id=?",
+                       (old[0] if old else None, number))
+        else:
+            state = {"reported": "reported", "dismiss": "dismissed", "retire": "retired"}[action]
+            db.execute("UPDATE decisions SET state=? WHERE id=?", (state, number))
+        return dict(db.execute("SELECT * FROM decisions WHERE id=?", (number,)).fetchone())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(required=True)
+    read = sub.add_parser("recall")
+    read.add_argument("project", nargs="?", default=GLOBAL)
+    read.add_argument("query", nargs="?", default="")
+    read.set_defaults(func=recall)
+    add = sub.add_parser("propose")
+    for field in ("project", "topic", "summary", "source", "author"):
+        add.add_argument(field)
+    add.set_defaults(func=propose)
+    sub.add_parser("review").set_defaults(func=review)
+    decide = sub.add_parser("resolve")
+    decide.add_argument("number", type=int)
+    decide.add_argument("action", choices=("confirm", "dismiss", "retire", "reported"))
+    decide.set_defaults(func=resolve)
+    sub.add_parser("serve").set_defaults(func=None)
+    args = vars(parser.parse_args())
+    func = args.pop("func")
+    if func:
+        print(json.dumps(func(**args), ensure_ascii=False, indent=2))
+    else:
+        from mcp.server.fastmcp import FastMCP
+        server = FastMCP("personal_agent")
+        server.tool()(recall)
+        server.tool()(propose)
+        server.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
