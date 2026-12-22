@@ -136,9 +136,14 @@ def main():
         print(json.dumps(func(**args), ensure_ascii=False, indent=2))
     else:
         from mcp.server.fastmcp import FastMCP
+        from science import gene_evidence
+        from science_papers import search_papers, preprint_history
         server = FastMCP("personal_agent")
         server.tool()(recall)
         server.tool()(propose)
+        server.tool()(gene_evidence)
+        server.tool()(search_papers)
+        server.tool()(preprint_history)
         server.run(transport="stdio")
 
 

@@ -19,6 +19,8 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 你可以这样说 | 对应指南 |
 | --- | --- |
 | 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
+| 查 GATA1 的人鼠同源关系、调控证据及对应论文。 | [科研数据库](references/science.md#查基因与证据) |
+| 用我实际筛选的候选池做基因集富集。 | [离线富集](references/science.md#候选列表与本地富集) |
 | 这篇存过吗？找一下原来的 PDF。 | [Zotero 查重与全文定位](references/reading.md#zotero) |
 | 库里的预印本正式发表了吗？ | [预印本周检](references/reading.md#预印本周检) |
 | 收藏昨天的第一篇，精读第二篇的图 3。 | [收藏与精读](references/reading.md#用户选定后) |
@@ -32,6 +34,17 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 按北京时间，每天 09:00 推荐 1–2 篇与当前课题有关的新文章，宁缺毋滥。文献报告独立交付。每周六 18:00 将工作 Notebook 写回 Obsidian，汇报 PPT 由本人制作。定时任务由本机 Codex 单独启用，装上技能不会自动创建计划。
 
+## 科研数据库与检索
+
+用一个[查询入口](references/science.md)联查 Ensembl、UniProt、HPA、GTEx、STRING、Reactome、QuickGO、JASPAR、UniBind、ENCODE、AlphaFold DB 和 Open Targets。支持人鼠同源核对、批量注释及本地 GMT 富集。文献检索覆盖 PubMed、Europe PMC、OpenAlex、arXiv 和 bioRxiv，支持 bioRxiv 与 medRxiv 版本追踪。联网只提交获准检索的公开标识与关键词。批量注释会逐条查询，离线富集不传数据。
+
+[查询脚本](scripts/science.py) 使用 Python 3.12 标准库，在仓库根目录可直接试用。
+
+```sh
+python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte
+python scripts/science.py papers "hematopoietic aging" --limit 2
+```
+
 ## Zotero 文献库
 
 每日推荐只查重。明确选择“收藏”或“精读”后，自动复用或新建题录、按已有专题归类，并补齐可合法获取的正文 PDF。缺全文时保留题录并说明。只有选“精读”才进一步解读。
@@ -44,7 +57,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 本机各客户端共用[同一个读写入口](scripts/shared_memory.py)。接手先按项目查已确认决定和原始出处。新的经验先进入候选，用户确认后才生效。同一项目、同一主题只返回当前决定，旧版保留替代关系。周六复盘同时看新候选和返工标记。
 
-命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为脚本绝对路径、`serve`。它提供 `recall` 和 `propose`，确认和停用走[本机命令](references/knowledge.md#接续与记忆)。不启动网络监听。
+命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 [shared_memory.py](scripts/shared_memory.py) 的绝对路径、`serve`。它提供 `recall`、`propose` 和三个公开数据查询工具 `gene_evidence`、`search_papers`、`preprint_history`。确认和停用决定走[本机命令](references/knowledge.md#接续与记忆)。不启动网络监听。
 
 Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared.sqlite3`。可在同目录用 `sources.json` 指向已有课题页、工作日志和技能规则，例如 `{"示例课题":{"aliases":["示例"],"files":["D:/Example/WORKLOG.md"]}}`。只有指定项目和关键词后才查对应文件的片段。库、来源配置和私人内容均留在仓库外。
 
@@ -64,6 +77,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 | 来源 | 融入的做法 |
 | --- | --- |
+| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按来源选库、跨库核对标识、精简证据输出，从已完成工作中提炼可复用步骤 |
 | [Nature Skills](https://github.com/Yuan1z0825/nature-skills) | 对照原图与原文，按需配合文献、统计、绘图和润色技能 |
 | [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills) | 从竞争解释、评测公平性和证据链判断选题与论文主张 |
 | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 沿用现有笔记、双链、Bases 视图和 Canvas |
@@ -80,5 +94,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 [Awesome · 按主题浏览资源清单](https://github.com/sindresorhus/awesome) 仅作导航。
 
 ## 脚本许可
+
+科研查询为独立实现。参考 Google LLC 2026 年发布的 [Science Skills](https://github.com/google-deepmind/science-skills#licensing--disclaimer) 的工作方法，增加人鼠关系、历史题名查重和本地候选背景分析。未打包上游脚本或数据库。使用第三方数据时请遵守[对应数据源的条款](https://github.com/google-deepmind/science-skills/blob/main/SKILL_LICENSES.md)。
 
 [共改分析](scripts/git_forensics.py) 和 [热点分析](scripts/git_hotspots.py) 改编自 ANWS，保留[原 MIT 声明](scripts/LICENSE-ANWS.txt)。该声明适用于这两个脚本。

@@ -245,6 +245,37 @@ def lookup(db, args, query):
     return list(hits.values())
 
 
+def read_library(root, read):
+    uri = (root / "zotero.sqlite").resolve().as_uri() + "?mode=ro"
+    try:
+        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
+            db.execute("BEGIN")
+            return read(db)
+    except sqlite3.OperationalError as error:
+        if error.sqlite_errorcode not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or root != DEFAULT_DATA:
+            raise
+        return read(None)
+
+
+def flag_matches(rows):
+    """Compare all search hits locally in one pass. Title matches are only candidates."""
+    papers, _ = read_library(DEFAULT_DATA, lambda db: library(db) if db is not None else api_library(False))
+    identifiers(papers)
+    index = defaultdict(list)
+    for p in papers.values():
+        for k in ("doi", "pmid", "arxiv", "title"):
+            value = title_key(p.get("title", "")) if k == "title" else p[k]
+            if value:
+                index[k, value].append(p["select"])
+    for row in rows:
+        matches = defaultdict(list)
+        for k in ("doi", "pmid", "arxiv", "title"):
+            value = title_key(row.get("title", "")) if k == "title" else row.get(k)
+            for select in index.get((k, value), []):
+                matches[select].append(k)
+        row["zotero_candidates"] = dict(matches)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
@@ -258,15 +289,7 @@ def main():
                  pmid=args.pmid, arxiv=field(r"(\d{4}\.\d{4,5})", args.arxiv))
     if not (any(query.values()) or args.collections or args.audit or args.preprints):
         parser.error("Specify an identifier, title, --collections, --audit or --preprints")
-    uri = (args.data / "zotero.sqlite").resolve().as_uri() + "?mode=ro"
-    try:
-        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
-            db.execute("BEGIN")
-            result = lookup(db, args, query)
-    except sqlite3.OperationalError as error:
-        if error.sqlite_errorcode not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or args.data != DEFAULT_DATA:
-            raise
-        result = lookup(None, args, query)
+    result = read_library(args.data, lambda db: lookup(db, args, query))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -1,6 +1,6 @@
 ---
 name: personal-agent
-description: "跨 Agent 共享已确认的科研决定，接续项目、Dot 任务与每周复盘。每日荐文，收藏或精读时归入 Zotero，每周追踪预印本、更新题录与全文，整理工作 Notebook。评估选题、比较多组学与分支排名、修稿绘图、整理 Obsidian、接续教学、追查 Git 或集群问题。"
+description: "个人科研工作流。联查人鼠基因与蛋白、同源关系、表达、调控、通路和文献，做本地基因集富集。每日荐文、收藏精读、Zotero 与预印本周检。评估选题、比较多组学与分支排名、修稿绘图。接续跨 Agent 决定、Dot、Obsidian、教学、每周 Notebook 和复盘，追查 Git 或集群问题。"
 ---
 
 # Personal Agent 1.0
@@ -13,7 +13,8 @@ description: "跨 Agent 共享已确认的科研决定，接续项目、Dot 任�
 
 按交付目标选读，只补充影响结论的内容。可用时调用相关专用技能，缺少扩展时利用已有材料。
 
-- [读论文](references/reading.md)　每日推荐只查重。选择收藏或精读后才新增论文，收藏不触发精读。周六[跟进库内预印本](references/reading.md#预印本周检)，确认发表就更新题录，正式全文入库后再替换旧 PDF。
+- [查科研数据库](references/science.md)　按物种查基因、蛋白、调控与通路。用给定背景和本地 GMT 做富集。区分数据库先验、预测与独立实验。
+- [读论文](references/reading.md)　多源检索和本机查重。选择收藏或精读后才新增论文，收藏不触发精读。周六[跟进库内预印本](references/reading.md#预印本周检)，确认发表就更新题录，正式全文入库后再替换旧 PDF。
 - [做研究](references/research.md)　评估选题、比较实验、修稿绘图。要求追问时才逐轮讨论。
 - [接续工作](references/knowledge.md)　整理每周工作 Notebook，回顾决策、整理第二大脑、继续学习。
 - [查工程问题](references/engineering.md)　定位漏改、打包差异和集群运行问题。
