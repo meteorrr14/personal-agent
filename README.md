@@ -20,6 +20,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | --- | --- |
 | 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
 | 这篇存过吗？找一下原来的 PDF。 | [Zotero 查重与全文定位](references/reading.md#zotero) |
+| 库里的预印本正式发表了吗？ | [预印本周检](references/reading.md#预印本周检) |
 | 收藏昨天的第一篇，精读第二篇的图 3。 | [收藏与精读](references/reading.md#用户选定后) |
 | 照旧整理本周工作。 | [每周工作 Notebook](references/knowledge.md#每周工作-notebook) |
 | 只讲这张图，每个子图能支持什么结论？ | [读论文](references/reading.md) |
@@ -34,7 +35,9 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 每日推荐只查重。明确选择“收藏”或“精读”后，自动复用或新建题录、按已有专题归类，并补齐可合法获取的正文 PDF。缺全文时保留题录并说明。只有选“精读”才进一步解读。
 
-[只读查询脚本](scripts/zotero_lookup.py) 按 DOI、PMID、arXiv 编号和题名查找论文，`--audit` 可列出未分类和疑似重复记录。写入使用 [Zotero 本地接口](https://www.zotero.org/support/dev/web_api/v3/local_api)，保留原有分类、附件、笔记和批注。文献库和授权信息留在本机。
+每周六北京时间 17:00 检查已入库的预印本。核实正式发表后立即在原条目上更新题录。暂时拿不到出版版全文就保留原 PDF，下周继续查。新 PDF 入库并验证完整可读后，才将对应的旧预印本附件移入回收站。旧件有批注、笔记或引用依赖时保留两版。
+
+[只读查询脚本](scripts/zotero_lookup.py) 按 DOI、PMID、arXiv 编号和题名查找论文，`--audit` 列出未分类和疑似重复记录，`--preprints` 用 PyMuPDF 结合题录与 PDF 首页列出周检候选。写入使用 [Zotero 本地接口](https://www.zotero.org/support/dev/web_api/v3/local_api)，需要桌面端可用并有写入授权。文献库和授权信息留在本机。
 
 ## 和 Dot 一起用
 

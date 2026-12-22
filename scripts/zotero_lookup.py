@@ -40,8 +40,9 @@ def collection_paths(cols):
 
 def api_rows(endpoint):
     start = 0
+    sep = "&" if "?" in endpoint else "?"
     while True:
-        with LOCAL.open(f"{API}{endpoint}?start={start}&limit=100", timeout=4) as response:
+        with LOCAL.open(f"{API}{endpoint}{sep}start={start}&limit=100", timeout=20) as response:
             rows = json.load(response)
             total = int(response.headers["Total-Results"])
         for row in rows:
@@ -53,7 +54,7 @@ def api_rows(endpoint):
             raise RuntimeError(f"Incomplete Zotero results for {endpoint}")
 
 
-def api_library(only_collections):
+def api_library(only_collections, scan=False):
     paths = collection_paths({c["key"]: (c["key"], c["name"], c.get("parentCollection"))
                               for c in api_rows("collections") if not c.get("deleted")})
     papers = {}
@@ -64,6 +65,8 @@ def api_library(only_collections):
             continue
         p = {k: d[k] for k in ("key", "title", "date", "DOI", "PMID", "extra", "archiveID", "url") if d.get(k)}
         p.update(type=d["itemType"], collections=[paths[c] for c in d["collections"] if c in paths], pdf=[])
+        if scan and any(t["tag"] == "待补全文" for t in d.get("tags", [])):
+            p["needs_pdf"] = True
         if d.get("creators"):
             first = d["creators"][0]
             p["first_creator"] = first.get("name") or (first.get("firstName", "") + " " + first.get("lastName", "")).strip()
@@ -71,12 +74,17 @@ def api_library(only_collections):
     return papers, paths
 
 
-def api_attachments(papers):
-    for key, paper in papers.items():
-        for d in api_rows(f"items/{key}/children"):
-            if d.get("deleted") or d.get("contentType") != "application/pdf":
-                continue
-            path = None
+def api_attachments(papers, scan_root=None):
+    rows = (api_rows("items?itemType=attachment") if scan_root else
+            (d for key in papers for d in api_rows(f"items/{key}/children")))
+    for d in rows:
+        paper = papers.get(d.get("parentItem"))
+        if not paper or d.get("deleted") or d.get("contentType") != "application/pdf":
+            continue
+        path = None
+        if scan_root and d.get("filename") and d.get("linkMode") in ("imported_file", "imported_url"):
+            path = scan_root / "storage" / d["key"] / d["filename"]
+        if not path or not path.is_file():
             try:
                 with LOCAL.open(f"{API}items/{d['key']}/file/view/url", timeout=4) as response:
                     url = urlsplit(response.read().decode().strip())
@@ -85,7 +93,10 @@ def api_attachments(papers):
             except HTTPError as exc:
                 if exc.code != 404:
                     raise
-            paper["pdf"].append({"key": d["key"], "file": str(path) if path and path.is_file() else None})
+        pdf = {"key": d["key"], "file": str(path) if path and path.is_file() else None}
+        if scan_root:
+            pdf["title"] = d.get("title", "")
+        paper["pdf"].append(pdf)
 
 
 def library(db):
@@ -127,9 +138,15 @@ def identifiers(papers):
         p["select"] = "zotero://select/library/items/" + p["key"]
 
 
-def attachments(db, root, papers):
-    for i, key, location in db.execute("""
-        SELECT a.parentItemID,i.key,a.path FROM itemAttachments a JOIN items i USING(itemID)
+def attachments(db, root, papers, scan=False):
+    if scan:
+        for (i,) in db.execute("SELECT itemID FROM itemTags JOIN tags USING(tagID) WHERE name='待补全文'"):
+            if i in papers:
+                papers[i]["needs_pdf"] = True
+    for i, key, location, title in db.execute("""
+        SELECT a.parentItemID,i.key,a.path,v.value FROM itemAttachments a JOIN items i USING(itemID)
+        LEFT JOIN itemData d ON d.itemID=i.itemID AND d.fieldID=(SELECT fieldID FROM fields WHERE fieldName='title')
+        LEFT JOIN itemDataValues v USING(valueID)
         WHERE a.contentType='application/pdf' AND i.itemID NOT IN (SELECT itemID FROM deletedItems)
     """):
         if i not in papers:
@@ -137,7 +154,52 @@ def attachments(db, root, papers):
         path = Path(location or "")
         if (location or "").startswith("storage:"):
             path = root / "storage" / key / location[8:]
-        papers[i]["pdf"].append({"key": key, "file": str(path) if path.is_absolute() and path.is_file() else None})
+        pdf = {"key": key, "file": str(path) if path.is_absolute() and path.is_file() else None}
+        if scan:
+            pdf["title"] = title or ""
+        papers[i]["pdf"].append(pdf)
+
+
+def preprints(papers):
+    """Return candidates only. A preprint on file does not establish the citation's status."""
+    import pymupdf
+
+    doi = r"10\.(?:(?:1101|64898)/20\d\d\.\d\d\.\d\d\.\d+|21203/rs-\d+|48550/arxiv\.\d{4}\.\d{4,5})"
+    marker = rf"({doi}|arxiv:\s*\d{{4}}\.\d{{4,5}}|(?:bio|med)rxiv preprint)"
+    result = {"check_publication": [], "check_pdf": [], "missing_pdf": [], "unreadable": []}
+    for p in papers.values():
+        old = {}
+        for pdf in p["pdf"]:
+            signal = field(r"(预印本|preprint|[a-z]+rxiv|arxiv)", pdf["title"])
+            try:
+                if not pdf["file"]:
+                    raise FileNotFoundError
+                with pymupdf.open(pdf["file"]) as doc:
+                    page = doc[0].get_text()
+                if not page.strip():
+                    result["unreadable"].append(pdf["key"])
+                if not re.search(r"published as a conference paper at", page, re.I):
+                    signal = field(marker, page) or signal
+            except (OSError, RuntimeError, ValueError, IndexError):
+                result["unreadable"].append(pdf["key"])
+            if signal:
+                old[pdf["key"]] = signal
+        link = re.search(r"(?:bio|med)rxiv\.org/|arxiv\.org/(?:abs|pdf|html)/|researchsquare\.com/article/",
+                         p.get("url", ""), re.I)
+        unverified = p["type"] == "journalArticle" and not p["doi"] and (old or p["arxiv"])
+        if p["type"] == "preprint" or re.match(doi, p["doi"]) or link or unverified:
+            group = "check_publication"
+        elif old:
+            group = "check_pdf"
+        elif p.get("needs_pdf") and p["type"] in ("journalArticle", "conferencePaper"):
+            group = "missing_pdf"
+        else:
+            continue
+        row = {k: p[k] for k in ("key", "title", "type", "first_creator", "doi", "arxiv", "url") if p.get(k)}
+        if old:
+            row["preprint_pdf"] = old
+        result[group].append(row)
+    return result
 
 
 def audit(papers):
@@ -158,12 +220,18 @@ def audit(papers):
 
 
 def lookup(db, args, query):
-    papers, cols = library(db) if db is not None else api_library(args.collections)
+    papers, cols = library(db) if db is not None else api_library(args.collections, args.preprints)
     if args.collections:
         return cols
     identifiers(papers)
     if args.audit:
         return audit(papers)
+    if args.preprints:
+        if db is None:
+            api_attachments(papers, args.data)
+        else:
+            attachments(db, args.data, papers, scan=True)
+        return preprints(papers)
     hits = {}
     for i, p in papers.items():
         values = dict(p, title=title_key(p.get("title", "")))
@@ -181,14 +249,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--preprints", action="store_true", help="Find publication and PDF follow-ups (requires PyMuPDF)")
     parser.add_argument("--collections", action="store_true")
     for name in ["key", "title", "doi", "pmid", "arxiv"]:
         parser.add_argument("--" + name, default="")
     args = parser.parse_args()
     query = dict(key=args.key.upper(), title=title_key(args.title), doi=doi_key(args.doi),
                  pmid=args.pmid, arxiv=field(r"(\d{4}\.\d{4,5})", args.arxiv))
-    if not (any(query.values()) or args.collections or args.audit):
-        parser.error("Specify an identifier, title, --collections or --audit")
+    if not (any(query.values()) or args.collections or args.audit or args.preprints):
+        parser.error("Specify an identifier, title, --collections, --audit or --preprints")
     uri = (args.data / "zotero.sqlite").resolve().as_uri() + "?mode=ro"
     try:
         with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
