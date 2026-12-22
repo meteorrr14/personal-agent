@@ -18,11 +18,16 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 | 你可以这样说 | 对应指南 |
 | --- | --- |
+| 今天有什么论文值得我看？ | [每日推荐](references/reading.md#每日推荐) |
+| 精读昨天推荐的第一篇，重点讲图 3。 | [选定后精读](references/reading.md#用户选定后) |
+| 照旧整理本周工作。 | [每周工作 Notebook](references/knowledge.md#每周工作-notebook) |
 | 只讲这张图，每个子图能支持什么结论？ | [读论文](references/reading.md) |
 | 帮我挑实验设计的漏洞，重点看供者划分。 | [做研究](references/research.md) |
 | 接着上次的进度，换个例子让我练习。 | [接续工作](references/knowledge.md) |
 | 本地通过了，集群为何还在跑旧脚本？ | [工程追溯与 Git 命令](references/engineering.md) |
 | 复盘这次返工，先别改文件。 | [改进做法](references/improvement.md) |
+
+按北京时间，每天 09:00 推荐 1–2 篇与当前课题有关的新文章，宁缺毋滥。选中后再精读，文献报告独立交付。每周六 18:00 将工作 Notebook 写回 Obsidian，汇报 PPT 由本人制作。定时任务由本机 Codex 单独启用，装上技能不会自动创建计划。
 
 ## 和 Dot 一起用
 
@@ -30,7 +35,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 > 接续我的科研、周报和知识库任务时，需要本机材料就交给这台电脑的 Codex，用 `$personal-agent`。带上我的原始要求、适用项目、材料位置和本次允许的操作。记住我明确的长期偏好和项目决定，标明适用范围。临时要求只用一次。收到纠正时交回原任务处理，技能改法先给我看。先做一次只读试跑，告诉我本机实际读到的技能标题，以及它会怎样处理“上周说这次把文献放进周报，本周只说照旧”。不要再建定时任务。
 
-试跑应由本机 Codex 报出入口标题，按默认规则把文献单列。Dot 的[私人笔记](https://learn.chatgpt.com/docs/dots/tasks-and-memory)和 Codex 记忆分别管理。项目原始依据沿用已有日志或 Obsidian 链接。
+试跑应由本机 Codex 报出入口标题，说明本周只整理工作 Notebook。Dot 的[私人笔记](https://learn.chatgpt.com/docs/dots/tasks-and-memory)和 Codex 记忆分别管理。项目原始依据沿用已有日志或 Obsidian 链接。
 
 ## 本机复盘
 
