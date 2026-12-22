@@ -4,6 +4,22 @@
 
 根据用户指定的任务或本次会话，找到最早偏离目标的一步。说清当时看到的材料、采取的操作和造成的返工。只要求复盘时，给出影响最大的改法就停下。
 
+## 后台复盘
+
+在已启用复盘的 Windows 本机，每次纠正只标记一次。以下命令仅在本地复盘目录已存在时写一个空文件，文件名是时间和会话编号。无需另存正文。
+
+```powershell
+$queue = Join-Path $env:LOCALAPPDATA 'PersonalAgent\Review'
+if ($env:CODEX_THREAD_ID -and (Test-Path -LiteralPath $queue -PathType Container)) {
+    $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    New-Item -ItemType File -Path (Join-Path $queue "$stamp.$env:CODEX_THREAD_ID.pending") | Out-Null
+}
+```
+
+定时任务按标记时间找到对应的已完成轮次，只看相关交付、用户纠正与必要证据。一次性例外、项目决定与可复用的方法分别处理。现有指南已经写清时，找出执行中漏掉的步骤。复盘后只移除已处理的空标记。任务未完成或原文不可用就保留标记，不能把缺材料当作没有问题。
+
+确有改进时给出最小改法和一个能暴露副作用的相邻请求。例如上周要求“这次把文献加进周报”，本周只说“照旧”，就恢复默认分列。若明确说“这个项目以后合写”，才在该项目沿用。建议、实际修改、推送 GitHub 各自以用户授权为准。
+
 ## 修改
 
 明确要求修改时，把改动放在问题发生的地方。找不到材料就改善入口，现成检查没有影响操作就修正判断，反复且费时的确定性处理才考虑脚本。

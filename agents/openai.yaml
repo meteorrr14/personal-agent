@@ -1,4 +1,4 @@
 interface:
-  display_name: "Personal Agent · 个人科研助手"
-  short_description: "把论文证据、项目结果和既有记录整理成可用于判断与汇报的结论"
+  display_name: "Personal Agent 1.0 · 个人科研助手"
+  short_description: "结合论文与项目记录做判断、写汇报，接续 Dot 转交的工作并复盘"
   default_prompt: "用 $personal-agent 结合我的项目和已有材料，说明能得出什么结论、依据是什么、还有什么不确定。"

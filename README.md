@@ -1,4 +1,4 @@
-# Personal Agent
+# Personal Agent 1.0
 
 面向个人科研和知识工作的 Codex Skill。用一个入口处理跨任务请求，按需读取相关指南。
 
@@ -24,6 +24,18 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | 本地通过了，集群为何还在跑旧脚本？ | [工程追溯与 Git 命令](references/engineering.md) |
 | 复盘这次返工，先别改文件。 | [改进做法](references/improvement.md) |
 
+## 和 Dot 一起用
+
+先在 [ChatGPT 打开 Dot](https://chatgpt.com/dots)，再从桌面端的 Dot 资料页[连接本机](https://learn.chatgpt.com/docs/dots/computers-and-apps)。电脑在线、桌面应用打开时，可把下面这段发给 Dot。
+
+> 接续我的科研、周报和知识库任务时，需要本机材料就交给这台电脑的 Codex，用 `$personal-agent`。带上我的原始要求、适用项目、材料位置和本次允许的操作。记住我明确的长期偏好和项目决定，标明适用范围。临时要求只用一次。收到纠正时交回原任务处理，技能改法先给我看。先做一次只读试跑，告诉我本机实际读到的技能标题，以及它会怎样处理“上周说这次把文献放进周报，本周只说照旧”。不要再建定时任务。
+
+试跑应由本机 Codex 报出入口标题，按默认规则把文献单列。Dot 的[私人笔记](https://learn.chatgpt.com/docs/dots/tasks-and-memory)和 Codex 记忆分别管理。项目原始依据沿用已有日志或 Obsidian 链接。
+
+## 本机复盘
+
+安装技能不会启动定时任务。启用时在 Windows 创建 `%LOCALAPPDATA%\PersonalAgent\Review`，再让本机 Codex 定期按[后台复盘](references/improvement.md#后台复盘)处理标记。只有明确交给本技能且出现纠正或返工的任务才留标记。目录在仓库外，文件为空。没有待办就结束。停用时暂停该计划并移走复盘目录。
+
 ## 吸纳了哪些项目
 
 | 来源 | 融入的做法 |
@@ -37,7 +49,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 | [Harness²](https://github.com/google-research/harness2) | 用相同输入比较改动前后，再用相邻任务检查副作用 |
 | [Matt Pocock Skills](https://github.com/mattpocock/skills) | 按需追问方案、接续教学、任务复盘和精简指令 |
 
-指南可独立使用，专项技能按需另装。已有 [Trellis](https://github.com/mindfold-ai/Trellis) 的项目沿用其工作流。安装不会启动后台任务、写入长期记忆或自动修改技能。
+指南可独立使用，专项技能按需另装。已有 [Trellis](https://github.com/mindfold-ai/Trellis) 的项目沿用其工作流。
 
 ## 外部导航
 
