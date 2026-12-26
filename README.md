@@ -113,11 +113,11 @@
 | [住宅概念设计](references/design.md#从需求设计住宅) | architectural-concept-design 从地块和生活需求推演平面、立面、楼梯与动线，检查后按需出图。 | 项目扩展 |
 | [户型还原与装修](references/design.md#从户型图还原) | house-plan-designer 从图片、CAD 或 PDF 定标还原，生成可移动家具的 2D/3D 设计器。 | 项目扩展 |
 | [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | pascal-3d 连接编辑器，按对象修改并读回保存的场景。 | 项目扩展 · 需连接 |
-| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 从尺寸创建可编辑家具、门窗和零件，导出 GLB，在 Three.js 场景核对位置、外观与通行。 | 项目扩展 |
-| [Blender 原生场景与渲染](references/design.md#blender-原生场景) | 处理 .blend、bpy、复杂材质、模拟、动画或 Cycles 渲染，能从 GLB 接续几何。 | 扩展 · 需原生程序 |
+| [Blender 原生场景与渲染](references/design.md#blender-原生场景) | 新建模型和渲染默认用 Blender，保存可编辑 .blend，按用途用 bpy、Cycles 或导出网页 GLB。 | 默认 · 需原生程序 |
+| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 维护已有 .sculta 和指定参数件，保留原始参数，通过 GLB 交给 Blender 或 Three.js。 | 项目扩展 |
 | [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时用 fengshui-master 做传统解读，将选定的布局偏好带回设计。 | 项目扩展 |
 
-项目扩展由工作区提供，入口见[住宅指南](references/design.md)。可单独使用[住宅概念设计](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design)、[户型设计器](https://github.com/ZWD11/house-plan-designer)、[Sculta](https://github.com/wrong-nebula/sculta) 或 [Blender 的 glTF 导入](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。已有 [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) 项目按实际调用模块更新。仓库仅提供调度与交接，不附带这些应用或私人模型。
+项目扩展由工作区提供。见[住宅指南](references/design.md)和[住宅工具来源](#住宅工具来源)。仓库只提供工作流，不附带这些应用或私人模型。
 
 [返回目录](#功能目录)
 
@@ -211,26 +211,49 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 吸纳了哪些项目
 
-14 个来源按用途合并。表中“借鉴”说明采纳的方法，“本地实现”说明仓库提供的功能，“按需调用”依赖已安装的专项技能。每项链接指向实际执行位置。另见按项目调用的[住宅与建模](#住宅与建模)。
+**方法与技能共 14 个来源，另有 6 个住宅相关仓库。** 来源列的固定版本指向当时参考的材料。只借鉴过方法且没有保留准确提交号时，链接指向项目或子目录。周检记录的是最近看过的上游版本，实际采用范围看第三列。
 
-| 来源 | 保留的长处 | 在本项目中的落点 |
-| --- | --- | --- |
-| [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/research.md#稿件与图)复用同一版本的原文，9 个专项按需调用，共用 `nature-shared` 资料 |
-| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [研究判断](references/research.md)串联竞争解释、可比对照与图表，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） |
-| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询实现](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集 |
-| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/single-cell.md#注释与标记)与[邻域分析](references/spatial.md#切片内邻域)独立实现，索引 44 项 |
-| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | [单细胞](references/single-cell.md)和[空间组学](references/spatial.md)借鉴选型，索引 29 项，原库已归档 |
-| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | 改编 [pseudobulk](scripts/omics_pseudobulk.py)，索引 58 项。三家[备查目录](references/omics-catalog.md)合计 131 项 |
-| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/knowledge.md#整理-obsidian)，按需调用库内 Markdown、Bases、Canvas 和 CLI |
-| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接 | [共享记忆](scripts/shared_memory.py)独立实现项目召回、候选和确认，区分临时要求与长期决定 |
-| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) |
-| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 |
-| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 |
-| [Harness²](https://github.com/google-research/harness2) | 用相同输入重现问题，再查相邻任务 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围 | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 |
-| [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件 | [Git 共改与复杂度热点](references/engineering.md#git-漏改与回归)提供两个改编脚本 |
+### 科研、知识与协作
+
+| 来源 | 保留的长处 | 在本项目中的落点 | 周检范围 |
+| --- | --- | --- | --- |
+| [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/research.md#稿件与图)复用同一版本的原文，9 个专项按需调用，共用 `nature-shared` 资料 | 默认分支 |
+| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [研究判断](references/research.md)串联竞争解释、可比对照与图表，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） | 默认分支 |
+| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询实现](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集 | 默认分支 |
+| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/single-cell.md#注释与标记)与[邻域分析](references/spatial.md#切片内邻域)独立实现，保留原 44 条，另收录 [15 条新指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills)，共 59 条 | 默认分支 |
+| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | [单细胞](references/single-cell.md)和[空间组学](references/spatial.md)借鉴选型，索引 29 项，原库已归档 | 默认分支 |
+| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | 改编 [pseudobulk](scripts/omics_pseudobulk.py)，索引 58 项。三家[备查目录](references/omics-catalog.md)合计 146 条 | 默认分支 |
+| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/knowledge.md#整理-obsidian)，按需调用库内 Markdown、Bases、Canvas 和 CLI | 默认分支 |
+| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考过 v1.2.0 片段 | [共享记忆](scripts/shared_memory.py)独立实现项目召回、候选和确认，区分临时要求与长期决定 | 默认分支 |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) | 默认分支 |
+| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 | `pstack` |
+| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 | 默认分支 |
+| [Harness²](https://github.com/google-research/harness2) | 用相同输入重现问题，再查相邻任务 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 | 默认分支 |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围，本机插件基于 [v5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0) | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 | 正式版 |
+| [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件，保留[原脚本出处](https://github.com/Haaaiawd/ANWS/tree/7adac294712618748be00974c3eca35a7ea7f8aa/.agent/skills/git-forensics/scripts) | [Git 共改与复杂度热点](references/engineering.md#git-漏改与回归)提供两个改编脚本。上游改名后关注 nexus-mapper 和 nexus-query 的 git_detective.py | 默认分支 |
 
 本机 Nature 论文卡预处理已适配 Reader 的 `paper.title`、`blocks[].original_text` 和原图页码。该适配在本机 Nature 扩展，当前仓库只保留[交接规则](references/reading.md#从论文到课题)。更新专项后若出现空正文，先检查上述字段。
+
+[新版 Nature 绘图](https://github.com/Yuan1z0825/nature-skills/pull/310)中与[标题间距](https://github.com/Yuan1z0825/nature-skills/pull/315)和配对热图有关的判断已补入[稿件与图](references/research.md#稿件与图)。本机专项保留原定制，未整体替换。
+
+### 住宅工具来源
+
+| 来源 | 用途 | 实际接入 | 周检范围 |
+| --- | --- | --- | --- |
+| [Architectural Concept Design](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design) | 住宅概念设计、平立剖面与动线检查 | [建筑方案](references/design.md#从需求设计住宅)调用项目技能 | 默认分支 |
+| [House Plan Designer](https://github.com/ZWD11/house-plan-designer) | 带尺寸的图纸转交互装修页 | [还原户型](references/design.md#从户型图还原)调用项目技能 | 默认分支 |
+| [Pascal 3D](https://github.com/pascalorg/editor/tree/main/skills/pascal-3d) | 编辑与保存建筑场景 | [项目技能](references/design.md#编辑-pascal-场景)与 CLI 分别核对，按实际连接的 MCP 能力执行 | `skills/pascal-3d` |
+| [堪舆子 · fengshui-master](https://github.com/voidforall/fengshui.skill/tree/v3.2.1/skills/fengshui-master) | 传统风水解读与择日 | [布局偏好](references/design.md#风水与偏好)按需调用，保留工程判断的独立性 | 正式版 |
+| [Sculta](https://github.com/wrong-nebula/sculta) | 参数建模、部件检查、导出 GLB | [保留原有参数件](references/design.md#家具与网页漫游)，程序、MCP 和定制技能分别维护 | 正式版 |
+| [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | 仅检查既有项目调用的模块，观察上游变动是否影响本机页面 | 默认分支 |
+
+[Blender](https://www.blender.org/releases/5-2/) 是新建模型与渲染的默认工具，原生流程由我们自行维护，参考[官方命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)与 [glTF 导入导出](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。另查 [5.2 LTS 的 Windows 版本](https://download.blender.org/release/Blender5.2/)与 [Pascal CLI](https://www.npmjs.com/package/@pascal-app/cli) 的正式版本。两者独立于 GitHub 来源计数。
+
+### 怎样跟进更新
+
+[上游检查](scripts/check_upstreams.py)直接读取以上两张表，按默认分支、指定子目录或正式版检查。首次运行建立观察起点。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
+
+在仓库根目录运行 `python -X utf8 scripts/check_upstreams.py` 只显示状态与差异链接。首次建立记录和周检加 `--record` 将查询成功的版本保存在本机 PersonalAgent 目录，失败项保留上次记录。新增来源时在对应表追加一行，首列放 GitHub 链接，末列填“默认分支”“正式版”或用行内代码写 main 分支内的目录。
 
 ## 外部导航
 

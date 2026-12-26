@@ -17,7 +17,7 @@ description: "个人工作流总入口。按任务查目录并接续项目决定
 - **科研表达**　定位[论文原图](references/reading.md#从图到结论)或[项目结果](references/research.md#比较实验) → 按需做[文献报告](references/reading.md#从论文到课题)、[稿件与图](references/research.md#稿件与图) → 核对图文。
 - **知识与记忆**　[查项目决定和原始材料](references/knowledge.md) → 沿用原有结构处理 Notebook、Obsidian 或教学 → 核对写入位置与范围。
 - **协作与进化**　[分工或独立比较](references/knowledge.md#协作与交接) → 复核分歧 → 汇总交付。需要改进时按[复盘与验证](references/improvement.md)处理。
-- **住宅与建模**　[按图纸、模型和交付物选项目技能](references/design.md) → 锁定尺寸和保留项 → 设计或建模 → 在实际查看器核对。风水仅按明确需求加入。
+- **住宅与建模**　[识别原图与可编辑源](references/design.md) → 锁定尺寸和保留项 → 新建模型默认 [Blender](references/design.md#blender-原生场景)，保留 [Sculta 参数件](references/design.md#家具与网页漫游) → 在目标场景核对。风水仅按明确需求加入。
 - **工程与更新**　[定位实际版本与调用方](references/engineering.md) → 用相同输入判断差异 → 按授权修复或[跟踪 GitHub 更新](references/engineering.md#github-项目跟踪)。
 
 ## 执行与交付

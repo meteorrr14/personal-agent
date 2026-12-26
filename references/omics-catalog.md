@@ -12,7 +12,9 @@
 
 本机还支持[数据库联查与本地 ORA](science.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
 
-**下表是备查资料。** 共 131 条来源，保留同一问题的不同实现。Ning 全部 44 项含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
+**下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
+
+Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) 的链接和说明。从 [8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 补录 15 项，含绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。新版另有 6 个原目录更新，涉及技能分类、单细胞标记注释与子聚类的证据要求、pySCENIC 运行方式，以及 scRNA 和 Xenium 两种点图的导出检查。新版内容均未在本机实测。
 
 “脚本”和“示例”表示该目录的 `scripts/` 或 `examples/` 有代码文件，可能只做输入检查或演示。“指南”也可能包含内嵌代码。未注明本机结果时按待验证处理，使用前查看对应 `SKILL.md`、依赖和验证范围。新增实测证据时记录输入、结果和适用边界。
 
@@ -40,9 +42,13 @@
 | 单细胞聚类 | 用 Leiden 或 Louvain 比较近邻图分群及分辨率稳定性 | 需质控后的表达矩阵或低维表示 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/clustering) |
 | 单细胞聚类 | 按保留细胞重新聚类，逐轮复核标记和剔除依据 | 原始计数、目标亚群及保留细胞索引 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-subcluster-analysis) |
 | 细胞注释与 marker | 用正反标记和跨供者证据区分细胞身份、亚型与状态 | 未整合表达、簇标签及样本归属 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-marker-annotation) |
+| 细胞注释 | 复核 CD4、CD8 和 γδ T 细胞的身份、亚型与功能状态 | 单细胞或细胞分辨率空间表达、实测面板及簇标签 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/t-cell-annotation) |
 | 单细胞参考注释 | 用 CellTypist、SingleR 或 Azimuth 转移标签并评估置信度 | 需匹配的参考图谱或模型，允许未知类型 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/cell-annotation) |
 | 单细胞标记注释 | 用 Scanpy 或 Seurat 排序簇标记，辅助人工判读细胞类型 | 需表达与簇标签，簇标记不代表组间效应 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/markers-annotation) |
 | 单细胞绘图 | 用 Seurat DotPlot 绘制标记基因表达与检出率 PNG | H5AD 计数、分组映射和标记清单 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/render-scrna-dotplot) |
+| 单细胞绘图 | 按分类标签与指定配色绘制 UMAP 散点图 | 已有二维坐标和对应细胞标签 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-umap) |
+| 标记绘图 | 按基因与亚群分块绘制标记气泡图 | 已按相应平台计算的缩放表达值与阳性百分比 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-marker-dotplot) |
+| 表达绘图 | 按基因程序与亚群顺序绘制表达热图 | 已完成转换的表达汇总长表与分组顺序 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-expression-heatmap) |
 | 单细胞 scvi-tools | 用 scVI 校正批次、scANVI 注释、totalVI 或 MultiVI 整合模态 | 原始计数、批次及 CITE-seq 或 RNA/ATAC 对应信息 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scvi-tools) |
 | 降维与聚类 umap-learn | 用 UMAP 或 DensMAP 比较高维数据的低维表示 | 特征矩阵及适用的距离度量 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/umap-learn) |
 
@@ -52,10 +58,12 @@
 | --- | --- | --- | --- |
 | 单细胞统计 | 按供者做 edgeR pseudobulk 差异分析和细胞比例比较 | 原始计数和分组设计，推断需独立重复 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-sample-level-comparison) |
 | 细胞比例与差异丰度 | 用 Milo 比较局部丰度，或用 scCODA 比较细胞组成 | 需独立生物学重复和可比的母群分母 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/differential-abundance) |
+| 组成绘图 | 用连线堆叠柱图展示各组的类别构成 | 同一组类别的计数或比例，连线不代表细胞迁移 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-connected-stacked-bar) |
 | 转录组 bulk-rnaseq | 整理 bulk RNA-seq 定量结果，构建基因计数表 | FASTQ 或 Salmon、STAR、featureCounts 输出 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/bulk-rnaseq) |
 | 转录组 | 用 PyDESeq2 做差异表达、组间对比和 FDR 校正 | 原始计数、样本设计及生物学重复 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/pydeseq2) |
 | 功能富集 pathway-enrichment | 做 GO、KEGG、Reactome 富集（ORA、GSEA）及 ssGSEA、GSVA 评分 | 基因集及适当背景、排名或表达矩阵 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/pathway-enrichment) |
 | 功能富集 | 用 gget 关联基因注释、富集结果及参考表达数据 | 公开基因标识、物种与参考库 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/gget) |
+| 富集绘图 | 按组别和数据库绘制通路富集条形图 | 已有通路结果、命中基因数及 FDR | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-enrichment) |
 
 ## 轨迹与谱系
 
@@ -64,6 +72,7 @@
 | 单细胞轨迹推断 | 用 PAGA、Slingshot 或 CellRank 估计轨迹和命运概率 | 需连续状态与方向依据，拟时序不等于谱系 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/trajectory-inference) |
 | 单细胞轨迹 | 用 R 的 Monocle2 构建轨迹并复核拟时序起点 | Seurat 对象、目标细胞与起点依据 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/r/sc-r-monocle2-analysis) |
 | RNA 速度与轨迹 | 用 scVelo、PAGA 或 CellRank 评估分化方向与命运倾向 | 细胞图或转移模型，速度分析需剪接计数 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-velocity-paga-cellrank-analysis) |
+| RNA 速度绘图 | 将 TFvelo 或 RNA velocity 速度场画成亚群流线图 | 已拟合的速度场和对应 UMAP 坐标 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-velocity-streamlines) |
 | 单细胞 | 用 scVelo 估计 RNA velocity 和相对潜在时间 | 对应的已剪接和未剪接 RNA 计数 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scvelo) |
 | 谱系与克隆追踪 | 用 Cassiopeia 或 CoSpar 分析克隆关系与细胞状态 | 需已有谱系条码或可追踪的体细胞变异 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/lineage-tracing) |
 
@@ -72,6 +81,7 @@
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 单细胞调控 | 用 pySCENIC 推断调控网络，AUCell 评估 regulon 活性 | 表达矩阵、物种匹配的转录因子和基序库 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-pyscenic-regulon-analysis) |
+| 单细胞虚拟敲除 | 用 scTenifoldKnk 预测指定细胞群内单基因敲除的网络效应 | H5AD 计数层、样本和细胞选择、单个目标基因及标识映射 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/r/sc-sctenifoldknk) |
 | 调控网络 arboreto | 用 GRNBoost2 或 GENIE3 排序候选转录因子与靶基因关联 | 表达矩阵与转录因子列表 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/arboreto) |
 | 单细胞通讯 | 用 CellChat、CellPhoneDB、LIANA 或 NicheNet 评估通讯候选 | 表达、细胞类型及物种匹配的配体受体库 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-cell-communication) |
 | 单细胞通讯 | 用 LIANA、CellChat 或 NicheNet 评估配体与受体联系 | 需表达矩阵和分群，表达关联仅提示候选 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/cell-communication) |
@@ -100,9 +110,12 @@
 | Visium HD 质控 | 按分箱检查计数质量，比较阈值对组织覆盖的影响 | 分箱计数矩阵和空间坐标表 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/visium-hd/visiumhd-qc-analysis) |
 | 空间图像分析 | 用 Cellpose、StarDist 或 Baysor 分割细胞或细胞核 | 需组织图像或分子坐标，核对分割边界 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/image-analysis) |
 | Xenium 质控 | 逐区域核查已分割细胞的计数与合并质量，不重做分割 | 各区域已有 H5AD 和细胞、基因标识 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-roi-h5ad-qc-segmentation) |
+| Xenium 质控 | 复核疑似其他谱系的基因信号，在独立计数层评估屏蔽影响 | 细胞分群、原始计数和经确认的基因清单，保留原层 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/xenium-foreign-gene-mask) |
 | Xenium 分割检查 | 检查并绘制已有细胞与细胞核的多边形边界 | Xenium 细胞表和边界文件 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-segmentation-new) |
 | Xenium 重分割 | 评估重分割或转录本重新归属方案，核查试跑输入 | 原始图像或转录本坐标及明确的重分割需求 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-resegmentation) |
 | Xenium 空间绘图 | 裁剪各区域 DAPI 图像并叠加指定细胞标签 | 核染图像、区域范围和匹配的细胞坐标 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-roi-dapi-overlays) |
+| Xenium Explorer | 整理可导入 Explorer 的原始输出文件包 | 原始实验目录、入口文件及其引用的相对路径 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/xenium-explorer-package) |
+| Xenium Explorer | 将细胞类型或聚类标签导出为带配色的分组 CSV | 可与原始细胞条形码对齐的标签及颜色映射 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/xenium-explorer-cell-groups) |
 
 ## 空间映射与反卷积
 
@@ -125,10 +138,12 @@
 | 空间区域识别 | 用 BANKSY、BayesSpace 或 GraphST 识别连贯组织区域 | 需表达与空间位置，区域可含多种细胞 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-domains) |
 | Visium HD 邻域 | 用 BANKSY 或 Squidpy 评估空间分区与邻域富集 | 有坐标、分箱尺度和样本归属的表达数据 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/visium-hd/visiumhd-spatial-domain-neighborhood) |
 | 空间域与生态位 | 用 CellCharter 聚合图邻域特征并划分空间生态位 | 有空间坐标、样本标识和特征的细胞或点位 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/shared/algorithm-cellcharter) |
+| Xenium 空间区域 | 划定肿瘤边界，计算细胞到边界的有符号距离并划分界面区 | 已分割细胞的注释、空间坐标和区域归属 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/spatial/high-resolution/xenium/xenium-tumor-boundary) |
 | 空间邻域 | 用 Squidpy 比较固定半径、近邻和 Delaunay 建图 | 需物理坐标及切片编号，明确节点单位 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-neighbors) |
 | 空间邻域 | 用 Squidpy 分析 Visium 锚点与相邻点的组成关系 | 空间邻接图、锚点定义及点位特征 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/low-resolution/visium-spot/visium-spot-squidpy-proximity) |
 | Xenium 空间邻域 | 按 SCIMAP 思路分析表型邻域 RCN 和 NMF 组成模式 | 坐标、表型、区域及中心与邻居候选细胞 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-scimap-neighborhood-analysis) |
 | Xenium 空间邻域 | 在既有 RCN/CN 内比较锚点到各表型的最近距离 | 邻域标签、锚点表型与同一区域坐标 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/xenium/xenium-rcn-anchor-nearest-cell-analysis) |
+| 空间邻域绘图 | 绘制各 RCN 内邻居表型的富集倍数热图 | 观测值与期望值之比，或邻域分配、逐中心计数与同一区域背景 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-rcn-enrichment-heatmap) |
 | 空间零模型 | 固定锚点，分区域置换细胞标签以检验邻近或共现 | 点位、区域边界和标签，不替代组间检验 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/shared/spatial-null-model) |
 | 空间统计 | 用 Moran’s I、Geary’s C 或 SPARK-X 检验空间表达模式 | 需坐标和表达，明确邻域定义与零假设 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-statistics) |
 | Visium 空间轨迹 | 用 stLearn 结合组织形态和表达推断空间拟时序 | Visium 点位、配准图像及起点依据 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/low-resolution/visium-spot/stlearn-spatial-trajectory) |
@@ -140,7 +155,9 @@
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 空间蛋白组 | 用 scimap 或 Squidpy 分析多通道抗体强度与空间表型 | 需图像强度及分割信息，留意通道串扰 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-proteomics) |
+| 空间蛋白组 | 对 CODEX 细胞做蛋白强度聚类或复核已有簇的注释 | 已分割细胞的蛋白强度、通道面板和批次信息 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/codex-protein-clustering) |
 | 空间蛋白组 | 从 CODEX、IMC 或 mIHC 细胞蛋白表分析细胞邻域 | 蛋白信号、表型、细胞坐标及区域归属 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/codex-imc/codex-imc-neighborhood-analysis) |
+| 空间蛋白绘图 | 用点图展示 CODEX 或 IMC 蛋白强度和非零细胞比例 | 原始强度 H5AD 与可对齐标签，或已核实的分组统计 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-codex-dotplot) |
 | 空间影像 | 用 Squidpy 提取组织图像特征并分析空间自相关 | 组织图像、坐标和空间尺度需对齐 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/shared/squidpy-spatial-image-features) |
 | 空间组学 | 用 DeepSpot-M 从 H&E 病理图像预测空间表达分布 | 匹配倍率的组织图像，结果为预测值 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/deepspot-m) |
 | 空间可视化 | 用 Squidpy 或 Scanpy 叠加表达、分群及组织图像 | 需坐标、比例尺和匹配图像，核实配准 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-visualization) |
