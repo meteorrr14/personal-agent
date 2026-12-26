@@ -7,7 +7,7 @@ from scripts.omics_de import count_test, load_contrast, protein_test
 
 
 @unittest.skipUnless(find_spec("pandas"), "requires pandas")
-class IndependentComparison(unittest.TestCase):
+class GroupComparison(unittest.TestCase):
     def setUp(self):
         import pandas as pd
 
@@ -24,8 +24,35 @@ class IndependentComparison(unittest.TestCase):
         self.x = pd.DataFrame([range(16)], index=["0012"], columns=self.meta.index)
         self.x.to_csv(self.matrix)
 
-    def select(self):
-        return load_contrast(self.matrix, self.samples, "A", "B", "pDC")
+    def select(self, paired=False):
+        return load_contrast(self.matrix, self.samples, "A", "B", "pDC", paired)
+
+    def paired_input(self):
+        self.meta.iloc[4:8, 0] = ["002", "000", "003", "001"]
+        self.meta.index = self.meta.index.str.replace("pb", "").str.zfill(4)
+        self.x.columns = self.meta.index
+        self.x.to_csv(self.matrix)
+        self.meta.to_csv(self.samples)
+        return self.select(paired=True)
+
+    def test_pairing_requires_complete_unique_pairs_within_type(self):
+        x, meta = self.paired_input()
+        self.assertEqual(x.columns[0], "0000")
+        self.assertEqual(meta.donor.tolist(), ["000", "001", "002", "003", "002", "000", "003", "001"])
+        with self.assertRaisesRegex(ValueError, "重复"):
+            self.select()
+        for value in ["005", "000"]:  # missing partner, repeated condition
+            self.meta.loc["0004", "donor"] = value
+            self.meta.to_csv(self.samples)
+            with self.assertRaisesRegex(ValueError, "配对"):
+                self.select(paired=True)
+
+    def test_two_missing_donor_ids_are_not_a_pair(self):
+        self.paired_input()
+        self.meta.loc[self.meta.donor == "002", "donor"] = "NA"
+        self.meta.to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "donor"):
+            self.select(paired=True)
 
     def test_select_one_type_and_reject_repeated_donors(self):
         x, meta = self.select()
@@ -62,8 +89,15 @@ class IndependentComparison(unittest.TestCase):
         self.assertTrue((tab.log2FoldChange.iloc[:5] > 0).all())
         self.assertTrue((tab.log2FoldChange.iloc[5:10] < 0).all())
         self.assertTrue((meta.size_factor > 0).all())
+        self.assertTrue((meta.design_df_residual == 6).all())
         with self.assertRaisesRegex(ValueError, "原始"):
             count_test(x + 0.5, meta, "A", "B")
+        _, paired = self.paired_input()
+        x.columns = paired.index
+        tab = count_test(x, paired, "A", "B", paired=True)
+        self.assertTrue((paired.design_df_residual == 3).all())
+        self.assertTrue((tab.log2FoldChange.iloc[:5] > 0).all())
+        self.assertTrue((tab.log2FoldChange.iloc[5:10] < 0).all())
 
     @unittest.skipUnless(find_spec("pylimma"), "requires pylimma")
     def test_log_intensity_difference_is_not_a_count_ratio(self):
@@ -77,6 +111,13 @@ class IndependentComparison(unittest.TestCase):
         tab = protein_test(x, meta, "B")
         self.assertTrue(tab.index.equals(x.index))
         np.testing.assert_allclose(tab.log_fc, x.iloc[:, 4:].mean(axis=1) - x.iloc[:, :4].mean(axis=1))
+        _, paired = self.paired_input()
+        x.columns = paired.index
+        contrast = protein_test(x, paired, "B", paired=True)
+        within = x.iloc[:, [5, 7, 4, 6]].to_numpy() - x.iloc[:, :4].to_numpy()
+        np.testing.assert_allclose(contrast.log_fc, within.mean(axis=1))
+        np.testing.assert_allclose(contrast.residual_sd, within.std(axis=1, ddof=1) / np.sqrt(2))
+        self.assertTrue((paired.design_df_residual == 3).all())
         x.iloc[0, 0] = np.nan
         with self.assertRaisesRegex(ValueError, "缺失"):
             protein_test(x, meta, "B")

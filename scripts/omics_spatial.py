@@ -17,7 +17,7 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
     import pandas as pd
     from scipy.spatial import cKDTree
 
-    if len(set(pair)) != 2 or not all(t.strip() for t in pair):
+    if len(pair) != 2 or len(set(pair)) != 2 or not all(t.strip() for t in pair):
         raise ValueError("--pair 需要两个不同的细胞类型")
     if not math.isfinite(radius_um) or radius_um <= 0 or permutations < 1:
         raise ValueError("半径须为有限正数，置换次数至少为 1")
@@ -34,11 +34,14 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
     rng = np.random.default_rng(seed)
     rows = []
     groups = ["donor", "section"] + (["region"] if by_region else [])
+    mode = "by_region" if by_region else "within_region" if within_region else "section"
     # A single cell recorded in two regions must not count twice.
     cells["duplicate"] = cells.duplicated(["donor", "section", "cell_id"], keep=False)
     for keys, group in cells.groupby(groups, sort=False, dropna=False):
         row = dict(zip(groups, keys), n_cells=len(group), n_edges=None,
-                   observed=None, null_mean=None, p_upper=None, status="ok")
+                   observed=None, null_mean=None, p_upper=None, status="ok",
+                   type_a=pair[0], type_b=pair[1], radius_um=radius_um,
+                   mode=mode, seed=seed, n_draws=0, n_ge=None)
         rows.append(row)
         xy = group[["x_um", "y_um"]].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
         unknown = group.cell_type.str.casefold().isin(["unknown", "unassigned", "未知", "未注释"])
@@ -67,7 +70,14 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
             row["status"] = "no_edges"
             continue
 
-        blocks = group.groupby("region").indices.values() if within_region else [slice(None)]
+        blocks = [slice(None)]
+        if within_region:
+            # A homogeneous block cannot change the target count, even across regions.
+            blocks = [b for b in group.groupby("region").indices.values()
+                      if np.any(labels[b] != labels[b[0]])]
+            if not blocks:
+                row.update(null_mean=observed, status="no_variation")
+                continue
         shuffled = labels.copy()
         null = np.empty(permutations, dtype=int)
         for i in range(permutations):
@@ -75,10 +85,12 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
                 shuffled[block] = rng.permutation(labels[block])
             null[i] = cross_edges(shuffled)
         row["null_mean"] = null.mean()
+        row["n_draws"] = len(null)
+        row["n_ge"] = int(np.count_nonzero(null >= observed))
         if np.all(null == observed):
             row["status"] = "no_variation"
         else:
-            row["p_upper"] = (1 + np.count_nonzero(null >= observed)) / (permutations + 1)
+            row["p_upper"] = (1 + row["n_ge"]) / (permutations + 1)
     return pd.DataFrame(rows)
 
 

@@ -122,69 +122,65 @@ fig.savefig("mask.png", dpi=180, bbox_inches="tight")
 
 ## 切片内邻域
 
-检验给定半径内两类已标注细胞是否比随机分配更常相邻。画全类型富集矩阵可另看 [Squidpy](https://squidpy.scverse.org/en/stable/api/squidpy.gr.nhood_enrichment.html)。最近距离、固定某类位置、避开空洞或屏障等问题另选[空间图与零模型](omics-catalog.md#空间域与邻域)。
+检验给定半径内两类已标注细胞是否比随机分配更常相邻。参考 [imcRtools 按图像置换标签](https://bioconductor.org/packages/release/bioc/vignettes/imcRtools/inst/doc/imcRtools.html)，这里每条无向边只计一次。需要全类型富集矩阵可用 [Squidpy](https://squidpy.scverse.org/en/stable/api/squidpy.gr.nhood_enrichment.html)。最近距离、固定某类位置、避开空洞或屏障等问题另选[空间图与零模型](omics-catalog.md#空间域与邻域)。
 
-输入带表头的 TSV，每行一个分割细胞，列为 `donor, section, cell_id, x_um, y_um, cell_type`，分区时另加 `region`。坐标单位为微米。供者和切片之间不连边。不同坐标系的视野分开运行，相邻视野合并前须配准并去重。保留其他已知类型，不为运行而强制赋型。
+输入带表头的 TSV，每行一个分割细胞，列为 `donor, section, cell_id, x_um, y_um, cell_type`，分区时另加 `region`。供者和切片之间不连边。不同坐标系的视野分开运行，相邻视野合并前须配准并去重。保留其他已知类型，不为运行而强制赋型。跨语言直接交换同一份 TSV，按文本读取编号并保留前导零。
 
-H、E 和 10 µm 是示例。预先选定类型、半径与置换范围。跨语言直接交换上述 TSV，按文本读取编号并保留前导零。
+预先选定类型、半径与背景。下例中 H、E 和 10 µm 仅作演示。两端都按平面直线距离 ≤ 半径建图，固定坐标和各置换范围内的类型数。区室交界是关注对象时，先叠加轮廓与邻边核实配准和局部密度。
+
+| 研究问题 | R 的 `mode` | Python 选项 | 图和置换范围 |
+| --- | --- | --- | --- |
+| 整张切片是否富集 | `"section"`（默认） | 默认 | 整片建图，片内交换全部标签 |
+| 控制区室组成后是否仍富集 | `"within_region"` | `--within-region` | 整片建图，区内交换标签，保留跨区边 |
+| 各区室内部是否富集 | `"by_region"` | `--by-region` | 每片每区独立建图和置换，排除跨区边 |
 
 ### R 片内邻域
 
-仅适用于一张小切片、所有标签已定且可整片交换的例子。输入 `d` 是该片完整细胞表，坐标为数值，编号和类型为字符。距离矩阵内存随细胞数平方增长，大切片用稀疏邻居图。
+在技能根目录载入 [R 脚本](../scripts/omics_spatial.R)。用 [spatstat.geom 的 closepairs](https://spatstat.r-universe.dev/spatstat.geom/doc/manual.html#closepairs) 提取邻边索引，`twice = FALSE` 去掉反向重复边，无需整张距离矩阵。
 
 ```r
-stopifnot(nrow(unique(d[c("donor", "section")])) == 1L,
-          !anyDuplicated(d$cell_id), !anyNA(d$cell_type),
-          !any(tolower(trimws(d$cell_type)) %in% c("", "unknown", "unassigned", "未知", "未注释")),
-          all(c("H", "E") %in% d$cell_type))
-xy <- as.matrix(d[c("x_um", "y_um")])
-stopifnot(all(is.finite(xy)))
-D <- as.matrix(dist(xy))
-ij <- which(upper.tri(D) & D <= 10, arr.ind = TRUE)
-stopifnot(nrow(ij) > 0)
-cross_edges <- function(z) {
-    a <- z[ij[, 1]]
-    b <- z[ij[, 2]]
-    sum((a == "H" & b == "E") | (a == "E" & b == "H"))
-}
-obs <- cross_edges(d$cell_type)
-set.seed(42)
-null <- replicate(999, cross_edges(sample(d$cell_type)))
-p_upper <- if (all(null == obs)) NA_real_ else (1 + sum(null >= obs)) / 1000
-print(c(n_edges = nrow(ij), observed = obs, null_mean = mean(null), p_upper = p_upper))
+source("scripts/omics_spatial.R")
+edges <- spatial_pairs("cells.tsv", c("H", "E"), radius_um = 10,
+                       permutations = 999, seed = 42, mode = "section",
+                       out = "edges_r.tsv", diagnostic = TRUE)
 ```
-
-可用 `write.table(d, "cells.tsv", sep = "\t", quote = FALSE, row.names = FALSE)` 把原始细胞表交给 Python 做分区检验。
 
 ### Python 片内邻域
 
-在技能根目录用装有 NumPy、pandas、SciPy 的 [Python 环境](../README.md#单细胞与空间组学)运行[邻域脚本](../scripts/omics_spatial.py)，输出到新文件。
+在[Python 环境](../README.md#python-环境)运行[邻域脚本](../scripts/omics_spatial.py)，用 [SciPy query_pairs](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.query_pairs.html) 提取同一半径内的不重复邻边。换模式用新文件名。
 
 ```sh
 python scripts/omics_spatial.py cells.tsv --pair H E --radius-um 10 --permutations 999 --seed 42 --out edges.tsv --plot edges.svg
 ```
 
-| 要回答的问题 | 同一命令的选项 | 图和置换范围 |
-| --- | --- | --- |
-| 整张切片两类是否常邻近 | 默认 | 固定坐标和类型数，片内置换所有标签 |
-| 控制区室组成后是否仍邻近 | 加 `--within-region` | 整片建图，仅在区内交换标签，保留跨区边 |
-| 各区室内部是否邻近 | 加 `--by-region` | 每片每区各自建图和置换，排除跨区边 |
-
 ## 邻域诊断图
 
-**R**　上例可运行 `hist(null, breaks = seq(-0.5, nrow(ij) + 0.5, 1), xlab = "H-E edges", main = "Permutation")` 并用 `abline(v = obs, col = "red")` 标出观测值。观察整个置换分布是否退化。
+先看 `status`。输入缺失或标签未定、细胞键重复、缺少目标类型或无边时不检验。`no_variation` 表示区内标签固定（`n_draws = 0`），或实际抽样得到的目标边数始终与观察相同。此时 P 值留空。若置换有变化，即使观测到零条目标边也保留结果。
 
-**Python**　在[Python 邻域命令](#python-片内邻域)加 `--plot edges.svg` 随表出图，省略则只写 TSV。换模式使用新的输出名。先看 `status`。缺输入或标签未定、细胞键重复、缺类型、无边及置换均与观测一致（`no_variation`）时列原因，不画零效应。可评时即使目标邻边为零也会显示。
+**R**　`diagnostic = TRUE` 逐个可评单元画置换直方图，红线为观测值。**Python**　`--plot edges.svg` 画各样本占比差值，即 `100 × (observed − null_mean) / n_edges` 个百分点，分母含其他类型的邻边。
 
-保留跨区边时，界面附近的密度差也会影响观察结果。分区建图则看不到交界处跨区的关系。若问题就在组织边界，先叠加区域轮廓与邻边核实。分区不增加独立个体数。
+两端表中都保留类型对、半径、模式和种子。`n_ge` 是置换计数不低于观测值的次数。按[随机置换加一校正](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html)，`p_upper = (n_ge + 1) / (n_draws + 1)` 只检验富集，负差值不能据此判定排斥。多类型对、多区室或多半径另做多重校正。组间推断回到独立供者，考虑切片嵌套、面积、密度和组成。邻近只能提示空间关联。
 
-每条无向边只计一次。图中差值为 `100 × (observed − null_mean) / n_edges` 个百分点，分母含其他类型的邻边。正值表示高于置换均值。`p_upper` 是加一校正的单侧置换概率，负值方向不据此判定排斥。多类型对、区室或半径的多重比较另做校正。组间推断回到独立个体，考虑切片嵌套、面积、密度和组成。邻近只能提示空间关联。
+### 用公开坐标复核两端
+
+[spatstat.data 的 amacrine](https://spatstat.r-universe.dev/spatstat.data/doc/manual.html#amacrine) 有 294 个兔视网膜细胞。原坐标的长度单位约为 662 µm，先用 `rescale` 还原到微米。用下面的表运行 Python 示例时，替换为 `retina.tsv --pair on off --radius-um 40`，其余参数相同，另取新的输出名。
+
+```r
+a <- spatstat.geom::rescale(spatstat.data::amacrine)
+d <- data.frame(donor = "rabbit", section = "retina", cell_id = seq_len(a$n),
+                x_um = a$x, y_um = a$y, cell_type = a$marks)
+write.table(d, "retina.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+source("scripts/omics_spatial.R")
+spatial_pairs("retina.tsv", c("on", "off"), 40, permutations = 999, seed = 42)
+```
+
+R 4.5.2（spatstat.geom 3.8.1、spatstat.data 3.1.9）与 Python 的观测结果和逐对直接计算一致，173 条邻边中 142 条为 on–off。两端置换均值各为 86.97、86.56。同种子未保证相同置换序列，逐次比较需共用按细胞键对齐的置换结果。这个例子只验证坐标、建图与计数流程。
 
 ## 按需扩展
 
 [读入与分割](omics-catalog.md#空间读入与分割) · [映射方法](omics-catalog.md#空间映射与反卷积) · [空间蛋白与图像](omics-catalog.md#空间蛋白与图像)
 
-切片覆盖图和掩膜图分别用 6 个模拟点和 3 个标签核对了坐标、计数、标签顺序、零强度与背景（AnnData 0.13.5、Matplotlib 3.11.2、scikit-image 0.26.0）。用 R 4.5.2 输出六个模拟细胞的 TSV，R 和 [Python](../tests/test_omics_spatial.py) 的整片图均得到 6 条邻边和 6 条 H–E 边。两端即使种子相同，置换序列和模拟 P 值也可不同。需要逐次一致时共用按细胞键对齐的置换结果。平台读入与外部模型按需另配，尚未用真实切片验证。
+切片覆盖图和掩膜图分别用 6 个模拟点和 3 个标签核对了坐标、计数、标签顺序、零强度与背景（AnnData 0.13.5、Matplotlib 3.11.2、scikit-image 0.26.0）。[R](../tests/test_omics_spatial.R) 和 [Python](../tests/test_omics_spatial.py) 在六点环上均得到 6 条 H–E 边，另用模拟数据按整片、区内置换和逐区建图核对了 5、5 和 7 组计数及状态。平台读入与外部模型按需另配，尚未验证真实组学切片的全流程。
 
 ### 复现既有分析
 

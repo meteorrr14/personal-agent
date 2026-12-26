@@ -107,7 +107,7 @@ print(DimPlot(wnn, reduction = "wnn.umap", group.by = "sample"))
 print(FeaturePlot(wnn, reduction = "wnn.umap", features = "RNA.weight"))
 ```
 
-本机用 300 个配对模拟细胞得到权重和图，但 R 4.5.2 加载 Seurat 5.5.1 后退出异常，未通过完整验证。
+在 `wnn[[]]` 中按细胞键读取 `RNA.weight` 与 `ADT.weight`。Windows 下如果在 R 退出时遇到错误，参考 [R 环境](../README.md#r-环境)。
 
 **Python**　参考 [muon 加权最近邻教程](https://muon-tutorials.readthedocs.io/en/latest/cite-seq/2-CITE-seq-PBMC-5k-Weighted-Neighbours.html)。本例要求 `rna` 和 `prot` 为同一批细胞的 AnnData，样本编号在 `rna.obs["sample"]`，各模态使用自己的 `obsm["X_pca"]`。
 
@@ -124,9 +124,12 @@ for a in m.mod.values():
 mu.pp.neighbors(m, key_added="wnn", random_state=0)
 mu.tl.umap(m, neighbors_key="wnn", random_state=0)
 mu.pl.umap(m, color=["sample", "rna:mod_weight", "prot:mod_weight"])
+weights = m.obs[["rna:mod_weight", "prot:mod_weight"]]
 ```
 
 **混用与评估**　只画图时按细胞键传递样本、两种权重和联合坐标。要复用邻居图时另传带细胞键的加权边表，UMAP 坐标不足以还原邻居图。核对细胞顺序、每个细胞两项权重是否有限且合计接近 1。两套实现的邻居和权重不保证一致。
+
+**双端实测**　300 个模拟配对细胞，RNA 取 10 个主成分，ADT 取 5 个。把 Seurat 生成的两张主成分表按细胞键交给 muon 0.2.2（MuData 0.4.2、Scanpy 1.12.6）。两端都生成邻居图与二维表示，细胞顺序一致，权重之和与 1 的最大绝对差均小于 3 × 10⁻¹⁶。没有检验两种权重逐项相同或优于单模态。
 
 **判断哪一层有帮助**　固定细胞和邻居数，比较 RNA、ADT、WNN 三张图。已有独立标签时逐细胞计算同类邻居占比，按样本和类型汇总，配合权重分布查看。若差别集中在某批次或某群，先核对检测覆盖和抗体面板能否区分该群。用联合图产生的标签只能描述该图，权重也不能解释为蛋白含量。
 
@@ -152,7 +155,7 @@ print(corr.iloc[:5])
 
 **混用与评估**　按细胞键传递深度和 LSI 坐标，注明 TF-IDF 定义与选峰范围。Python 输出的索引 0 是第一个分量。LSI 轴的正负号可随分解翻转，判断深度关联强弱看相关系数的绝对值。对照批次和细胞群决定选用哪些分量，不默认删除第一维。
 
-本机用 muon 0.2.2、MuData 0.4.2 和 Scanpy 1.12.6 试跑了 300 个配对模拟细胞。联合图保留原始细胞顺序，权重逐细胞合计为 1，UMAP 坐标和两项权重均有限。另对 300 个模拟细胞、1,000 个峰核对了 20 个 LSI 分量与深度的相关性。这些例子只验证运行与输出。
+本机用 300 个模拟细胞、1,000 个峰核对了 20 个 LSI 分量与深度的相关性，仅验证运行与输出。
 
 **其他输入按实际配对选择。**
 
@@ -165,13 +168,17 @@ print(corr.iloc[:5])
 
 ## bulk 转录
 
-**共用输入。** 两组独立供者，每人一个观测，无需调整其他变量。先核实独立性和组间覆盖，每组至少两位供者只是最低运行条件。配对、纵向或有协变量时先[重建设计](research.md#实验设计与统计)。年龄与批次完全混杂时，换语言不能区分两者效应。
+**先选设计。** 下方 RNA 和蛋白命令默认比较两组独立供者，每人一个观测，遇到重复供者会停止。若同一批供者各有 A、B 两次观测，在相应命令末尾加 `--paired`。脚本按供者编号配对，所选类型与两条件范围内，每位供者每个条件须恰有一个样本。缺一侧或重复会停止，不能把不同人的两个样本按行序配对。每组至少两位独立供者只是最低运行条件。技术重复先按平台合并，残缺配对、多时点、另有协变量或混杂因素时另行[设计比较](research.md#实验设计与统计)。
 
 用两个 CSV，矩阵行为全基因，列为样本，首列为唯一基因 ID。样本表首列为唯一的样本 ID，顺序与矩阵列名一致，另有 `donor` 和 `condition`。核对原始整数计数来源，不能传 TPM、对数表达、插补值或校正后的表示。下例从技能根目录执行，`--test B --reference A` 表示 B 相对 A，正效应为 B 更高。每次用新输出目录。
 
+**配对核对。** 两端用供者固定效应加条件效应，检验同一供者内 B 相对 A 的变化。输出 `samples.csv` 中核对 `contrast_design`、`contrast_role` 和 `design_df_residual`。n 对完整观测的设计残差自由度为 n − 1，独立设计为总样本数减 2。这是设计层面的自由度，单基因检验或方差收缩后的自由度可能不同。RNA 诊断图用线连接同一供者的两个点，蛋白箱线图把同一供者的参照和比较样本相邻放置。若个别样本偏离，先回查供者编号、批次和质量。
+
+供者编号按文本保留前导零。空白、`NA`、`N/A`、`NaN` 按缺失处理，不能用两份未知来源的样本凑成一对。
+
 ### R 计数差异
 
-[R 脚本](../scripts/omics_de.R)采用 [edgeR 准似然检验](https://bioconductor.org/packages/release/workflows/vignettes/RnaSeqGeneEdgeRQL/inst/doc/edgeRQL.html)。按设计用 `filterByExpr` 过滤，重算文库大小，做 TMM 归一化、离散度估计和准似然检验。
+[R 脚本](../scripts/omics_de.R)采用 [edgeR 准似然检验](https://bioconductor.org/packages/release/workflows/vignettes/RnaSeqGeneEdgeRQL/inst/doc/edgeRQL.html)。按[官方指南第 2、3 章](https://bioconductor.org/packages/release/bioc/vignettes/edgeR/inst/doc/edgeRUsersGuide.pdf)，`filterByExpr` 按待比较的条件过滤，供者只进入配对模型。重算文库大小后做 TMM 归一化、离散度估计和准似然检验。
 
 ```sh
 Rscript --vanilla scripts/omics_de.R counts counts.csv samples.csv --reference A --test B --outdir de-rna-r
@@ -181,7 +188,7 @@ Rscript --vanilla scripts/omics_de.R counts counts.csv samples.csv --reference A
 
 ### Python 计数差异
 
-[Python 脚本](../scripts/omics_de.py)采用 [PyDESeq2](https://pydeseq2.readthedocs.io/en/latest/auto_examples/plot_pandas_io_example.html)。去掉所选样本全零的基因，转成样本 × 基因，按 `~condition` 拟合负二项模型并做 Wald 检验。独立过滤的目标 FDR 为 0.05。
+[Python 脚本](../scripts/omics_de.py)采用 [PyDESeq2](https://pydeseq2.readthedocs.io/en/latest/auto_examples/plot_pandas_io_example.html)。去掉所选样本全零的基因，转成样本 × 基因，[模型公式](https://pydeseq2.readthedocs.io/en/latest/generated/pydeseq2.dds.DeseqDataSet.html)默认 `~condition`，配对时为 `~donor + condition`。拟合负二项模型并做 Wald 检验。独立过滤的目标 FDR 为 0.05。
 
 ```sh
 python scripts/omics_de.py counts counts.csv samples.csv --reference A --test B --outdir de-rna-py
@@ -197,9 +204,11 @@ python scripts/omics_de.py counts counts.csv samples.csv --reference A --test B 
 
 本机将 Python 汇总的 320 个模拟细胞分类型取出 8 位供者的 pDC，R edgeR 4.6.3 检验了 1,200 个基因中的 1,199 个。80 个设定方向的基因全部符合预期，交换比较组后效应变号。此例仅核对交接和方向。
 
+另用 8 位模拟供者、16 列乱序样本、800 个基因验证配对。两端均保留样本编号的前导零，设计残差自由度为 7，40 个预设上调和 40 个预设下调基因方向正确，交换两组后效应反向。PyDESeq2 在此例的参数化离散度趋势未收敛，自动改用均值趋势。这个例子没有验证显著性校准。
+
 ## 蛋白丰度
 
-**共用输入。** 使用已归一化的蛋白 × 样本 log2 强度和[两独立组样本表](#bulk-转录)。首列保留蛋白组 ID，不用基因名覆盖。原始肽段或前体离子数据先按 [MSstats](https://bioconductor.org/packages/release/bioc/vignettes/MSstats/inst/doc/MSstatsWorkflow.html) 或 [directLFQ](https://github.com/MannLabs/directlfq) 等适用流程汇总，技术重复不增加独立个体数。
+**共用输入。** 使用已归一化的蛋白 × 样本 log2 强度和[独立组或完整配对样本表](#bulk-转录)。配对时两端命令均加 `--paired`。首列保留蛋白组 ID，不用基因名覆盖。原始肽段或前体离子数据先按 [MSstats](https://bioconductor.org/packages/release/bioc/vignettes/MSstats/inst/doc/MSstatsWorkflow.html) 或 [directLFQ](https://github.com/MannLabs/directlfq) 等适用流程汇总，技术重复不增加独立个体数。
 
 先看各样本的缺失比例和各组检出覆盖。若缺失集中在某条件或低强度区，先查检测下限、批次和来源，按需要评估 [proDA](https://bioconductor.org/packages/release/bioc/vignettes/proDA/inst/doc/Introduction.html)。两个脚本仅接受完整强度，不做零填充。
 
@@ -225,9 +234,9 @@ python scripts/omics_de.py log2-protein log2.csv samples.csv --reference A --tes
 
 ### 蛋白交接与评估
 
-两端都用 B 减 A 的 log2 均值差和 BH 校正。按蛋白组 ID 对齐 `results.csv`，按供者和组别核对 `samples.csv`。比较残差时两端都可直接取 `residual_sd`。若 `diagnostics.pdf` 提示样本整体偏移或明显的均值方差趋势，回查归一化、批次和模型。
+两端都用 B 减 A 的 log2 均值差和 BH 校正。按蛋白组 ID 对齐 `results.csv`，按供者和组别核对 `samples.csv`。完整配对时均值差也等于各供者 B 减 A 的平均值。还需按 [limma 第 9.4 节](https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf)核对供者效应。对完整等权配对，`residual_sd` 应等于供者内差值的样本标准差除以 √2。若诊断图提示样本整体偏移或明显的均值方差趋势，回查归一化、批次和模型。
 
-本机用同一份 900 个蛋白 × 8 个模拟样本逐行对照，limma 3.64.3 与 pylimma 0.3.0 的效应和 BH 校正后 P 值最大绝对差均小于 3 × 10⁻¹⁴。范围仅限上述简单设计，其他用法先查[已知差异](https://pylimma.readthedocs.io/en/latest/validation/known_differences.html)。
+本机用 900 个蛋白 × 8 个模拟独立样本逐行对照，limma 3.64.3 与 pylimma 0.3.0 的效应和 BH 校正后 P 值最大绝对差均小于 3 × 10⁻¹⁴。另用 600 个模拟蛋白、8 对样本对照，两项最大绝对差分别小于 9 × 10⁻¹⁵ 和 6 × 10⁻¹⁴。其他设计先查[已知差异](https://pylimma.readthedocs.io/en/latest/validation/known_differences.html)。
 
 ## 统计与建模
 

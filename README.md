@@ -54,14 +54,14 @@
 | | [质控指标与图](references/single-cell.md#逐组质控与评估图) | [scuttle](references/single-cell.md#r-逐组质控) | [AnnData](references/single-cell.md#python-逐组质控) | [逐细胞指标表](references/single-cell.md#质控交接) |
 | | [双细胞与标记](references/single-cell.md#双细胞与异常标记) | [scDblFinder](references/single-cell.md#r-双细胞) | [Scrublet](references/single-cell.md#python-双细胞) | 原始评分、方法、标记 |
 | | [复核已有决定](references/single-cell.md#复核已有决定) | [复核表与 PDF](references/single-cell.md#r-复核) | [复核表与 SVG](references/single-cell.md#python-复核) | 去留、提示、检测覆盖 |
-| 图谱 | [降维与聚类](references/single-cell.md#降维与聚类) | Seurat | Scanpy | 细胞键、未整合对照、[分辨率敏感性](references/single-cell.md#分辨率敏感性) |
+| 图谱 | [降维与聚类](references/single-cell.md#降维与聚类) | [Seurat](scripts/omics_cluster.R) | [Scanpy](scripts/omics_cluster.py) | 细胞键、未整合对照、[分辨率敏感性](references/single-cell.md#分辨率敏感性) |
 | | [批次与整合](references/single-cell.md#批次与整合) | RPCA | Harmony | 原表示与校正表示分开 |
-| | [注释与标记](references/single-cell.md#注释与标记) | 分组检出率、SingleR | 标记检出、CellTypist | 注释、未定类型与[评估](references/single-cell.md#注释方法评估) |
+| | [注释与标记](references/single-cell.md#注释与标记) | [分组检出](scripts/omics_markers.R)、SingleR | [分组检出](scripts/omics_markers.py)、CellTypist | 注释、未定类型与[评估](references/single-cell.md#注释方法评估) |
 | | [同细胞共检出](references/single-cell.md#同细胞共检出) | 交叉计数 | 双标记脚本 | 四类计数及可测分母 |
 | | [标记点图](references/single-cell.md#标记点图) | Seurat DotPlot | Scanpy DotPlot | 检出比例、颜色定义与分组 |
-| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | propeller、[Milo](references/single-cell.md#邻域差异丰度) | 组成脚本、pertpy | 母群、供者与条件 |
+| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | [组成表](scripts/omics_composition.R)、propeller、[Milo](references/single-cell.md#邻域差异丰度) | [组成表](scripts/omics_composition.py)、pertpy | 母群、供者与条件 |
 | | [pseudobulk](references/single-cell.md#pseudobulk-汇总) | [Matrix 汇总](references/single-cell.md#r-汇总) | [AnnData 汇总](references/single-cell.md#python-汇总) | 计数矩阵与样本表 |
-| | [细胞类型内表达](references/single-cell.md#表达差异检验) | [edgeR](references/single-cell.md#r-检验) | [PyDESeq2](references/single-cell.md#python-检验) | 选定类型、供者与方向 |
+| | [细胞类型内表达](references/single-cell.md#表达差异检验) | [edgeR](references/single-cell.md#r-检验) | [PyDESeq2](references/single-cell.md#python-检验) | 选定类型、[独立或配对](references/omics-analysis.md#bulk-转录)、方向 |
 | 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | Seurat、cytomapper | Squidpy、SpatialData | [覆盖图](references/spatial.md#切片覆盖图)、[Xenium](references/spatial.md#xenium-标签与点图)、[成像掩膜](references/spatial.md#codex-与-imc) |
 | | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | RCTD | cell2location、Stereoscope | 坐标、参考覆盖与估计量 |
 | | [空间域与空间变化](references/spatial.md#空间域与空间变化) | BANKSY | Banksy_py、Squidpy | 点位、域标签与邻域尺度 |
@@ -184,20 +184,30 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 ### 跨语言组装
 
 - **R 质控 → Python 聚类**　用 [scuttle](references/single-cell.md#r-逐组质控) 算指标。将 [`cells.tsv` 回填原细胞表](references/single-cell.md#质控交接)，按项目规则确定保留范围，再从同一批细胞的原始计数运行 [Scanpy](references/single-cell.md#降维与聚类)。只有指标表时可以复核，不能重建表达矩阵。
+- **Python 标记表 → R 点图**　[统一检出比例和色值](references/single-cell.md#标记点图)，R 直接读 Python 导出的 TSV。
 - **Python 汇总 → R 检验**　用 [AnnData 汇总](references/single-cell.md#python-汇总)，把同一次导出的 `counts.csv` 和 `samples.csv` 直接交给 [edgeR](references/single-cell.md#r-检验)。
 - **R 汇总 → Python 检验**　用 [Matrix 汇总](references/single-cell.md#r-汇总)，两张表原样交给 [PyDESeq2](references/single-cell.md#python-检验)。已有可用汇总表时直接从检验开始。
 
-每次只传下一步需要的对象。质控用捕获与条码共同定位细胞，条件比较用供者识别独立重复。保留细胞到供者的映射。按键核对分组、计数层和方向，不能靠行号拼表。交接成功只说明输入可用，换统计方法须另作评价。
+配对比较在汇总时保留供者、类型和条件。完整配对在任一端检验时显式加 `--paired`，默认按独立供者比较。每次只传下一步需要的对象。质控用捕获与条码共同定位细胞，条件比较用供者识别独立重复。保留细胞到供者的映射。按键核对分组、计数层和方向，不能靠行号拼表。交接成功只说明输入可用，换统计方法须另作评价。
 
 ### R 环境
 
 本机试用 R 4.5.2。按用到的步骤加载相应包。在技能根目录 `source("scripts/omics_qc.R")` 或 `source("scripts/omics_pseudobulk.R")` 后用函数。差异分析从命令行运行 `Rscript scripts/omics_de.R` 并传入[相应参数](references/omics-analysis.md#bulk-转录)。若 Rscript 未加入 PATH，在 PowerShell 中用 `& 'R 安装目录\bin\Rscript.exe'` 的实际路径。
 
+Windows 下若命令行运行 `library(Seurat)` 已出结果却异常退出，先检查本进程的 `PROCESSOR_ARCHITECTURE`。[cli 3.6.6 的退出逻辑](https://github.com/r-lib/cli/blob/v3.6.6/src/thread.c#L77-L92)会读取这个值。本机在空值下单独载入 cli 即可复现。以下命令仅在缺失时为当前 PowerShell 及子进程恢复系统值，不改系统配置。需在启动 R 之前运行。
+
+```powershell
+if (-not $env:PROCESSOR_ARCHITECTURE) {
+    $env:PROCESSOR_ARCHITECTURE = [Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE', 'Machine')
+}
+```
+
 | 任务 | 已试用版本 |
 | --- | --- |
 | 逐细胞指标和汇总 | scuttle 1.18.0、Matrix 1.7-5 |
 | RNA 与蛋白差异 | edgeR 4.6.3、limma 3.64.3 |
-| 分群与点图 | Seurat 5.5.1 在本机退出异常，暂未通过完整验证 |
+| 分群、整合与点图 | Seurat 5.5.1、SeuratObject 5.4.0 |
+| 空间邻域 | spatstat.geom 3.8.1，公开例子另用 spatstat.data 3.1.9 |
 
 空液滴、双细胞、注释与空间模型按指南另配相应包。先查所选分支的验证范围。
 
@@ -217,19 +227,22 @@ uv pip install --python $py -r scripts/requirements-omics.txt
 
 ### 工具与验证
 
-| 核对内容 | 已验证范围 |
-| --- | --- |
-| [R 质控](scripts/omics_qc.R) 与 [Python 质控](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)的 9,118 个细胞逐一核过三项指标，10 组汇总表双向交接一致到导出精度。另用模拟表检查重复条码与未测状态 |
-| [标记检出](scripts/omics_markers.py)与[点图](references/single-cell.md#标记点图) | 同一子集的 10 个样本编号、两类细胞、三个标记共 60 个点与逐细胞计算一致。两个标记的四种检出组合另核对了 20 组 |
-| [细胞组成](scripts/omics_composition.py) | 同一子集的 10 组比例全部核对。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562。分母只含两类细胞 |
-| [R 汇总](scripts/omics_pseudobulk.R) 与 [Python 汇总](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 个计数和样本表逐项一致。Python 还核过公开子集的 18,926 个基因和 20 列汇总 |
-| [R 检验](scripts/omics_de.R) 与 [Python 检验](scripts/omics_de.py) | 上述模拟数据双向交接后选 8 位供者的 pDC。两个方法均识别出 80 个预设效应的方向。另用 900 个模拟蛋白对比 limma 与 pylimma，效应和校正后 P 值最大绝对差均小于 3 × 10⁻¹⁴ |
-| [空间邻域](references/spatial.md#切片内邻域)与[建模分组](references/omics-analysis.md#统计与建模) | 六点环两端各得 6 条目标边。9 位供者、18 个模拟样本交换分折表后保持同一划分 |
-| [本地富集](references/science.md#候选列表与本地富集) | 同一小型 GMT 中三个受检集合，两端对命中集合的 BH 校正值一致，零命中集合计入校正 |
+下表列出已落成独立脚本的模块。点击 R 或 Python 看源文件，点任务名看使用方式。实测范围只覆盖写明的数据和环节。
 
-其他模拟试跑和仅核对过原始指南的方法见各节。工具可用性、项目结果复核和科学解释按[实践反馈](references/improvement.md#分析任务的实践反馈)分别记录。原理与练习进入知识库，具体阈值和结果留在项目中。
+| 任务 | R | Python | 核对结果 |
+| --- | --- | --- | --- |
+| [单细胞质控](references/single-cell.md#逐组质控与评估图) | [scuttle](scripts/omics_qc.R) | [AnnData](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)共 9,118 个细胞，三项指标逐细胞一致，10 组汇总表已双向交接。另测了重复条码与未测状态 |
+| [降维与聚类](references/single-cell.md#降维与聚类) | [Seurat](scripts/omics_cluster.R) | [Scanpy](scripts/omics_cluster.py) | [两只小鼠的骨髓子集](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902)共 1,832 个细胞，逐细胞 UMI 和样本一致。两端均跑通 PCA、近邻图、五档分群和 UMAP，保留各自分群 |
+| [标记、共检出与点图](references/single-cell.md#标记点图) | [标记表与绘图](scripts/omics_markers.R) | [标记表](scripts/omics_markers.py) | 9,118 个细胞分 10 个样本、两类细胞，三个标记共 60 个点和 20 组双检出计数对齐。统一色值后误差小于 5 × 10⁻¹⁵。Seurat 原生色值另按其定义核算 |
+| [细胞组成](references/single-cell.md#细胞组成与差异丰度) | [样本表](scripts/omics_composition.R) | [样本表与图](scripts/omics_composition.py) | 10 组目标比例和 20 行全类型计数对齐。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562，分母只含教学子集的两类细胞 |
+| [pseudobulk](references/single-cell.md#pseudobulk-汇总) | [Matrix](scripts/omics_pseudobulk.R) | [AnnData](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 计数和样本表逐项一致。Python 另核过公开子集 18,926 个基因的 20 列汇总 |
+| [RNA](references/omics-analysis.md#bulk-转录)与[蛋白差异](references/omics-analysis.md#蛋白丰度) | [edgeR、limma](scripts/omics_de.R) | [PyDESeq2、pylimma](scripts/omics_de.py) | 测过两独立组和 8 对完整配对。配对模拟中 80 个预设 RNA 效应方向均正确，600 个蛋白的两端效应最大绝对差小于 10⁻¹⁴。未验证显著性校准 |
+| [切片内邻域](references/spatial.md#切片内邻域) | [spatstat.geom](scripts/omics_spatial.R) | [SciPy](scripts/omics_spatial.py) | [公开视网膜坐标](references/spatial.md#用公开坐标复核两端) 294 个细胞，在 40 µm 内两端与穷举均得 173 条无向边、142 条异型边。另测了三种分区方式 |
+| [本地富集](references/science.md#候选列表与本地富集) | [phyper](scripts/science_enrichment.R) | [离线 ORA](scripts/science_enrichment.py) | 同一小型 GMT 中三个受检集合，两端 BH 校正一致，零命中集合计入校正 |
 
-在技能根目录按修改范围运行 Python 测试 `python -m unittest discover -s tests`。R 测试用 `Rscript tests/test_omics_qc.R`、`Rscript tests/test_omics_pseudobulk.R` 或 `Rscript tests/test_omics_de.R`。缺包时确认是否跳过了相关示例。
+[批次整合](references/single-cell.md#批次与整合)另用同一批 320 个模拟细胞分别试跑 RPCA 和 Harmony，计算完成后仍有批次分离。[建模分组](references/omics-analysis.md#统计与建模)用 9 位供者、18 个模拟样本交换分折表后保持同一划分。其余方法的验证范围见各节。按[实践反馈](references/improvement.md#分析任务的实践反馈)分开记录脚本可用性、项目复核和科学结论。
+
+在仓库根目录按修改范围运行 `python -m unittest discover -s tests` 和对应的 R 测试，例如 `Rscript --vanilla tests/test_omics_cluster.R`。Windows 先参考 [R 环境](#r-环境)。核实所需包均已安装，并检查是否有跳过的测试。
 
 ## Zotero 文献库
 

@@ -140,6 +140,18 @@ class Enrichment(unittest.TestCase):
             with self.assertRaises(ValueError):
                 science_enrichment.enrich(set("AE"), set("ABCD"), gmt, "human", 1)
 
+    def test_duplicate_members_count_once_and_ambiguous_term_names_fail(self):
+        with TemporaryDirectory() as root:
+            gmt = Path(root) / "sets.gmt"
+            gmt.write_text("one\tna\tB\tA\tA\tX\nzero\tna\tC\tD\n", encoding="utf-8")
+            result = science_enrichment.enrich(set("AB"), set("ABCDE"), gmt, "human", 1)
+            self.assertEqual(result["terms"][0]["genes"], ["A", "B"])
+            self.assertEqual(result["annotated_background"], 4)
+            self.assertAlmostEqual(result["terms"][0]["p_bh"], 0.2)
+            gmt.write_text("one\tna\tA\none\tna\tC\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "唯一"):
+                science_enrichment.enrich(set("AB"), set("ABCDE"), gmt, "human", 1)
+
     def test_tail_sums_all_overlaps_including_the_observed_one(self):
         self.assertAlmostEqual(science_enrichment.upper_tail(6, 3, 3, 2), 0.5)
         self.assertEqual(science_enrichment.upper_tail(6, 5, 3, 2), 1.0)

@@ -1,5 +1,7 @@
 # Sum genes x cells into genes x samples. Keep only observed groups.
-pseudobulk_counts <- function(counts, meta, outdir, by = c("donor", "cell_type")) {
+pseudobulk_counts <- function(counts, meta, outdir, by = c("donor", "cell_type"), min_cells = 1L) {
+    if (length(min_cells) != 1L || !is.finite(min_cells) || min_cells < 1 || min_cells != floor(min_cells))
+        stop("min_cells must be a positive integer")
     if (.Platform$OS.type == "windows" && !l10n_info()[["UTF-8"]]) {
         old <- Sys.getlocale("LC_CTYPE")
         Sys.setlocale("LC_CTYPE", ".UTF-8")
@@ -35,8 +37,12 @@ pseudobulk_counts <- function(counts, meta, outdir, by = c("donor", "cell_type")
     ids <- sprintf("pb%06d", seq_len(nrow(groups)) - 1L)
     design <- Matrix::sparseMatrix(i = seq_along(id), j = id, x = 1,
                                    dimnames = list(cells, ids))
-    totals <- as.matrix(counts %*% design)
-    samples <- data.frame(pseudobulk_id = ids, groups, n_cells = tabulate(id), row.names = NULL)
+    n <- tabulate(id)
+    keep <- n >= min_cells
+    if (!any(keep)) stop("No group reaches min_cells")
+    totals <- as.matrix(counts %*% design[, keep, drop = FALSE])
+    samples <- data.frame(pseudobulk_id = ids[keep], groups[keep, , drop = FALSE],
+                          n_cells = n[keep], row.names = NULL)
 
     dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
     write.csv(data.frame(gene_id = genes, totals), paths[1], row.names = FALSE,

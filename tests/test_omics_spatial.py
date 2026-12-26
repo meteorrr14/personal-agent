@@ -26,9 +26,24 @@ class SpatialPair(unittest.TestCase):
         # Exactly 2 of 20 assignments alternate. Mean crossing count is 6 * 3/5.
         self.assertAlmostEqual(ring.null_mean, 3.6, delta=0.1)
         self.assertAlmostEqual(ring.p_upper, 0.1, delta=0.02)
+        self.assertEqual((ring.type_a, ring.type_b, ring.radius_um, ring["mode"], ring.seed),
+                         ("H", "E", 10, "section", 42))
+        self.assertEqual((ring.n_draws, ring.p_upper), (3999, (1 + ring.n_ge) / 4000))
         fixed = analyze(cells(RING), ["H", "E"], 10, 99, within_region=True).iloc[0]
         self.assertEqual((fixed.observed, fixed.null_mean, fixed.status), (6, 6, "no_variation"))
+        self.assertEqual((fixed["mode"], fixed.n_draws), ("within_region", 0))
         self.assertIsNone(fixed.p_upper)
+
+    def test_singleton_block_keeps_label_at_region_boundary(self):
+        # H,T are exchangeable, E is fixed. Only the T-E boundary can become H-E.
+        rows = [("01", "A", i, i, 0, t, "inner" if i < 2 else "outer")
+                for i, t in enumerate("HTE")]
+        row = analyze(cells(rows), ["H", "E"], 1, 999, within_region=True).iloc[0]
+        self.assertEqual((row.n_edges, row.observed, row.n_draws, row.p_upper), (2, 0, 999, 1))
+        self.assertAlmostEqual(row.null_mean, 0.5, delta=0.06)
+        parts = analyze(cells(rows), ["H", "E"], 1, 999, by_region=True)
+        self.assertEqual(parts.status.tolist(), ["missing_type", "missing_type"])
+        self.assertEqual(parts.n_edges.tolist(), [1, 0])
 
     def test_donor_section_boundaries_and_plus_one(self):
         rows = [(d, s, i, 10 * i, 0, t, "") for d, s in [("01", "A"), ("01", "B"), ("02", "A")]

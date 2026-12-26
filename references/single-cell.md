@@ -164,71 +164,38 @@ assert len(joined) == len(qc) and joined["n_counts"].notna().all()
 
 ## 降维与聚类
 
-有审定标签且只需按组汇总时直接沿用。建图使用质控后的全基因原始计数，先留未整合对照。以下各节可按任务任选一端。R 的 `counts` 为基因 × 细胞，`meta` 的行名是唯一细胞键。Python 的 `adata` 为细胞 × 基因，`layers["counts"]` 存原始计数。多捕获时先让细胞键在整个对象中唯一。
+已有审定标签且只需分组汇总时跳过。用质控后保留细胞的全基因原始计数建未整合基线。保留全基因是为了以后查标记和做汇总，PCA 只用高变基因。两端都先将每个细胞归一至 10,000 后取 log1p。主成分数看解释方差和载荷，邻居数要兼顾样本规模与小群。以下参数用于演示，单档分析在 R 中传 `resolutions = 0.6`，Python 中传 `resolutions=[0.6]`。
 
-**R**　用 [Seurat](https://satijalab.org/seurat/articles/pbmc3k_tutorial.html) 在 RNA 计数上建图。示例取前 20 个主成分，按数据可用维数和信号调整。Seurat 相关片段为操作示例，当前本机退出异常，完整运行待验证。
-
-```r
-library(Seurat)
-r <- CreateSeuratObject(counts = counts, meta.data = meta)
-r <- NormalizeData(r)
-r <- FindVariableFeatures(r)
-r <- RunPCA(ScaleData(r), npcs = 30)
-r <- FindClusters(FindNeighbors(r, dims = 1:20), resolution = 0.6)
-r <- RunUMAP(r, dims = 1:20)
-DimPlot(r, group.by = c("capture", "seurat_clusters"))
-```
-
-**Python**　按 [Scanpy 聚类教程](https://scanpy.scverse.org/en/stable/tutorials/basics/clustering.html)从 `adata` 开始。`obs` 存捕获编号 `capture` 和线粒体百分数 `pct_mt`，未测该指标时从画图列移除。单一捕获可省略选高变基因的 `batch_key`。
-
-```python
-import scanpy as sc
-b = adata.copy()
-b.X = b.layers["counts"].copy()
-sc.pp.normalize_total(b)
-sc.pp.log1p(b)
-sc.pp.highly_variable_genes(b, flavor="seurat", n_top_genes=2000, batch_key="capture")
-sc.pp.pca(b, mask_var="highly_variable", random_state=0)
-sc.pp.neighbors(b, use_rep="X_pca", random_state=0)
-sc.tl.umap(b, random_state=0)
-sc.tl.leiden(b, flavor="igraph", n_iterations=2, random_state=0)
-sc.pl.umap(b, color=["capture", "leiden", "pct_mt"])
-```
-
-**评估**　两条路线均用未经批次校正的 PCA 建图。将 `capture` 和簇交叉计数，看孤立簇在其他捕获是否也有相应标记。若只见于一个捕获且质量指标异常，先回查该组的背景和双细胞。相邻分辨率下稀有群归属改变时，结合[标记与重复](#注释与标记)再定标签。UMAP 上分开本身不足以定义新类型。
-
-Scanpy 1.12.6 和 igraph 在 360 个模拟细胞上跑通建图、分群和绘图。跨端交接分群时只需传唯一细胞键和簇标签，按键重排。不同算法生成的同号簇不能直接配对。
-
-### 分辨率敏感性
-
-当细分会改变注释或后续比较时，参考 [Harvard Chan 聚类课](https://hbctraining.github.io/Intro-to-scRNAseq/lessons/10_clustering.html)，固定细胞、近邻图、算法和种子，只调分辨率。下例接上文各自的图，用五档演示。两端算法不同，档位无需一一对应。
-
-**R**　上文 Seurat 的默认算法为 Louvain。用单独的表保存每档标签，避免 [FindClusters](https://satijalab.org/seurat/reference/findclusters) 覆写上一次的 `seurat_clusters`。
+**R**　按 [Seurat](https://satijalab.org/seurat/articles/pbmc3k_tutorial) 的 VST 高变基因、缩放、PCA、共享近邻图和 Louvain 分群。[R 函数](../scripts/omics_cluster.R)按细胞键将 `meta` 的行对齐到基因 × 细胞的 `counts` 列，特征名若会被 Seurat 改写，先保留映射再传入。Windows 启动提示见 [R 环境](../README.md#r-环境)。
 
 ```r
-parts <- sapply(c(4, 6, 8, 10, 12), function(i) {
-  fit <- FindClusters(r, graph.name = "RNA_snn", resolution = i/10,
-                      algorithm = 1, random.seed = 0, verbose = FALSE)
-  as.character(fit$seurat_clusters)
-})
-rownames(parts) <- colnames(r)
-colnames(parts) <- c("r04", "r06", "r08", "r10", "r12")
-table(parts[, "r08"], parts[, "r10"])
+source("scripts/omics_cluster.R")
+r <- cluster_cells(counts, meta, n_pcs = 30, k = 15,
+                   resolutions = c(0.4, 0.6, 0.8, 1, 1.2))
+Seurat::DimPlot(r, group.by = "cluster_0.8")
+table(r$cluster_0.8, r$cluster_1)
 ```
 
-**Python**　复用 `b` 的图做 Leiden。每档另存一列，无需重画 UMAP。
+**Python**　[Scanpy](https://scanpy.scverse.org/en/stable/tutorials/basics/clustering.html) 在对数归一化矩阵上按离散度选高变基因，PCA 后在近邻图上做 Leiden。[Python 函数](../scripts/omics_cluster.py)从细胞 × 基因的 `adata` 新建基线对象，`b.X` 是对数归一化表达，`b.layers["counts"]` 保留原始计数。确认 X 存原始计数时才用 `layer=None`。若研究设计需要分批次选择高变基因，给函数传入 `batch_key="capture"`（换成实际列名）。该选项只影响高变基因选择。
 
 ```python
 import pandas as pd
-for i in [4, 6, 8, 10, 12]:
-    sc.tl.leiden(b, resolution=i/10, key_added=f"r{i:02}", flavor="igraph",
-                 directed=False, n_iterations=2, random_state=0)
-print(pd.crosstab(b.obs["r08"], b.obs["r10"]))
+import scanpy as sc
+from scripts.omics_cluster import cluster_cells
+
+b = cluster_cells(adata, layer="counts", n_pcs=30, k=15,
+                  resolutions=[0.4, 0.6, 0.8, 1, 1.2])
+sc.pl.umap(b, color=["cluster_0.8"])
+print(pd.crosstab(b.obs["cluster_0.8"], b.obs["cluster_1"]))
 ```
 
-**读交叉表**　沿行看拆分，沿列看合并。即使两档簇数相同，也要定位目标细胞落在哪些簇。新分支若缺乏跨样本的标记支持，沿用上级标签。若关注连续状态的局部变化，可接[邻域差异丰度](#邻域差异丰度)。
+### 分辨率敏感性
 
-在 [GSM4494902](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902) 两只 WT 小鼠的 1,832 个细胞上实测了 Python 片段。该例总量归一化至 10,000 后取 log1p，全体选 2,000 个高变基因、30 个主成分和 15 个邻居。五档分别得到 4、6、10、10、13 簇。0.8 档有一簇 94 个细胞，1.0 档时分到三簇，各占 91、2、1 个。数值只用于这个子集。
+参考 [Harvard Chan 聚类课](https://hbctraining.github.io/Intro-to-scRNAseq/lessons/10_clustering.html)，同一端固定细胞、图、算法和种子，只改变分辨率。每档保留一列标签，避免覆盖。检查时把样本、捕获批次和质控指标分别画在同一嵌入上。已有独立标记再看各样本的检出比例，缺乏跨样本支持的细分先保留上级标签。连续状态的局部变化另见[邻域差异丰度](#邻域差异丰度)。
+
+**读交叉表**　沿行看拆分，沿列看合并。跨端导出唯一细胞键和所选标签，按键对齐后交叉制表。Seurat 与 Scanpy 的高变基因、邻域和聚类算法有差别，同号簇、同一分辨率都不能直接配对。需要下游的 `cluster` 列时，明确指定采用哪一档并保留原列。
+
+**公开子集实测**　[GSM4494902](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902) 两只 WT 小鼠共 1,832 个细胞，31,053 个基因。按上例两端各选 2,000 个高变基因。逐细胞的样本和 UMI 数一致，总计 14,774,429 UMI。五档分辨率下 Seurat 得到 5、6、9、9、11 簇，Scanpy 得到 4、6、10、10、13 簇。两端 0.8 到 1.0 的簇数都没变，Scanpy 中某簇的 94 个细胞仍分到了三簇，分别有 91、2、1 个。分群数量本身不能决定方法优劣。
 
 ## 批次与整合
 
@@ -249,6 +216,8 @@ for (red in c("pca", "integrated.rpca")) {
 }
 ```
 
+后续选择 RPCA 时执行 `z <- FindNeighbors(z, reduction = "integrated.rpca", dims = 1:20)`，再用 `z <- FindClusters(z, resolution = 0.6, cluster.name = "cluster_rpca")`。要按整层读取计数时先用 `z <- JoinLayers(z)`，按键核对原始层。
+
 **Python**　从[未整合对象](#降维与聚类) `b` 开始。用 [Scanpy 的 Harmony 接口](https://github.com/scverse/scanpy/blob/1.12.6/src/scanpy/external/pp/_harmony_integrate.py)和 `harmonypy==0.0.10` 调整 PCA，重建邻居图。
 
 ```python
@@ -256,6 +225,8 @@ import scanpy as sc
 h = b.copy()
 sc.external.pp.harmony_integrate(h, key="batch", random_state=0)
 sc.pp.neighbors(h, use_rep="X_pca_harmony", random_state=0)
+sc.tl.leiden(h, key_added="cluster_harmony", resolution=0.6, flavor="igraph",
+             directed=False, n_iterations=2, random_state=0)
 sc.tl.umap(h, random_state=0)
 for obj in (b, h):
     sc.pl.umap(obj, color=["batch", "cell_type"])
@@ -263,7 +234,7 @@ for obj in (b, h):
 
 **评估**　两例中的 `cell_type` 用独立标签或初注释。缺少标签时先比较基线簇。比较同类细胞内的批次分离，同时核对稀有群标记、已知类型的邻居组成和条件差异是否保留。生物差异消失时回查原表达，暂缓采用整合结果。后续分群要用选定的表示重建邻居图并另存簇标签。跨端传表示时，按唯一细胞键对齐各维坐标，不能从二维 UMAP 还原高维邻居图。差异检验仍取原始计数。
 
-Python 用两批共 360 个模拟细胞跑通校正、邻居图与两套 UMAP，原表达、PCA 和基线图保持不变。未验证真实整合效果或 RPCA 拟合。
+**小样本实测**　两端用相同 320 个模拟细胞、8 位供者做两批测试，每批各 80 个 pDC 和 80 个 NK。Seurat 默认权重邻居数超过可用锚点细胞，核对两批确有可比类型后，本例在 `IntegrateLayers` 里设置 `k.weight = 30` 后跑通。对缺少共同类型的数据，先改比较范围。Harmony 能收敛，但近邻图仍不连通。两端重建图和绘图均完成，原始计数未变，两端各 8 个簇仍分别只见一个批次。此例只能证明接口可用，不能认定批次影响已经消除。
 
 ## 注释与标记
 
@@ -271,17 +242,13 @@ Python 用两批共 360 个模拟细胞跑通校正、邻居图与两套 UMAP，
 
 两端均用同物种、同面板计数，按实际基因标识和簇名替换示例。需同供者同条件对照时先分条件。无法分辨未测与零的标记不纳入比较。
 
-**R**　以簇 `T` 为例，先将 `meta` 按计数列重排。下表每个供者分别列出簇外和簇内检出率，缺组为 NA。
+**R**　在技能根目录载入[标记脚本](../scripts/omics_markers.R)。用基因 × 细胞的原始计数（可为稀疏矩阵），按列名匹配 `meta` 的行名。先算所有簇，再选目标簇，保留同一供者的其余细胞作为背景。
 
 ```r
-g <- c("CD3D", "TRAC", "CD79A", "MS4A1")
-stopifnot(identical(colnames(counts), rownames(meta)))
-det <- t(as.matrix(counts[g, , drop = FALSE])) > 0
-a <- meta$cluster == "T"
-lapply(split(seq_len(nrow(meta)), meta$donor), function(i) {
-    group <- factor(a[i], levels = c(FALSE, TRUE))
-    sapply(g, function(j) tapply(det[i, j], group, mean))
-})
+source("scripts/omics_markers.R")
+markers <- marker_detection(counts, meta, "donor", "cluster",
+                            positive = c("CD3D", "TRAC"), competing = c("CD79A", "MS4A1"))
+subset(markers, cluster == "T")
 ```
 
 有适配的注释参考 `ref` 和列标签 `ref$label.main` 时，可用 [SingleR](https://bioconductor.org/books/release/SingleRBook/classic-mode.html) 对基因 × 细胞矩阵运行 `pred <- SingleR::SingleR(test = counts, ref = ref, labels = ref$label.main)`。参考需有已归一化的 `logcounts`。[查看得分](https://bioconductor.org/books/release/SingleRBook/annotation-diagnostics.html)用 `SingleR::plotScoreHeatmap(pred)`，保留 `pruned.labels` 的待定项。SingleR 未在本机试跑。
@@ -292,7 +259,7 @@ lapply(split(seq_len(nrow(meta)), meta$donor), function(i) {
 python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --layer counts --positive CD3D TRAC --competing CD79A MS4A1 --out markers.tsv
 ```
 
-`fraction_in/out` 比较同单位簇内外检出率，分母为 `measured_in/out`。无对照或缺测时相应比例为 NA。结合表达强度比较支持与竞争标记，冲突时区分混群、[同细胞共检出](#同细胞共检出)与环境背景。证据只支持上级类型时就停在该级。脚本不自动注释、检验或删细胞。
+两端按 `unit`、`cluster`、`gene` 对表。`fraction_in/out` 比较同单位簇内外检出率，分母为 `measured_in/out`。无对照或缺测时相应比例为 NA。结合表达强度比较支持与竞争标记，冲突时区分混群、[同细胞共检出](#同细胞共检出)与环境背景。证据只支持上级类型时就停在该级。脚本不自动注释、检验或删细胞。
 
 用[点图](#标记点图)看模式，逐样本核对是否由单个样本驱动。需要参考预测时，用覆盖目标组织和类型的本地 [CellTypist 模型](https://github.com/Teichlab/celltypist)。先核对基因名、物种和模型覆盖，另取质控后的全基因计数，按该工具要求归一化。以下接口未在本机运行。
 
@@ -317,11 +284,9 @@ print(pred.predicted_labels["predicted_labels"].value_counts())
 **R**　`counts` 和 `meta` 按同一细胞键对齐，`cluster` 是已定簇名。
 
 ```r
-stopifnot(identical(colnames(counts), rownames(meta)))
-pair <- t(as.matrix(counts[c("CD3D", "CD79A"), , drop = FALSE])) > 0
-joint <- 1L + pair[, 1] + 2L * pair[, 2]
-rows <- split(seq_len(nrow(meta)), list(meta$donor, meta$cluster), drop = TRUE)
-lapply(rows, function(i) setNames(tabulate(joint[i], 4), c("neither", "a_only", "b_only", "both")))
+source("scripts/omics_markers.R")
+joint <- marker_detection(counts, meta, "donor", "cluster", pair = c("CD3D", "CD79A"))
+stopifnot(with(joint, all(neither + a_only + b_only + both == measured_both)))
 ```
 
 **Python**　技能根目录下用 [AnnData 环境](../README.md#单细胞与空间组学)运行 `--pair`。
@@ -358,7 +323,23 @@ dots.savefig("markers.pdf")
 
 [公开教学子集](https://zenodo.org/records/15275834)中以 `raw_counts` 为输入，每细胞归一到 10,000 再 `log1p`。9,118 个细胞按两种类型汇总及按 10 个样本编号再分类型时，3 个基因的点大小和颜色均与逐细胞计算一致。未测基因不可补零。若按基因缩放，合并后重做缩放，保留[可编辑源稿](research.md#科研绘图与展示)。
 
-**混用**　Seurat 关闭缩放后颜色取 `log1p(mean(x))`，上面的 Scanpy 用 `mean(log1p(x))`，其中 x 为线性归一化表达。若只切换绘图语言，传同一份组别、基因、分母、检出比例和颜色数值表，避免重复变换。此前本机 Seurat 5.5.1 生成了模拟点图和 DimPlot，但 R 退出异常，未通过完整验证。
+**混用**　[Seurat](https://github.com/satijalab/seurat/blob/main/R/visualization.R) 关闭缩放后颜色取 `log1p(mean(x))`，上面的 Scanpy 用 `mean(log1p(x))`，其中 x 为线性归一化表达。只切换绘图语言时，传同一张表。两个[标记脚本](#注释与标记)都可从完整原始计数算 `mean_log1p_10k`，对应 [每细胞归一到 10,000](https://scanpy.scverse.org/en/stable/api/generated/scanpy.pp.normalize_total.html) 后再取对数的组内均值。先处理缺测计数和零文库，不要先截取标记基因。
+
+```sh
+python scripts/omics_markers.py cells.h5ad --unit donor --cluster cell_type --layer counts --positive CLEC4C TCF4 --competing FCGR3A --dot-values --out dots.tsv
+```
+
+```r
+source("scripts/omics_markers.R")
+# 读 Python 的结果，或直接在 R 中计算，二选一
+dots <- read.delim("dots.tsv", colClasses = c(unit = "character", cluster = "character", gene = "character"))
+# dots <- marker_detection(counts, meta, "donor", "cell_type", c("CLEC4C","TCF4"), "FCGR3A", dot_values = TRUE)
+pdf("sample_markers.pdf", width = 8, height = 7)
+marker_dotplot(dots)
+dev.off()
+```
+
+图上叉号表示未测，空白表示检出率为零。本机对上述 9,118 个细胞的 60 个点和 20 组 CLEC4C、TCF4 共检出交叉表做了双端核对。打乱 R 元数据后计数仍一致，比例和统一色值的最大绝对差小于 5 × 10⁻¹⁵。另用 Seurat 5.5.1 画两种类型的 6 个点，检出比例和颜色与按其自身公式复算一致。
 
 ## 组成与表达
 
@@ -366,32 +347,28 @@ dots.savefig("markers.pdf")
 
 ### 细胞组成与差异丰度
 
-固定可比母群和取样单位。只有筛过的目标群不能推全组织比例。两端共用 TSV，每行一个母群细胞，含全局唯一 `cell_id`、供者、条件和类型。未定标签显式填写并保留在母群。
+固定可比母群。两端共用 `cells.tsv`，每行一个母群细胞，含全局唯一 `cell_id`、供者、条件和类型。目标群子集不能推全组织比例。未定标签显式填写并保留在分母。同份样本分文库捕获的不同细胞按样本合并，同一细胞重复测序只计一次。若同一供者同条件下还有不同访视或组织，两端都在分组中加入相应列。
 
-**R**　按实际供者和条件汇总，只为有母群的组合计算比例。
+**R**　用[组成函数](../scripts/omics_composition.R)按供者和条件汇总。省略 `target` 可一次得到所有实际见过的类型。
 
 ```r
-d <- read.delim("cells.tsv", colClasses = "character", na.strings = "")
-stopifnot(!anyNA(d[c("cell_id", "donor", "condition", "cell_type")]),
-          !anyDuplicated(d$cell_id), "pDC" %in% d$cell_type)
-d$n_target <- as.integer(d$cell_type == "pDC")
-d$n_parent <- 1L
-p <- aggregate(cbind(n_target, n_parent) ~ donor + condition, d, sum)
-p$fraction <- p$n_target / p$n_parent
+source("scripts/omics_composition.R")
+d <- read.delim("cells.tsv", colClasses = "character", na.strings = "", check.names = FALSE)
+p <- cell_composition(d, c("donor", "condition"), "cell_type", target = "pDC")
 stripchart(fraction ~ condition, data = p, vertical = TRUE, method = "stack")
 ```
 
-离散类型的样本比例检验可参考 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html)。
-
-**Python**　在技能根目录用标准库运行[组成脚本](../scripts/omics_composition.py)，按需加 `--plot`。
+**Python**　在技能根目录用标准库运行[组成脚本](../scripts/omics_composition.py)，按需加 `--plot`。要全部类型，将 `--target pDC` 替换为 `--all-types`。
 
 ```sh
 python scripts/omics_composition.py cells.tsv --by donor condition --type cell_type --target pDC --out proportions.tsv --plot proportions.svg
 ```
 
-核对每个实际观测组的 `n_target / n_parent` 和图中分母。整表无目标先核名称和输入范围。有母群但没见目标时比例为零，该类型表达仍缺测。完全缺组不补零，需和样本表对照。图中每行是一个供者在一个条件下的观测，同一供者多次出现需保留配对。
+**交接与读图**　按分组列和 `target` 对齐两端长表，核对 `fraction = n_target / n_parent`。全类型表中同一样本的分母重复出现，只取一次。先与计划样本表核对，完全缺组不补零。有母群但没见目标时比例为零，该类型表达仍缺测。整表无目标先核名称和输入范围。按样本看比例是否由少量细胞支撑，同一供者多次出现保留配对。
 
-只问比例就停。跨端只作图时传 `n_target`、`n_parent` 和 `fraction`，保留供者与条件两列。有独立重复再按问题选检验。多类型相对组成用完整的样本 × 类型计数表，参考 [pertpy 的 scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html)（本机未试跑）。连续状态选下面的邻域分析。单一目标比例表不足以做这两项分析。
+只问比例就停。有独立生物重复时，离散类型可用逐细胞标签、样本和组别接 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html)。多类型联合比较按分组列作行、`target` 作列，将全类型的 `n_target` 转成样本 × 类型计数表，再按 [scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html) 选择相对稳定的参照类型。单一比例表不足以跑这些检验。连续状态另看[邻域分析](#邻域差异丰度)。
+
+[公开教学子集](https://zenodo.org/records/15275834)中，9,118 个细胞按 `batch` 和 `tissue` 分组，R 与 Python 对 10 组 pDC 比例及两种类型共 20 行计数、分母逐项核对一致。`batch` 是教学样本编号，不能据此认定独立供者。两种统计检验未在本机试跑。
 
 ### 邻域差异丰度
 
@@ -405,7 +382,7 @@ python scripts/omics_composition.py cells.tsv --by donor condition --type cell_t
 
 ### pseudobulk 汇总
 
-用审定细胞的全基因原始计数，选择一种路线汇总到新目录。两端同样输出 `counts.csv` 和 `samples.csv`。大型图谱沿用项目分块流程。
+用审定细胞的全基因原始计数，选择一种路线汇总到新目录。两端同样输出 `counts.csv` 和 `samples.csv`。R 的 `min_cells` 与 Python 的 `--min-cells` 默认保留所有实测组。仅在设计明确时设最低细胞数，过滤后重新核对供者和配对是否完整，不把过滤掉的组记成零表达。大型图谱沿用项目分块流程。
 
 #### R 汇总
 
@@ -429,9 +406,11 @@ python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type --metadata co
 
 **交接**　配对时把 `condition` 加入 R 的 `by` 或 Python 的 `--by`，纵向数据还要加入实际时间点。将基因 × 组的计数列与样本表 `pseudobulk_id` 逐一核对，检查 `n_cells`、总计数、离群与缺组。组 ID 只在本次输出中有效，跨运行按供者、类型、条件及其他分层列匹配。只要汇总就停在两张表。
 
+**配对交接实测**　为检查文件衔接，另将 320 个模拟细胞的样本编号重新编码为 4 对、两类细胞。打乱 R 元数据行序，按供者、类型、条件汇总，最低细胞数设为 10。两端导出的 1,200 × 16 计数矩阵和 16 行样本表完全一致。交换 CSV 后选 pDC，两端均读出 4 个完整配对，编号的前导零保留。此例只用于数据交接。
+
 ### 表达差异检验
 
-参照[分细胞类型比较](https://bioconductor.org/books/3.19/OSCA.multisample/multi-sample-comparisons.html)确认独立重复。两端都可读取任一路线的汇总表。下例限于两组独立供者、单一类型、无需其他协变量，按实际值替换 `pDC`、`young` 和 `old`。缺重复只做描述。配对条件可另建 `~ donor + condition`，个体内恒定的年龄组不能与个体固定效应同时估计。
+参照[分细胞类型比较](https://bioconductor.org/books/3.19/OSCA.multisample/multi-sample-comparisons.html)确认独立重复。两端都可读取任一路线的汇总表。下例限于两组独立供者、单一类型、无需其他协变量，按实际值替换 `pDC`、`young` 和 `old`。缺重复只做描述。同一批供者各有两个条件时，先把 `condition` 加入汇总分组。核对供者 × 条件表后，按[完整配对](omics-analysis.md#bulk-转录)在任一端加 `--paired`，将参照和比较条件换为实际值。若某供者一个条件下没有该类型，先检查缺组，不能填零。两组来自不同供者的年龄比较仍用独立设计。
 
 #### R 检验
 

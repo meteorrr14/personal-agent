@@ -11,6 +11,21 @@ def counts(body):
 
 
 class Composition(unittest.TestCase):
+    def test_all_types_pool_libraries_but_keep_observed_visits_separate(self):
+        data = StringIO("cell_id\tdonor\tvisit\tlibrary\tlabel\n"
+                        "1\tD1\tV1\tL1\tA\n2\tD1\tV1\tL2\tA\n3\tD1\tV1\tL2\tUnknown\n"
+                        "4\tD1\tV2\tL3\tB\n5\tD2\tV1\tL4\tA\n")
+        rows = summarize(data, ["donor", "visit"], "label")
+        self.assertEqual([(r["donor"], r["visit"], r["target"]) for r in rows],
+                         [(d, v, t) for d, v in [("D1", "V1"), ("D1", "V2"), ("D2", "V1")]
+                          for t in ("A", "Unknown", "B")])
+        self.assertEqual([r["n_target"] for r in rows], [2, 1, 0, 0, 0, 1, 1, 0, 0])
+        self.assertEqual([r["n_parent"] for r in rows], [3]*3 + [1]*6)
+        self.assertEqual(rows[0]["fraction"], 2/3)
+        image = StringIO()
+        plot(rows, ["donor", "visit"], image)
+        self.assertIn("D1 / V2 / Unknown", list(ElementTree.fromstring(image.getvalue()).itertext()))
+
     def test_observed_units_keep_zeros_and_unassigned_cells(self):
         rows = counts("1\tD1\tV1\tA\n2\tD1\tV1\tUnknown\n3\tD1\tV2\tB\n4\tD2\tV2\tA\n")
         actual = {(r["donor"], r["visit"]): (r["n_target"], r["n_parent"], r["fraction"]) for r in rows}

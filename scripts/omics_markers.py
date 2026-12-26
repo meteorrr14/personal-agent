@@ -8,14 +8,15 @@ import sys
 from pathlib import Path
 
 
-def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair=()):
+def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair=(),
+            dot_values=False):
     import anndata as ad
     import h5py
     import numpy as np
     import pandas as pd
 
     if pair:
-        if len(pair) != 2 or pair[0] == pair[1] or positive or competing:
+        if len(pair) != 2 or pair[0] == pair[1] or positive or competing or dot_values:
             raise ValueError("--pair 只接受两个不同标记，单独使用")
     elif not positive:
         raise ValueError("请指定 --positive 或 --pair")
@@ -44,7 +45,26 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
         else:
             seen = np.zeros((len(pairs), len(cols)), dtype=np.int64)
             hits = np.zeros_like(seen)
+            if dot_values:
+                color = np.zeros_like(seen, dtype=np.float64)
         csc = getattr(matrix, "format", None) == "csc"
+        if dot_values and len(cols):
+            # Accumulate full library sizes in blocks, including non-marker genes.
+            library = np.zeros(len(obs))
+            width = 1024 if isinstance(matrix, h5py.Dataset) else 8192
+            axis_length = len(var) if csc else len(obs)
+            for i in range(0, axis_length, width):
+                block = matrix[:, i:i + width] if csc else matrix[i:i + width]
+                data = block if isinstance(block, np.ndarray) else block.data
+                if not np.isfinite(data).all() or (data < 0).any() or (data != np.floor(data)).any():
+                    raise ValueError("点图颜色需要全基因原始计数，不能为空或含非整数")
+                sums = np.asarray(block.sum(axis=1, dtype=np.float64)).ravel()
+                if csc:
+                    library += sums
+                else:
+                    library[i:i + width] = sums
+            if (library == 0).any():
+                raise ValueError("归一化前须去除零文库")
         step = len(obs) if csc else 8192
         for i in range(0, len(obs) if len(cols) else 0, step):
             rows = slice(i, i + step)
@@ -53,9 +73,10 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
             else:
                 values = (matrix[:, cols] if csc else matrix[rows][:, cols]).toarray()
             valid = ~np.isnan(values)
-            observed = values[valid]
-            if not np.isfinite(observed).all() or (observed < 0).any() or (observed != np.floor(observed)).any():
-                raise ValueError(f"{layer} 中标记值须为非负整数或缺测")
+            if not dot_values:
+                observed = values[valid]
+                if not np.isfinite(observed).all() or (observed < 0).any() or (observed != np.floor(observed)).any():
+                    raise ValueError(f"{layer} 中标记值须为非负整数或缺测")
             if pair:
                 # Count neither, A alone, B alone and both on the same measured cells.
                 if len(cols) == 2:
@@ -65,6 +86,9 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
             else:
                 np.add.at(seen, codes[rows], valid)
                 np.add.at(hits, codes[rows], values > 0)
+                if dot_values:
+                    logs = np.log1p(values * (1e4 / library[rows, None]))
+                    np.add.at(color, codes[rows], logs)
 
     if pair:
         n = joint.sum(axis=1)
@@ -94,6 +118,8 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
                 n = counts[1 + j] if j is not None else 0
                 row["measured_" + side] = n
                 row["fraction_" + side] = counts[1 + len(cols) + j] / n if n else None
+            if dot_values:
+                row["mean_log1p_10k"] = color[k, j] / seen[k, j] if j is not None else None
             results.append(row)
     return pd.DataFrame(results)
 
@@ -108,6 +134,8 @@ def main():
     mode.add_argument("--pair", nargs=2, metavar=("A", "B"), help="按单位与簇统计两个标记的同细胞共检出")
     parser.add_argument("--competing", nargs="+", default=[], help="Exact var_names")
     parser.add_argument("--layer", default="counts", help="Verified original counts layer")
+    parser.add_argument("--dot-values", action="store_true",
+                        help="Include group mean of log1p(counts per 10,000); needs all genes")
     parser.add_argument("--out", type=Path, help="New TSV file (default stdout)")
     args = vars(parser.parse_args())
     out = args.pop("out")

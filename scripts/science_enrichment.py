@@ -20,13 +20,17 @@ def enrich(hits, background, gmt, species, limit):
         raise ValueError("展示上限应为正整数")
     if not hits or not hits < background:
         raise ValueError("候选须为背景的非空真子集，请检查物种、ID 类型和筛选范围")
-    results, covered = [], set()
+    results, covered, names = [], set(), set()
     with gmt.open(encoding="utf-8-sig") as stream:
         for line in stream:
             if not line.strip() or line.startswith("#"):
                 continue
-            name, _, *genes = line.rstrip("\r\n").split("\t")
-            if not genes:
+            fields = line.rstrip("\r\n").split("\t")
+            name, genes = fields[0], fields[2:]
+            if not name.strip() or name in names:
+                raise ValueError(f"GMT 集合名须非空且唯一。{name}")
+            names.add(name)
+            if not any(genes):
                 raise ValueError(f"GMT 缺少基因列。{name}")
             eligible = background.intersection(genes)
             if not eligible:

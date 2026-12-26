@@ -21,9 +21,10 @@ names(x)[-1] <- ids
 x[1:10, ids[groups == "drug"]] <- x[1:10, ids[groups == "drug"]] * 5
 write.csv(x, matrix_file, row.names = FALSE)
 
-run <- function(assay, dest, ref = "vehicle", test = "drug") {
+run <- function(assay, dest, ref = "vehicle", test = "drug", paired = FALSE) {
     out <- file.path(path, dest)
-    main(c(assay, matrix_file, sample_file, "--test", test, "--reference", ref, "--outdir", out))
+    main(c(assay, matrix_file, sample_file, "--test", test, "--reference", ref,
+           "--outdir", out, if (paired) "--paired"))
     stopifnot(file.size(file.path(out, "diagnostics.pdf")) > 0)
     read.csv(file.path(out, "results.csv"), colClasses = c(gene_id = "character"))
 }
@@ -39,6 +40,23 @@ paired <- meta
 paired$donor[2] <- paired$donor[1]
 write.csv(paired, sample_file, row.names = FALSE)
 reject(run("counts", "paired"), "repeated donor")
+reject(run("counts", "incomplete", paired = TRUE), "exactly one")
+
+# Donor IDs are shuffled across the test samples, not paired by row order.
+paired$donor <- donors[c(1, 3, 2, 1, 3, 4, 4, 2)]
+write.csv(paired, sample_file, row.names = FALSE)
+p <- run("counts", "pairs", paired = TRUE)
+saved <- read.csv(file.path(path, "pairs", "samples.csv"), colClasses = "character")
+stopifnot(all(p$logFC[1:10] > 0), identical(saved$donor, paired$donor),
+          all(saved$contrast_design == "paired"), all(saved$design_df_residual == "3"))
+missing_pair <- paired
+missing_pair$donor[missing_pair$donor == "01"] <- NA_character_
+write.csv(missing_pair, sample_file, row.names = FALSE)
+reject(run("counts", "unknown-pair", paired = TRUE), "Missing donor ID")
+duplicated_pair <- paired
+duplicated_pair$donor[2] <- duplicated_pair$donor[4]
+write.csv(duplicated_pair, sample_file, row.names = FALSE)
+reject(run("counts", "duplicates", paired = TRUE), "exactly one")
 
 meta$cell_type <- "pDC"
 write.csv(meta, sample_file, row.names = FALSE)
@@ -58,6 +76,15 @@ saved <- readLines(file.path(path, "protein", "samples.csv"), encoding = "UTF-8"
 stopifnot(grepl("01-\u6837\u672c", saved[2], fixed = TRUE))
 delta <- rowMeans(x[ids[groups == "drug"]]) - rowMeans(x[ids[groups == "vehicle"]])
 stopifnot(max(abs(protein$logFC - delta)) < 1e-10)
+write.csv(paired, sample_file, row.names = FALSE)
+protein_pair <- run("log2-protein", "protein_pair", paired = TRUE)
+within <- sapply(unique(paired$donor), function(id) {
+    j <- paired$donor == id
+    x[[ids[j & groups == "drug"]]] - x[[ids[j & groups == "vehicle"]]]
+})
+stopifnot(max(abs(protein_pair$logFC - rowMeans(within))) < 1e-10,
+          max(abs(protein_pair$residual_sd - apply(within, 1, sd) / sqrt(2))) < 1e-10)
+write.csv(meta[1:3], sample_file, row.names = FALSE)
 x[1, 2] <- NA_real_
 write.csv(x, matrix_file, row.names = FALSE)
 reject(run("log2-protein", "missing"), "Incomplete")

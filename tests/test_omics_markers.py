@@ -57,6 +57,26 @@ class MarkerEvidence(unittest.TestCase):
         self.assertTrue(missing.fraction_both.isna().all())
         self.assertEqual(missing.measured_both.sum(), 0)
 
+    def test_dot_values_include_zero_cells_and_off_panel_counts(self):
+        import numpy as np
+        from scipy.sparse import csc_matrix, csr_matrix
+
+        raw = np.array([[0, 10], [1, 9], [2, 18], [0, 1], [0, 1], [0, 1]])
+        for matrix in (raw, csr_matrix(raw), csc_matrix(raw)):
+            self.data.layers["counts"] = matrix
+            self.data.write_h5ad(self.path)
+            rows = collect(self.path, "donor", "group", ["MPO", "absent"], dot_values=True)
+            self.assertAlmostEqual(rows.iloc[0].mean_log1p_10k, np.log1p(1000)/2)
+            self.assertTrue(np.isnan(rows.iloc[1].mean_log1p_10k))
+            self.assertAlmostEqual(rows.iloc[2].mean_log1p_10k, np.log1p(1000))
+        for bad in (np.nan, 0):
+            matrix = raw.astype(float)
+            matrix[0, 1] = bad
+            self.data.layers["counts"] = matrix
+            self.data.write_h5ad(self.path)
+            with self.assertRaises(ValueError):
+                collect(self.path, "donor", "group", ["MPO"], dot_values=True)
+
     def test_does_not_infer_counts_from_x_or_use_fractional_expression(self):
         self.data.write_h5ad(self.path)
         with self.assertRaisesRegex(ValueError, "counts"):
