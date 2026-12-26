@@ -45,7 +45,7 @@
 
 ### 数据分析
 
-先按问题选任务，再看输入与跳过条件、方法和执行入口。评价图用于决定是否要退回上一步。软件示例、公开数据复算和待验证项见[工具与验证记录](#单细胞与空间组学)。
+新分析默认用 [Python 环境](#python-环境)。先按问题选任务，再看输入与跳过条件、方法和执行入口。评价图用于决定是否要退回上一步。软件示例、公开数据复算和待验证项见[工具与验证记录](#单细胞与空间组学)。
 
 | 专题 | 任务 | 做到哪一步 | 方式 |
 | --- | --- | --- | --- |
@@ -55,23 +55,23 @@
 | | [双细胞与异常标记](references/single-cell.md#双细胞与异常标记) | 按实际捕获评估，区分提示、待核与排除。 | 模拟示例 |
 | | [逐组质控与评估图](references/single-cell.md#逐组质控与评估图) | 由 H5AD 算指标，或用[既有逐细胞表](references/single-cell.md#复核已有决定)核对分母、去留与未测项。 | 工具 |
 | 图谱与注释 | [降维与聚类](references/single-cell.md#降维与聚类) | 建未整合对照，检查簇是否由捕获或质量差异主导。 | 模拟示例 |
-| | [批次与整合](references/single-cell.md#批次与整合) | 核对批次与分组关系，比较混合效果与生物差异保留。 | 流程＋扩展 |
+| | [批次与整合](references/single-cell.md#批次与整合) | 对照原 PCA 和 Harmony，检查批次效应及生物差异保留。 | 模拟示例 |
 | | [细胞注释与 marker](references/single-cell.md#注释与标记) | 按样本核对簇内外检出率，按需[评估注释](references/single-cell.md#注释方法评估)。 | 工具＋流程 |
 | | [同细胞共检出](references/single-cell.md#同细胞共检出) | 按细胞键统计两个标记的四种检出组合。 | 工具 |
-| | [标记点图](references/single-cell.md#标记点图) | 合并亚群后按成员重算点大小与颜色。 | 流程＋扩展 |
+| | [标记点图](references/single-cell.md#标记点图) | 用 Scanpy 展示检出比例和平均表达，合并亚群后按成员重算。 | 公开示例 |
 | 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 从母群按样本计算比例、画图。差异检验另选方法。 | 工具＋流程 |
 | | [pseudobulk 汇总](references/single-cell.md#pseudobulk-汇总) | 按个体、类型和条件汇总原始计数，输出计数表和样本表。 | 工具 |
-| | [表达差异检验](references/single-cell.md#表达差异检验) | 从汇总表取单一类型，核对独立个体后接 edgeR。 | 模拟示例 |
-| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 区分 Visium、HD、[Xenium](references/spatial.md#xenium-标签与点图)和 [CODEX / IMC](references/spatial.md#codex-与-imc)。 | 流程 |
+| | [表达差异检验](references/single-cell.md#表达差异检验) | 从汇总表选单一类型，核对独立供者后接 PyDESeq2。 | 工具 |
+| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 画[切片覆盖图](references/spatial.md#切片覆盖图)，区分 Visium、HD、[Xenium](references/spatial.md#xenium-标签与点图)和 [CODEX / IMC](references/spatial.md#codex-与-imc)。 | 流程 |
 | | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | 根据观察单位选择映射或反卷积，检查参考覆盖。 | 流程＋扩展 |
 | | [空间域与空间变化](references/spatial.md#空间域与空间变化) | 按问题比较组织分区和空间自相关，核对尺度与边界。 | 流程＋扩展 |
 | | [切片内邻域](references/spatial.md#切片内邻域) | 整片、区内置换或逐区分析，输出[诊断图](references/spatial.md#邻域诊断图)。 | 工具 · 仅模拟 |
 | 下游分析 | [候选基因与富集](references/science.md#候选列表与本地富集) | 本地 GMT 做 ORA，比较实际命中与期望，标出校正范围。 | 工具 |
 | | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | 查连通性和方向依据，区分拟时序与谱系证据。 | 模拟示例 |
-| | [调控与通讯](references/omics-analysis.md#调控与通讯) | 核对已有基因集覆盖、表达关联和跨样本一致性。 | 流程＋扩展 |
-| 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | 按配对情况选 RNA 与蛋白、ATAC 或 V(D)J 路线，见[更多专题](references/omics-catalog.md#多模态与专题)。 | 流程＋扩展 |
-| | [bulk 转录](references/omics-analysis.md#bulk-转录) | 两独立组原始计数比较及 MDS、MD 图。 | 模拟示例 |
-| | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | 检查缺失与分布，完整强度矩阵用 limma 示例。 | 模拟示例 |
+| | [调控与通讯](references/omics-analysis.md#调控与通讯) | 用 decoupler 估计活性，按样本核对通讯证据。 | 流程＋扩展 |
+| 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | 用 muon 分析配对的 RNA 与蛋白或独立 ATAC，见[更多专题](references/omics-catalog.md#多模态与专题)。 | 流程＋扩展 |
+| | [bulk 转录](references/omics-analysis.md#bulk-转录) | 用 PyDESeq2 比较两组原始计数，输出 PCA 和 MA 图。 | 工具 |
+| | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | 核对缺失与量纲，对完整 log2 强度矩阵用 pylimma 比较。 | 工具 |
 | | [统计与建模](references/omics-analysis.md#统计与建模) | 按个体、队列或时间划分，检查泄漏和类别覆盖。 | 流程＋扩展 |
 
 [蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
@@ -179,9 +179,25 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 ## 单细胞与空间组学
 
-[数据分析目录](#数据分析)按任务直达操作。[组学方法库](references/omics-catalog.md)另存 146 条上游资料，按中文用途、软件、平台或输入检索。入选目录只代表可供参考，安装和验证范围见各步骤。
+新组学分析默认 **Python 3.12**。单细胞以 AnnData / Scanpy 为主，多模态用 MuData / muon，绘图优先保留生成代码和可编辑图。RNA 计数、蛋白强度和空间坐标分别按输入选方法。已有课题要求复现、指定工具或没有合适的 Python 实现时，保留原来的 R 入口。改算法要另做对照，不覆盖旧结果。
 
-已有项目环境能读相应文件时直接复用。H5AD 工具可在独立的 Python 3.12 环境安装 `anndata==0.12.19`。Windows 本机的解释器位于 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。Scanpy、R 和各分析包按示例另配。
+[数据分析目录](#数据分析)按任务直达操作。[组学方法库](references/omics-catalog.md)保留 146 条上游资料，按中文用途、软件、平台或输入检索。上游资料中的语言和参数不改变本地默认选择。
+
+### Python 环境
+
+先用已有项目环境。无专用环境时，本机使用 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。在技能根目录按[直接依赖版本](scripts/requirements-omics.txt)配置，以下为 Windows PowerShell 示例。已有环境可跳过创建。
+
+```powershell
+$envDir = Join-Path $env:LOCALAPPDATA 'PersonalAgent\omics'
+$py = Join-Path $envDir 'Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $py)) { uv venv --python 3.12 $envDir }
+uv pip install --python $py -r scripts/requirements-omics.txt
+& $py scripts/omics_de.py --help
+```
+
+指南示例中的 `python` 指所选环境的解释器，PowerShell 可替换成 `& $py`。文件固定了这套示例直接使用的包版本。CellBender、CellTypist、pertpy、空间建模和深度学习工具按需独立配置，不随这套环境安装。
+
+### 工具与验证
 
 | 工具 | 输入与输出 | 已核对到哪一步 |
 | --- | --- | --- |
@@ -189,10 +205,12 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 | [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 分样本的簇内外检出率或同细胞双标记计数 | 同一子集的 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致。另用 9,118 个细胞对照 FCGR3A、CLEC4C，20 组四种检出组合及共检出比例均与逐细胞计算一致 |
 | [pseudobulk](scripts/omics_pseudobulk.py) | H5AD 计数层 → 全基因计数和分组信息 | 同一子集的 9,118 个细胞汇总为 20 列，按分组核对了 18,926 个基因的计数。不能据此认定有 10 位独立供者 |
 | [细胞组成](scripts/omics_composition.py) | 母群细胞表 → 逐样本目标细胞数、分母、比例与图 | 同一子集的 10 个样本编号逐一核对。合计骨髓 pDC 为 742/2,556，外周血为 350/6,562。分母只含两类细胞，不代表组织总体 |
+| [RNA 差异](scripts/omics_de.py) | 独立样本原始计数或单一类型的 pseudobulk → 差异表、样本表、诊断图 | [模拟数据](references/single-cell.md#表达差异检验)中 320 个细胞汇总到 8 位供者，核对了两组方向和反转对比 |
+| [蛋白差异](references/omics-analysis.md#蛋白丰度) | 完整的归一化 log2 强度 → 组间差值、校正后 P 值、诊断图 | 同一组 900 个模拟蛋白与 R limma 的效应和校正后 P 值逐项对照，两项最大绝对差均小于 3 × 10⁻¹⁴ |
 | [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 邻边数、置换结果和诊断图 | [模拟六点环与分区例子](tests/test_omics_spatial.py)核对跨片隔离、分区置换和逐区计算。尚未用真实切片验证 |
 | [本地富集](references/science.md#候选列表与本地富集) | 候选列表、背景和 GMT → ORA 与命中图 | [小型构造数据](tests/test_science.py)核对背景、零命中集合、校正和绘图。实际使用需核对物种、标识和可入选范围 |
 
-**模拟示例**覆盖了双细胞评分、未整合聚类、pseudobulk 接 edgeR、拟时序、bulk 转录和蛋白丰度的指定输入与绘图。Seurat 点图和多模态加权邻居示例生成了结果，但本机 R 4.5.2 加载 Seurat 5.5.1 后退出异常，暂未通过完整验证。
+[Scanpy 点图](references/single-cell.md#标记点图)用上述公开数据逐点核对。双细胞评分、聚类和整合、拟时序、AUCell、多模态加权邻居、ATAC 降维及切片示例用模拟数据试跑。其余方法按各节注明的条件和范围选用。复现旧课题可查[原 R 示例](https://github.com/meteorrr14/personal-agent/tree/b6357a5225d7f8535eb8fe1584449ff43571bb2c/references)，其中 Seurat 点图和加权邻居在原环境退出异常。
 
 在仓库根目录用 `python -m unittest discover -s tests` 检查脚本与目录，缺少相应依赖时会跳过部分测试。用到新数据时，按[实践反馈](references/improvement.md#分析任务的实践反馈)区分数值核对、流程可用性和科学解释。通用代码留在这里，原理与练习写进已有笔记，项目阈值和结果留在项目中。
 

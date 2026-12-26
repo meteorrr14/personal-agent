@@ -8,6 +8,8 @@
 
 ## 怎样看状态
 
+新任务先查[已配置的 Python 环境](../README.md#python-环境)。按输入可直接去 [Scanpy](single-cell.md#降维与聚类)、[PyDESeq2](omics-analysis.md#bulk-转录)、[pylimma](omics-analysis.md#蛋白丰度)、[muon](omics-analysis.md#多模态与专题)、[decoupler](omics-analysis.md#调控与通讯)或[空间覆盖图](spatial.md#切片覆盖图)。下表保留各上游项目原有的语言和实现，适合查备选方案、复现已有分析。
+
 **执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#单细胞与空间组学)。[切片内邻域](spatial.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
 
 本机还支持[数据库联查与本地 ORA](science.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。

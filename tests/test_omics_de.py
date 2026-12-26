@@ -1,0 +1,82 @@
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from scripts.omics_de import count_test, load_contrast, protein_test
+
+
+@unittest.skipUnless(find_spec("pandas"), "requires pandas")
+class IndependentComparison(unittest.TestCase):
+    def setUp(self):
+        import pandas as pd
+
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.matrix = Path(directory.name) / "counts.csv"
+        self.samples = Path(directory.name) / "samples.csv"
+        donors = [f"{i:03}" for i in range(8)]
+        self.meta = pd.DataFrame(
+            {"donor": donors * 2, "condition": (["A"] * 4 + ["B"] * 4) * 2,
+             "cell_type": ["pDC"] * 8 + ["NK"] * 8},
+            index=pd.Index([f"pb{i}" for i in range(16)], name="pseudobulk_id"))
+        self.meta.to_csv(self.samples)
+        self.x = pd.DataFrame([range(16)], index=["0012"], columns=self.meta.index)
+        self.x.to_csv(self.matrix)
+
+    def select(self):
+        return load_contrast(self.matrix, self.samples, "A", "B", "pDC")
+
+    def test_select_one_type_and_reject_repeated_donors(self):
+        x, meta = self.select()
+        self.assertEqual(list(x.loc["0012"]), list(range(8)))
+        self.assertEqual(list(x.columns), list(meta.index))
+        self.assertEqual(meta.donor.iloc[0], "000")
+        with self.assertRaisesRegex(ValueError, "cell-type"):
+            load_contrast(self.matrix, self.samples, "A", "B")
+        self.meta.loc["pb7", "donor"] = "000"
+        self.meta.to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "重复"):
+            self.select()
+
+    def test_misaligned_samples_are_not_silently_relabelled(self):
+        self.meta.iloc[::-1].to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "顺序"):
+            self.select()
+
+    @unittest.skipUnless(find_spec("pydeseq2"), "requires pydeseq2")
+    def test_raw_counts_use_requested_direction(self):
+        import numpy as np
+        import pandas as pd
+
+        rng = np.random.default_rng(43)
+        _, meta = self.select()
+        means = rng.uniform(20, 150, size=(300, 1)) * np.ones((1, 8))
+        means[:5, 4:] *= 8
+        means[5:10, :4] *= 8
+        x = pd.DataFrame(rng.negative_binomial(15, 15 / (15 + means)),
+                         columns=meta.index, index=[f"gene{i}" for i in range(len(means))])
+        x.iloc[-1] = 0
+        tab = count_test(x, meta, "A", "B")
+        self.assertTrue(tab.index.equals(x.index[:-1]))
+        self.assertTrue((tab.log2FoldChange.iloc[:5] > 0).all())
+        self.assertTrue((tab.log2FoldChange.iloc[5:10] < 0).all())
+        self.assertTrue((meta.size_factor > 0).all())
+        with self.assertRaisesRegex(ValueError, "原始"):
+            count_test(x + 0.5, meta, "A", "B")
+
+    @unittest.skipUnless(find_spec("pylimma"), "requires pylimma")
+    def test_log_intensity_difference_is_not_a_count_ratio(self):
+        import numpy as np
+        import pandas as pd
+
+        _, meta = self.select()
+        x = pd.DataFrame(np.random.default_rng(5).normal(20, 1, (70, 8)),
+                         columns=meta.index, index=[f"P{i}" for i in range(70)])
+        x.iloc[:8, 4:] += 2
+        tab = protein_test(x, meta, "B")
+        self.assertTrue(tab.index.equals(x.index))
+        np.testing.assert_allclose(tab.log_fc, x.iloc[:, 4:].mean(axis=1) - x.iloc[:, :4].mean(axis=1))
+        x.iloc[0, 0] = np.nan
+        with self.assertRaisesRegex(ValueError, "缺失"):
+            protein_test(x, meta, "B")

@@ -2,7 +2,7 @@
 
 [质控](#接手数据与质控) · [聚类](#降维与聚类) · [整合](#批次与整合) · [注释](#注释与标记) · [双标记](#同细胞共检出) · [点图](#标记点图) · [组成与表达](#组成与表达) · [方法评估](#注释方法评估) · [扩展](#按需扩展)
 
-只有 bulk 矩阵时从样本设计开始。蛋白丰度和低维表示不进 RNA 计数工具。只讲方法或补课时走[实作教学](knowledge.md#组学实作与知识库)。
+新分析优先使用 Python。以下代码块采用 Scanpy 1.12.6 和 AnnData，按任务单独选用。已有正式分析需要复现时，保留原软件、数据层和参数。只有 bulk 矩阵时从样本设计开始。蛋白丰度和低维表示不进 RNA 计数工具。只讲方法或补课时走[实作教学](knowledge.md#组学实作与知识库)。
 
 ## 接手数据与质控
 
@@ -19,20 +19,29 @@
 
 ### 条码判定与环境 RNA
 
-**空液滴判断的是条码。** 同一捕获内，按 [DropletUtils 实例](https://bioconductor.org/packages/release/bioc/vignettes/DropletUtils/inst/doc/DropletUtils.html)对全条码原始 UMI 矩阵 `m`（基因 × 条码）画排名曲线，核对低计数背景和高计数保留区。只有已过滤矩阵时，记录来源方处理及“未重检”，跳过此步。
+**空液滴与背景校正分开判断。** 先按捕获核对全条码原始 UMI 矩阵。只有已筛细胞时，记录来源方处理及“空液滴未重检”。以下 `raw` 是单次捕获、仅含 RNA 的未过滤 AnnData，X 为条码 × 基因原始计数，不能用已筛选对象的 `.raw` 代替。
 
-```r
-r <- DropletUtils::barcodeRanks(m)
-i <- r$total > 0
-plot(r$rank[i], r$total[i], log = "xy", pch = ".", xlab = "Barcode rank", ylab = "UMI")
-set.seed(42)
-e <- DropletUtils::emptyDrops(m)
-table(has_fdr = !is.na(e$FDR), limited = e$Limited, useNA = "ifany")
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+totals = np.asarray(raw.X.sum(axis=1)).ravel()
+ordered = np.sort(totals[totals > 0])[::-1]
+plt.loglog(np.arange(1, len(ordered) + 1), ordered, ".")
+plt.xlabel("Barcode rank")
+plt.ylabel("RNA UMI")
+plt.savefig("barcode_rank.pdf")
 ```
 
-按条码保留结果、背景设定及高计数规则。区分未检验、按统计证据通过和因高计数保留。结合曲线和低 RNA 群的分布复核项目判据。以上为官方接口示例，未在本机重跑。
+排名曲线用来检查低计数背景和高计数保留区，不能据此认定每个条码的去留。若已有上游条码判定，沿用并[核对分母](#复核已有决定)。要同时估计含细胞概率和环境 RNA，可在单独的 [CellBender 环境](https://cellbender.readthedocs.io/en/latest/usage/index.html)对单个未过滤 10x 文库运行。下例需 CUDA，未在本机验证。
 
-**环境 RNA 判断的是已保留细胞中的背景贡献。** 有原始和过滤矩阵时可参考 [SoupX](https://pmc.ncbi.nlm.nih.gov/articles/PMC7763177/)，只有细胞计数时可参考 [DecontX 两种输入示例](https://bioconductor.org/packages/release/bioc/vignettes/decontX/inst/doc/decontX.html)。先分捕获看背景证据，再决定是否校正。对照同一批细胞的原始与候选校正层，看各群总量损失、清零比例及已知表达的保留。怀疑真实群受损时保留原结果并查分群和背景假设。不得直接覆盖原始计数。
+```sh
+cellbender remove-background --cuda --input raw_feature_bc_matrix.h5 --output output.h5
+```
+
+先看 `output_report.html` 中的警告、学习曲线和背景，再核对 `output_filtered.h5` 选中的条码。按细胞键对齐同一批细胞，对比校正前后的总量损失、清零比例和已知表达保留。疑似损伤真实群时先回查背景假设。校正层单独存，保留原计数。
+
+项目要求复现 [DropletUtils](https://bioconductor.org/packages/release/bioc/vignettes/DropletUtils/inst/doc/DropletUtils.html) 时仍用基因 × 条码矩阵调用 `emptyDrops`，保留 FDR、`Limited` 和高计数规则，区分未检验与通过。CellBender 后验概率不能替代 FDR。已有 [SoupX](https://pmc.ncbi.nlm.nih.gov/articles/PMC7763177/) 或 [DecontX](https://bioconductor.org/packages/release/bioc/vignettes/decontX/inst/doc/decontX.html) 流程沿用相应方法。
 
 ### 逐组质控与评估图
 
@@ -101,18 +110,23 @@ sc.pl.umap(b, color=["capture", "leiden", "pct_mt"])
 
 ## 批次与整合
 
-逐队列核对年龄或处理与批次的交叉覆盖。完全混杂只能描述联合差异。先看未整合结果，批次未明显干扰目标就沿用。要联合建图再按[输入选方法](omics-catalog.md#聚类与注释)，保留原计数和未整合表示。
+逐队列核对年龄或处理与批次的交叉覆盖。完全混杂只能描述联合差异。先看未整合结果，技术批次未明显干扰目标就沿用。需要联合建图时，再按[输入选方法](omics-catalog.md#聚类与注释)。
 
-按 [Seurat 整合对照](https://satijalab.org/seurat/articles/integration.html)分层预处理，用同一批细胞比较 PCA 基线与较保守的 RPCA，已有 Harmony 流程可直接对照。例中 `obj` 已按教程建好两套 UMAP，列名按项目替换。
+从[聚类的未整合对象](#降维与聚类) `b` 开始。`batch` 指待校正的技术批次，`cell_type` 用独立标签或初注释，暂无标签可暂看基线簇 `leiden`。用 [Scanpy 1.12.6 的 Harmony 接口](https://github.com/scverse/scanpy/blob/1.12.6/src/scanpy/external/pp/_harmony_integrate.py)配合 `harmonypy==0.0.10` 调整 PCA，按新表示重建邻居图，保留原对象。
 
-```r
-for (view in c("umap.unintegrated", "umap.rpca"))
-  print(Seurat::DimPlot(obj, reduction = view, group.by = c("batch", "cell_type")))
+```python
+import scanpy as sc
+h = b.copy()
+sc.external.pp.harmony_integrate(h, key="batch", random_state=0)
+sc.pp.neighbors(h, use_rep="X_pca_harmony", random_state=0)
+sc.tl.umap(h, random_state=0)
+for obj in (b, h):
+    sc.pl.umap(obj, color=["batch", "cell_type"])
 ```
 
-同类细胞内查批次分离，同时核对稀有群标记、条件差异是否保留。只凭 UMAP 混得均匀不能判断优劣。生物差异消失就对照原表达，暂缓采用该整合结果。
+比较同类细胞内的批次分离，同时核对稀有群标记、已知类型的邻居组成和条件差异是否保留。生物差异消失时回查原表达，暂缓采用整合结果。后续若沿用新图分群，重新跑 Leiden 并另存标签。差异检验仍取原始计数。
 
-本机 Seurat 5.5.1 在模拟坐标上生成了两张 DimPlot 和下文点图，PDF 可读，点图中 20/30 个细胞检出对应 66.67%。Rscript 退出时报 `0xC0000005`，整体未通过。未测试整合拟合或 SingleR 注释。
+两批共 360 个模拟细胞在给定 PCA 上跑通校正、邻居图与两套 UMAP，原表达、PCA 和基线图保持不变。该测试不说明真实数据的整合效果。本机 `harmonypy` 2.1.0 构建失败。复现 [Seurat RPCA](https://satijalab.org/seurat/articles/integration.html) 时沿用原方法和参数。
 
 ## 注释与标记
 
@@ -126,7 +140,21 @@ python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --laye
 
 `fraction_in/out` 比较同单位簇内外检出率，分母为 `measured_in/out`。无对照或缺测时相应比例为 NA。结合表达强度比较支持与竞争标记，冲突时区分混群、[同细胞共检出](#同细胞共检出)与环境背景。证据只支持上级类型时就停在该级。脚本不自动注释、检验或删细胞。
 
-用[点图](#标记点图)看模式，逐样本核对是否由单个样本驱动。有匹配参考时按 [SingleR 诊断](https://bioconductor.org/books/release/SingleRBook/annotation-diagnostics.html)查看预测对象 `pred`，用 `SingleR::plotScoreHeatmap(pred)` 找难区分的候选标签，保留 `pruned.labels` 中的待定项。参考不覆盖该类时不强行选最近标签。
+用[点图](#标记点图)看模式，逐样本核对是否由单个样本驱动。需要参考预测时，用覆盖目标组织和类型的本地 [CellTypist 模型](https://github.com/Teichlab/celltypist)。先核对基因名、物种和模型覆盖，另取质控后的全基因计数，按该工具要求归一化。以下接口未在本机运行。
+
+```python
+import celltypist
+import scanpy as sc
+
+q = adata.copy()
+q.X = q.layers["counts"].copy()
+sc.pp.normalize_total(q, target_sum=10000)
+sc.pp.log1p(q)
+pred = celltypist.annotate(q, model="reference.pkl", mode="prob match")
+print(pred.predicted_labels["predicted_labels"].value_counts())
+```
+
+[多标签模式](https://celltypist.readthedocs.io/en/latest/celltypist.annotate.html)可返回零个、一个或多个标签。结合 `pred.probability_matrix` 与标记证据复核冲突，不强制把缺乏参考的类型分到最近类。原项目用 [SingleR](https://bioconductor.org/books/release/SingleRBook/annotation-diagnostics.html) 时沿用其得分和 `pruned.labels`，保留待定项。
 
 ## 同细胞共检出
 
@@ -138,20 +166,26 @@ python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --laye
 
 逐单位、逐簇看 `neither`、`a_only`、`b_only` 和 `both`。`measured_both` 只计两基因均实测的细胞，分母为零时共检出率 `fraction_both` 为 NA。计数大于零代表检出，双阳性不足以判定身份或双细胞。
 
-四项和应等于共同实测数。要看样本差异时，用 R 读入 `d <- read.delim("joint.tsv")`，再用 `stripchart(fraction_both ~ cluster, data = d, method = "stack", vertical = TRUE)` 画每个单位的比例，极端值回查分母。
+四项和应等于共同实测数。按单位看分布时，先 `import pandas as pd`，执行 `pd.read_csv("joint.tsv", sep="\t").plot.scatter(x="cluster", y="fraction_both")`。极端值回查分母，重叠的点回表查各样本。
 
 ## 标记点图
 
 只改名称或配色可沿用原值。合并亚群须按细胞键对齐新分组，从成员细胞重算表达和检出率。例如两群各检出 9/10 和 0/90，合并为 9/100。
 
-用 [Seurat DotPlot](https://satijalab.org/seurat/reference/dotplot) 查看有常规对数归一化 RNA 表达的对象。以下点大小为组内检出比例，颜色取还原到线性尺度后的组内均值再做 `log1p`，关闭逐基因标准化。
+使用 [Scanpy DotPlot](https://scanpy.scverse.org/en/stable/api/generated/scanpy.pl.dotplot.html) 时，`b.X` 为未整合的文库大小归一化后 `log1p` 表达，`cell_type` 为已核对分组。点大小表示组内大于零的比例，颜色表示全组细胞的对数表达均值，包含零值。若需逐样本看，先按样本与类型组合生成分组列。
 
-```r
-Seurat::DotPlot(obj, features = c("CD3D", "TRAC", "CD79A", "MS4A1"),
-                assay = "RNA", group.by = "cell_type", scale = FALSE)
+```python
+import scanpy as sc
+markers = ["FCGR3A", "CLEC4C", "TCF4"]
+dots = sc.pl.dotplot(b, markers, groupby="cell_type", use_raw=False,
+                     expression_cutoff=0, mean_only_expressed=False,
+                     standard_scale=None, dot_min=0, dot_max=1, return_fig=True)
+dots.savefig("markers.pdf")
 ```
 
-按[相同成员和分母](#注释与标记)复核关键点。未测基因不可补零。若按基因缩放，合并后重做缩放并注明方向。跨图统一分类配色，保留[可编辑源稿](research.md#科研绘图与展示)。
+[公开教学子集](https://zenodo.org/records/15275834)中以 `raw_counts` 为输入，每细胞归一到 10,000 再 `log1p`。9,118 个细胞按两种类型汇总及按 10 个样本编号再分类型时，3 个基因的点大小和颜色均与逐细胞计算一致。未测基因不可补零。若按基因缩放，合并后重做缩放，保留[可编辑源稿](research.md#科研绘图与展示)。
+
+复现 [Seurat DotPlot](https://satijalab.org/seurat/reference/dotplot) 的 `scale = FALSE` 时，颜色取线性表达均值再 `log1p`，与本例求平均的顺序不同。此前本机 Seurat 5.5.1 生成了模拟点图和 DimPlot，但 R 退出异常，未通过完整验证。
 
 ## 组成与表达
 
@@ -167,7 +201,7 @@ python scripts/omics_composition.py cells.tsv --by donor condition --type cell_t
 
 核对每个实际观测组的 `n_target / n_parent` 和图中分母。整表无目标先核名称和输入范围。有母群但没见目标时比例为零，该类型表达仍缺测。完全缺组不补零，需和样本表对照。图中每行是一个供者在一个条件下的观测，同一供者多次出现需保留配对。
 
-只问比例就停。有独立重复再按问题选检验。离散类型的样本比例看 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html)，多类型相对组成看 [scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html)，图上的局部丰度看 [Milo](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html)。后两者分别需要完整组成和邻域信息，单一目标比例表不够。
+只问比例就停。有独立重复再按问题选检验。多类型相对组成用完整的样本 × 类型计数表，参考 [pertpy 的 scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html)。局部丰度用带样本编号的邻居图，按 [Milo 教程](https://pertpy.scverse.org/en/stable/tutorials/notebooks/milo.html)构建邻域并按样本计数，纯 Python 路线在 `da_nhoods` 显式指定 `solver="pydeseq2"`。两者均未在本机试跑，单一目标比例表不能直接作输入。复现 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html) 或 [MiloR](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html) 时保持原统计方法。
 
 ### pseudobulk 汇总
 
@@ -179,36 +213,33 @@ python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type --metadata co
 
 例中每位供者只有一个条件，`--metadata` 在组内须恒定。配对或纵向设计将条件、时间点等改放入 `--by`。确认 X 是计数时才用 `--use-x` 替换 `--layer counts`。将 `counts.csv` 的列与 `samples.csv` 的 `pseudobulk_id` 逐一对齐，核对 `n_cells`、总计数和缺组。只要求汇总时交付这两张表，不作差异判断。
 
-已有 Seurat 对象可按[官方汇总示例](https://satijalab.org/seurat/articles/de_vignette)用 `AggregateExpression`，按生物样本和类型求和。担心组间细胞量不均时，用 `boxplot(n_cells ~ condition, data = subset(read.csv("pb/samples.csv"), cell_type == "pDC"))` 诊断单一类型，离群点回查样本。
+核对样本间细胞量时，先 `import pandas as pd`，再运行 `pd.read_csv("pb/samples.csv").query("cell_type == 'pDC'").boxplot(column="n_cells", by="condition")`，离群点回查样本。已有 Seurat 对象可按[官方汇总示例](https://satijalab.org/seurat/articles/de_vignette)用 `AggregateExpression`，按生物样本和类型求和。
 
 ### 表达差异检验
 
-按细胞类型统计独立个体数，检查目标效应能否估计、残差自由度是否足够。缺重复只做描述。配对条件可用 `~ donor + condition`，个体内恒定的年龄组不能与个体固定效应同时估计。
+先按细胞类型统计独立个体数，核对每个样本的细胞量及是否缺组。参照[分细胞类型比较](https://bioconductor.org/books/3.19/OSCA.multisample/multi-sample-comparisons.html)确定独立重复。缺重复时只做描述。配对条件可用 `~ donor + condition`，个体内恒定的年龄组不能与个体固定效应同时估计。
 
-参考 [Bioconductor 分细胞类型比较](https://bioconductor.org/books/3.19/OSCA.multisample/multi-sample-comparisons.html)，先从两张汇总表中提取同一类型。以下例子只接独立供者、无需其他协变量的两组比较。按项目替换 `pDC`、`young` 和 `old`，A 为参照，B 为比较组。
+上一步得到的两张表可直接接[Python 差异分析](omics-analysis.md#bulk-转录)。本例比较单一类型的两组独立供者，无其他协变量。按项目替换 `pDC`、`young` 和 `old`。脚本用 `cell_type` 选类型，用 `donor` 检查重复，用 `condition` 做对比。
 
-```r
-m <- read.csv("pb/samples.csv", row.names = 1, colClasses = "character")
-x <- as.matrix(read.csv("pb/counts.csv", row.names = 1, check.names = FALSE))
-stopifnot(identical(colnames(x), rownames(m)))
-meta <- subset(m, cell_type == "pDC" & condition %in% c("young", "old"))
-meta$condition <- factor(meta$condition, levels = c("young", "old"), labels = c("A", "B"))
-stopifnot(!anyNA(meta$donor), all(nzchar(meta$donor)), !anyDuplicated(meta$donor),
-          all(table(meta$condition) >= 2))
-counts <- x[, rownames(meta), drop = FALSE]
+```sh
+python scripts/omics_de.py counts pb/counts.csv pb/samples.csv --cell-type pDC --reference young --test old --outdir de-pdc
 ```
 
-把 `counts` 和 `meta` 传入[edgeR 与评估图](omics-analysis.md#bulk-转录)，正的 `logFC` 表示 B 高于 A。重复数检查只拦明显不足。配对或批次设计另建模型，也可按 [DESeq2 教程](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html)指定设计和对比，用 `plotMA(res)` 检查低计数区效应。本机未运行 DESeq2。
+正的 `log2FoldChange` 表示 old 高于 young。结合[结果表和诊断图](omics-analysis.md#bulk-转录)回看各供者。大类内的变化可能来自亚型组成，必要时在相同阶段内重比。每次运行只校正当前比较内的多重检验。多物种分开分析后按[同源映射](science.md#查基因与证据)对照方向。
 
-回查各供者，报告方向、效应、不确定性和多重校正范围。大类变化可能来自亚型组成，必要时在相同阶段内重比。多物种分开分析后按[同源映射](science.md#查基因与证据)对照方向。需要[富集](science.md#候选列表与本地富集)时再传检验结果。
-
-本机用 320 个模拟细胞、8 位供者、两类细胞验证了汇总、单类型取列和 edgeR 对比方向，跨条件重复供者被独立组示例拦截。
+本机用 320 个模拟细胞、8 位供者、两种类型从 H5AD 汇总至 PyDESeq2。取 pDC 后，80 个设定方向的基因全部与预期一致。将同一计数按 bulk 格式输入并反转对比，效应变号，校正后 P 值不变。此处只验证数据衔接和方向。
 
 ## 注释方法评估
 
 评估[方法](omics-catalog.md#聚类与注释)对新供者的适用性时，在筛标记、选分辨率和定阈值前按供者留出，配对样本一起划分。全体选完方案再逐一留出只能评估敏感性。缺独立标签时报告覆盖率、冲突和一致性。
 
-有独立标签时按细胞键合并成 `d`，每位供者单独用 `table(d$truth, d$prediction, useNA = "ifany")` 核对真实类型与预测，保留拒判列。用原始计数看覆盖，按行比例看误分去向，避免多数类掩盖稀有群。
+有独立标签时按细胞键合并成 `d`，在真值已知的细胞中逐供者核对预测与真实类型。用原始计数看覆盖，按行比例看误分去向，避免多数类掩盖稀有群。保留拒判和未预测项。
+
+```python
+import pandas as pd
+for donor, part in d.groupby("donor", observed=True):
+    print(donor, pd.crosstab(part["truth"], part["prediction"].astype("string").fillna("未判")))
+```
 
 ## 按需扩展
 

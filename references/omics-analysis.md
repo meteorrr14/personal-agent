@@ -29,77 +29,107 @@ sc.pl.umap(adata, color=["state", "donor", "dpt_pseudotime"])
 
 ## 调控与通讯
 
-- **已有基因集的相对活性。** 按[单细胞指南](single-cell.md#按需扩展)核对细胞范围。用 [AUCell](https://bioconductor.org/packages/release/bioc/vignettes/AUCell/inst/doc/AUCell.html) 时，对照基因集与实测基因的交集，先在每个细胞内排名，再算 AUC。对已有结果 `cells_AUC` 用 `AUCell::AUCell_plotHist(cells_AUC[1, ])` 看分布，按供者与细胞类型复核。覆盖不足或分界不清则保留连续值与限制，不能据此确定直接调控。
-- **细胞间表达关联。** 按样本核对细胞类型、表达层和物种适配的资源。按 [LIANA 教程](https://liana.scverse.org/en/stable/tutorials/notebooks/basic_usage.html) 分样本汇总已有配体受体表达证据，按[样本点图](https://liana.scverse.org/en/stable/generated/liana.pl.dotplot_by_sample.html) 对比同一细胞类型对。标明颜色、大小的量和排名方向。某样本缺任一细胞群时记为不可比较，不能按零处理。比较条件时先看细胞组成与供者一致性，表达关联不能证明分泌、接触或因果。
+**已有基因集的相对活性。** 用 [decoupler AUCell](https://decoupler.scverse.org/en/stable/api/generated/decoupler.mt.aucell.html) 看基因集成员在每个细胞的表达排名中是否集中靠前。输入 `adata.X` 为文库大小归一化、log1p 后的全基因表达，`net` 每行包含集合名 `source` 和成员基因 `target`。核对物种、标识和每个集合实际覆盖的基因数。先看一个集合的分布。
+
+```python
+import decoupler as dc
+q = adata.copy()
+dc.mt.aucell(q, net, raw=False)
+scores = q.obsm["score_aucell"]
+scores.iloc[:, 0].hist(bins=30)
+```
+
+按供者与细胞类型复核。没有清晰分界时保留连续分数。未达到最小覆盖数的集合不补零，富集不能证明直接调控。复现已有 [R AUCell](https://bioconductor.org/packages/release/bioc/vignettes/AUCell/inst/doc/AUCell.html) 时沿用原排名规则和截断范围，跨实现不套用旧阈值。decoupler 2.3.1 用 300 个模拟细胞、两个集合验证了细胞顺序、分数和直方图。
+
+**细胞间表达关联。** 按样本核对细胞类型、表达层和物种适配的资源。按 [LIANA 教程](https://liana.scverse.org/en/stable/tutorials/notebooks/basic_usage.html) 分样本汇总已有配体受体表达证据，按[样本点图](https://liana.scverse.org/en/stable/generated/liana.pl.dotplot_by_sample.html) 对比同一细胞类型对。标明颜色、大小的量和排名方向。某样本缺任一细胞群时记为不可比较，不能按零处理。比较条件时先看细胞组成与供者一致性，表达关联不能证明分泌、接触或因果。
 
 ## 多模态与专题
 
-**同一细胞的 RNA 与蛋白。** 核对两种测量的细胞键和顺序，分别质控和降维，保留单模态对照。按 [Seurat WNN](https://satijalab.org/seurat/articles/weighted_nearest_neighbor_analysis.html) 组合邻居。例中 `obj` 有 RNA 的 `pca`、蛋白的 `apca` 和 `sample` 列，维数按各自信号调整。
+**同一细胞的 RNA 与蛋白。** 参考 [muon 加权最近邻教程](https://muon-tutorials.readthedocs.io/en/latest/cite-seq/2-CITE-seq-PBMC-5k-Weighted-Neighbours.html)。本例要求 `rna` 和 `prot` 为同一批细胞的 AnnData，按捕获和条码唯一配对，样本编号在 `rna.obs["sample"]`。分别质控、归一化和降维，使用各自的 `obsm["X_pca"]`。少测一种模态不能补零后配对。
 
-```r
-library(Seurat)
-wnn <- FindMultiModalNeighbors(obj, reduction.list = list("pca", "apca"),
-                                dims.list = list(1:10, 1:5), modality.weight.name = c("RNA.weight", "ADT.weight"))
-wnn <- RunUMAP(wnn, nn.name = "weighted.nn", reduction.name = "wnn.umap",
-               reduction.key = "wnnUMAP_")
-print(DimPlot(wnn, reduction = "wnn.umap", group.by = "sample"))
-print(FeaturePlot(wnn, reduction = "wnn.umap", features = "RNA.weight"))
+```python
+import scanpy as sc
+import muon as mu
+from mudata import MuData
+
+assert rna.obs_names.is_unique and rna.obs_names.equals(prot.obs_names)
+m = MuData({"rna": rna.copy(), "prot": prot.copy()})
+m.obs["sample"] = rna.obs["sample"]
+for a in m.mod.values():
+    sc.pp.neighbors(a, use_rep="X_pca", random_state=0)
+mu.pp.neighbors(m, key_added="wnn", random_state=0)
+mu.tl.umap(m, neighbors_key="wnn", random_state=0)
+mu.pl.umap(m, color=["sample", "rna:mod_weight", "prot:mod_weight"])
 ```
 
-对照单模态图、样本分布和权重图。权重若集中于低质量批次，先查该模态的覆盖，再解释细胞群。本机用 300 个配对模拟细胞得到权重和图，但 R 4.5.2 加载 Seurat 5.5.1 后退出异常，尚未通过完整运行验证。
+将联合图与各自的邻居图对照。核对细胞顺序、每个细胞两项权重是否有限且合计接近 1。两张颜色图各有数值范围，跨图对照时读色标。若单一模态高权重集中在低质量批次，先核对该模态的检测覆盖。复现已有 [Seurat WNN](https://satijalab.org/seurat/articles/weighted_nearest_neighbor_analysis.html) 保留原方法和参数，不假设两套实现的邻居和权重一致。
+
+**独立 scATAC。** 参考 [muon 染色质可及性教程](https://muon-tutorials.readthedocs.io/en/latest/single-cell-rna-atac/pbmc10k/2-Chromatin-Accessibility-Processing.html)。先核对参考版本和峰定义。例中 `atac.X` 为细胞 × 峰计数，先记录每个细胞的峰内总计数，再用 TF-IDF 和 LSI 查看各分量是否受深度主导。
+
+```python
+import muon as mu
+import pandas as pd
+import numpy as np
+a = atac.copy()
+depth = np.asarray(a.X.sum(axis=1)).ravel()
+mu.atac.pp.tfidf(a)
+mu.atac.tl.lsi(a, n_comps=20)
+corr = pd.DataFrame(a.obsm["X_lsi"]).corrwith(pd.Series(depth), method="spearman")
+print(corr.iloc[:5])
+```
+
+索引 0 是第一个分量。LSI 轴的正负号可随分解翻转，判断深度关联强弱看相关系数的绝对值。对照批次和细胞群决定选用哪些分量，不默认删除第一维。复现 [Signac](https://stuartlab.org/signac/articles/pbmc_vignette.html) 时沿用其 TF-IDF 定义和 `DepthCor`。
+
+本机用 muon 0.2.2、MuData 0.4.2 和 Scanpy 1.12.6 试跑了 300 个配对模拟细胞。联合图保留原始细胞顺序，权重逐细胞合计为 1，UMAP 坐标和两项权重均有限。另对 300 个模拟细胞、1,000 个峰核对了 20 个 LSI 分量与深度的相关性。这些例子只验证运行与输出。
 
 **其他输入按实际配对选择。**
 
 | 输入 | 执行与诊断 | 解释边界 |
 | --- | --- | --- |
 | RNA 与 ATAC 部分配对 | 用 [MultiVI](https://docs.scvi-tools.org/en/stable/tutorials/notebooks/multimodal/MultiVI_tutorial.html) 分别标记仅 RNA、仅 ATAC 和配对样本。按测量模式和样本画联合表示，在配对部分留出实测值检验 | 不把补出的信号当作独立测量 |
-| 独立 scATAC | [Signac](https://stuartlab.org/signac/articles/pbmc_vignette.html) 核对参考版本、片段或峰矩阵。TF-IDF 与 SVD 后用 `Signac::DepthCor(obj)` 查各 LSI 分量与深度的关系 | 根据相关性决定是否排除深度主导分量，不默认删除第一维 |
 | 已有 V(D)J 记录 | 按样本和条码对齐转录组，用 [Scirpy](https://scirpy.scverse.org/en/stable/tutorials/tutorial_3k_tcr.html) 核对链配对和克隆定义，分供者画扩增比例图 | 分母注明可判定的细胞数，未测到链不能记作独立克隆 |
 
 其他输入查[专题方法目录](omics-catalog.md#多模态与专题)，先核对测量类型与已有标签。
 
 ## bulk 转录
 
-从**基因 × 样本**原始整数计数 `counts` 和行名为样本 ID 的样本表 `meta` 开始。输入为 TPM 或 log 表达时先找计数来源。单细胞数据先按[独立单位汇总](single-cell.md#pseudobulk-汇总)，每次只取一个细胞类型。
+**两独立组差异分析。** 新分析用 [PyDESeq2](https://pydeseq2.readthedocs.io/en/latest/auto_examples/plot_pandas_io_example.html) 拟合负二项模型，做 Wald 检验。用[同一个 Python 脚本](../scripts/omics_de.py)也可衔接[单细胞汇总](single-cell.md#表达差异检验)。先确定比较方向和独立重复。下例仅适用于一位供者一个观测、无需其他协变量的情形，不能解决年龄和批次完全混杂。配对、纵向或有协变量时先[重建设计](research.md#实验设计与统计)，不套两组脚本。
 
-下面的 [edgeR 准似然流程](https://bioconductor.org/packages/release/workflows/vignettes/RnaSeqGeneEdgeRQL/inst/doc/edgeRQL.html) 仅适合两组独立样本、每个个体一列、无需校正其他因素的示例。`condition` 的 A 为参照，正值表示 B 更高。配对或多因素情形先[重建设计](research.md#实验设计与统计)，效应无法估计时停止组间推断。
+**约定输入。** 两个 CSV，首列分别为唯一的特征 ID 和样本 ID。矩阵为全基因 × 样本原始整数计数，列名与样本表首列顺序一致。样本表另有 `donor` 和 `condition`。TPM、对数表达、插补值和批次校正值不能当作计数。核实每个样本的计数来源，再从技能根目录运行。每次用新输出目录。
 
-```r
-library(edgeR)
-g <- factor(meta$condition, levels = c("A", "B"))
-stopifnot(identical(colnames(counts), rownames(meta)), !anyNA(g), all(table(g) >= 2))
-design <- model.matrix(~ g)
-y <- DGEList(counts)
-sel <- filterByExpr(y, design)
-y <- calcNormFactors(y[sel, , keep.lib.sizes = FALSE])
-plotMDS(y, labels = colnames(y), col = as.integer(g))
-fit <- glmQLFit(estimateDisp(y, design), design)
-res <- glmQLFTest(fit, coef = "gB")
-tab <- topTags(res, n = Inf)$table
-plotMD(res)
+```sh
+python scripts/omics_de.py counts counts.csv samples.csv --reference A --test B --outdir de-rna
 ```
 
-保留通过过滤的基因范围和 `tab` 中的 logFC、FDR。MDS 看是否由单一样本或批次主导，MD 看低丰度区效应是否不稳。需要富集时传递[可入选背景](science.md#候选列表与本地富集)。另选 [DESeq2](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html) 时沿用同一对比，勿按显著条数择优。本机 edgeR 4.6.3 用 1,200 基因 × 8 模拟样本试跑，检查了效应方向和绘图。
+脚本选择 A、B 两组，每组至少两个独立供者只是最低运行条件。去掉所选样本全零的基因，转成样本 × 基因，按 `~condition` 建模并明确指定 `["condition", "B", "A"]`。输出三份文件。
+
+- `samples.csv` 核对纳入范围、参照组、归一化因子和前两个主成分。图上样本密集时查表定位。
+- `results.csv` 中 `log2FoldChange` 为正表示 B 高于 A，同时看 `lfcSE`、`pvalue` 和 `padj`。保留异常值处理和独立过滤产生的空值，不能当成零。独立过滤的目标 FDR 设为 0.05。做[富集](science.md#候选列表与本地富集)时按实际可入选范围构建背景。
+- `diagnostics.pdf` 用归一化计数加一取 log2 做样本 PCA，检查异常样本和批次。MA 图对照平均表达量与效应，低丰度的大效应要回看各供者计数。
+
+复现 [edgeR 准似然检验](https://bioconductor.org/packages/release/workflows/vignettes/RnaSeqGeneEdgeRQL/inst/doc/edgeRQL.html) 或原版 [DESeq2](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html) 时沿用原实现、过滤与对比设置。更换检验后重新报告效应和不确定性，不能把旧的显著性结果直接搬过来。
 
 ## 蛋白丰度
 
-先区分蛋白强度表和原始肽段、前体离子数据。后两者可按 [MSstats](https://bioconductor.org/packages/release/bioc/vignettes/MSstats/inst/doc/MSstatsWorkflow.html) 对齐运行批次、样本和生物学重复，汇总前后对照强度分布与缺失。技术重复不能增加个体数。
+**先核对量纲和缺失。** 原始肽段与前体离子数据需先完成蛋白推断、汇总和归一化。可参考 [directLFQ](https://github.com/MannLabs/directlfq) 的输入与定量流程，沿用 [MSstats](https://bioconductor.org/packages/release/bioc/vignettes/MSstats/inst/doc/MSstatsWorkflow.html) 的项目保留原方法。技术重复不能增加独立个体数。蛋白组 ID 与基因名分开保留。
 
-例中 `log2int` 为已归一化的**蛋白 × 样本** log2 强度矩阵，缺失已按来源标为 NA。`meta` 行名匹配样本 ID，`condition` 为 A、B 两组独立样本，无其他混杂因素。先看缺失，只有完整矩阵才继续这个 [limma 示例](https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf)。有缺失时检查各组检出覆盖，若低强度更易缺失可按 [proDA](https://bioconductor.org/packages/release/bioc/vignettes/proDA/inst/doc/Introduction.html) 评估，不能把缺失补零或直接解释为不存在。
+本例限于已归一化的**蛋白 × 样本 log2 强度**，矩阵和样本表沿用[两独立组输入约定](#bulk-转录)。按缺失编码读入后先看各组检出覆盖。若缺失集中在某个条件或低强度区，先查检测下限、批次和来源，按需要评估 [proDA](https://bioconductor.org/packages/release/bioc/vignettes/proDA/inst/doc/Introduction.html)。本例会停止，不做零填充。
 
-```r
-library(limma)
-g <- factor(meta$condition, levels = c("A", "B"))
-stopifnot(identical(colnames(log2int), rownames(meta)), !anyNA(g), all(table(g) >= 2))
-barplot(colMeans(is.na(log2int)), ylab = "Missing fraction")
-stopifnot(all(is.finite(log2int)))
-boxplot(log2int, las = 2, ylab = "log2 intensity")
-fit <- eBayes(lmFit(log2int, model.matrix(~ g)))
-tab <- topTable(fit, coef = "gB", number = Inf, sort.by = "none")
-plotSA(fit)
+```python
+import pandas as pd
+x = pd.read_csv("log2.csv", index_col=0)
+x.isna().mean().plot.bar(ylabel="Missing fraction")
 ```
 
-核对样本箱线图和残差标准差随平均丰度的趋势。若差异受批次或明显的均值方差关系驱动，回查归一化与模型。报告 `tab` 的 B 相对 A 的 logFC、校正后 P 值和纳入范围。本机 limma 3.64.3 用 900 蛋白 × 8 模拟样本试跑，检查了效应方向和绘图。
+对完整矩阵使用 [pylimma](https://pylimma.readthedocs.io/en/latest/) 的线性模型与经验贝叶斯方差估计，按每个蛋白的组间系数做检验并用 BH 校正。
+
+```sh
+python scripts/omics_de.py log2-protein log2.csv samples.csv --reference A --test B --outdir de-protein
+```
+
+`results.csv` 的 `log_fc` 为 B 相对 A 的 log2 差值，`adj_p_value` 为校正后 P 值。`diagnostics.pdf` 对照各样本箱线图和平均丰度与残差标准差的关系。有整体偏移或明显均值方差趋势时，回查归一化、批次和模型。样本分组以输出的 `samples.csv` 为准。
+
+本机用同一份 900 个蛋白 × 8 个模拟样本与 [R limma](https://bioconductor.org/packages/release/bioc/vignettes/limma/inst/doc/usersguide.pdf) 3.64.3 逐行对照。pylimma 0.3.0 的 log2 差值和 BH 校正后 P 值最大绝对差均小于 3 × 10⁻¹⁴。范围仅限上述简单设计，其他用法先查[已知差异](https://pylimma.readthedocs.io/en/latest/validation/known_differences.html)。
 
 ## 统计与建模
 
