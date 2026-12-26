@@ -1,6 +1,6 @@
 ---
 name: personal-agent
-description: "把口语想法转成专业术语或可执行的任务，结合项目决定接续科研、文献与 Zotero、组学分析、写稿制图、Notebook 与 Obsidian、跨 Agent 协作、住宅建模和工程排查。"
+description: "把口语想法转成专业术语或可执行的任务，结合项目决定接续科研、文献与 Zotero、组学分析、写稿制图、Notebook 与 Obsidian、跨 Agent 协作、住宅建模、写实效果图、三维漫游和工程排查。"
 ---
 
 # Personal Agent 1.0
@@ -15,7 +15,7 @@ description: "把口语想法转成专业术语或可执行的任务，结合项
 - 科研表达　[读图、核引与文献报告](references/paper.md) · [写稿、作图、PDF 与审稿](references/writing.md)
 - 知识与记忆　[周报、Notebook 与共享决定](references/knowledge.md) · [Obsidian、教学与练习](references/notes.md)
 - 协作与进化　[分工、复核与交接](references/collaboration.md) · [纠正、吸纳方法与验证](references/improvement.md)
-- 住宅与建模　[户型、动线、Blender 与 Sculta](references/design.md)
+- 住宅与建模　[户型与动线](references/design.md) · [Blender、Sculta 与家具细节](references/modeling.md) · [写实、Atlas、网页漫游与 GPU 服务器](references/rendering.md)
 - 工程与更新　[排错、Slurm、性能、GitHub](references/engineering.md)
 
 ## 执行与交付

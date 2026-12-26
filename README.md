@@ -141,13 +141,19 @@
 | | [户型还原与装修](references/design.md#从户型图还原) | 从图片、CAD 或 PDF 定标还原，制作可移家具的 2D/3D 页面。 | 项目扩展 |
 | | [住户动线模拟](references/design.md#住户动线模拟) | 核对模拟布局与原图，区分活动记录和重建路线。 | 项目扩展 |
 | | [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时做传统解读，只把选定偏好带入设计。 | 项目扩展 |
-| 场景与部件 | [Blender 原生场景](references/modeling.md#blender-原生场景) | 默认新建与渲染，保留可编辑 .blend，按需导出 GLB。 | 需原生程序 |
+| 场景与部件 | [家具与实物对照](references/modeling.md#家具与实物对照) | 先试导入可授权资产，单件核轮廓、支架接合、软包和网布。 | 流程 |
+| | [Blender 原生场景](references/modeling.md#blender-原生场景) | 保留可编辑 .blend，按需导出 GLB。 | 需原生程序 |
 | | [Sculta 参数化建模](references/modeling.md#家具与网页漫游) | 维护 .sculta 参数件，检查尺寸与剖面，导出 GLB。 | 项目扩展 |
 | | [核对源件和导出尺寸](references/modeling.md#核对源件和导出尺寸) | [后台读取](scripts/blender_dimensions.py) .blend 和 GLB，核对单位、修改器与世界坐标。 | Blender 只读工具 |
-| | [Three.js 网页漫游](references/modeling.md#网页漫游) | 替换资产，检查比例、碰撞范围与实际交互。 | 流程＋扩展 |
 | | [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | 比对门窗尺寸和净宽，编辑后读回目标版本。 | 需连接 |
+| 写实与展示 | [看起来假，先查哪里](references/rendering.md#同机位对照) | 区分造型、材质、导出和网页光影问题。 | 流程 |
+| | [Cycles 效果图与动画](references/rendering.md#cycles-出图) | 本机或 GPU 服务器先试一帧，核设备、画面与耗时。 | 本机 CPU 试过，服务器待测 |
+| | [Atlas 装修预览](references/rendering.md#atlas-写实预览) | [本地导出相机与深度](scripts/blender_atlas.py)，再按需要生成不同风格。 | 导出已测，在线生成待测 |
+| | [Three.js 网页漫游](references/modeling.md#网页漫游) | 轻量离线漫游，检查比例、光照、碰撞和交互。 | 流程＋扩展 |
+| | [3DGS 与 Spark](references/rendering.md#生成与回看) | 浏览已有高斯场景，核视角空洞与碰撞。 | 扩展待测 |
+| | [UE5 服务器漫游](references/rendering.md#ue5-服务器漫游) | 核图形接口、视频编码和网络，验证浏览器操控。 | 扩展待测 |
 
-[项目技能位置](references/design.md) · [住宅工具来源](#住宅工具来源) · [返回目录](#功能目录)
+[项目工具位置](references/design.md) · [住宅工具来源](#住宅工具来源) · [返回目录](#功能目录)
 
 ### 工程与更新
 
@@ -325,6 +331,16 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | “走起来绕”先查原图，再按需[比较模拟布局](references/design.md#住户动线模拟)，区分活动记录和重建路线 | 默认分支 |
 
 [Blender](https://www.blender.org/releases/5-2/) 是新建模型与渲染的默认工具，原生流程由我们自行维护，参考[官方命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)与 [glTF 导入导出](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。另查 [5.2 LTS 的 Windows 版本](https://download.blender.org/release/Blender5.2/)与 [Pascal CLI](https://www.npmjs.com/package/@pascal-app/cli) 的正式版本。两者独立于 GitHub 来源计数。
+
+写实与漫游另参考下列官方资料，按任务核对版本，不增加周检仓库。
+
+| 参考 | 用在什么地方 |
+| --- | --- |
+| [Blender Cycles](https://docs.blender.org/manual/en/5.0/render/cycles/baking.html) 与 [Three.js](https://threejs.org/docs/pages/MeshStandardMaterial.html) | [静态间接光与动态部件分开处理](references/modeling.md#网页漫游)，对照材质和光照贴图。 |
+| World Labs [Atlas Chisel](https://docs.atlas.worldlabs.ai/depth-guided-generation)、[相机约定](https://docs.atlas.worldlabs.ai/cameras-and-posed-images) 与 [Spark](https://sparkjs.dev/) | [按原机位试装修](references/rendering.md#atlas-写实预览)。[Martel](https://worldlabs.ai/blog/martel) 的网格生成只作研究备查。 |
+| Epic [Lumen](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine) 与 [Pixel Streaming](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-pixel-streaming-reference) | [实时漫游](references/rendering.md#ue5-服务器漫游)独立核对图形渲染、编码和交互。 |
+
+[本地相机测试](tests/blender_atlas.py)用 `blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_atlas.py` 运行。Blender 5.2.6 已读回偏移机位、毫米换算、前景遮挡、平墙深度和空背景。另用单件家具对照同机位 Cycles 轮廓。测试不调用云端。
 
 ### 怎样跟进更新
 
