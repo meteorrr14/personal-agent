@@ -46,4 +46,4 @@ uv run --no-project --isolated --python 3.12 --with lizard python -X utf8 "$skil
 git -c core.quotePath=false log --follow --name-status --format="%h %cs %s" -- "$file"
 ```
 
-本地两次提交试例中，中文文件名和空格均能读取。Python 文件第二次改名，新名只有一次记录，配套 R 文件有两次。[Lizard](https://github.com/terryyin/lizard) 1.26.2 读取了两种语言。热点只包含当前存在且解析器支持的文件，数据表与已删除文件需要另查。
+本地两次提交试例中，中文文件名和空格均能读取。其中一个文件第二次改名，新名只有一次记录，未改名的配套文件有两次。[Lizard](https://github.com/terryyin/lizard) 1.26.2 读取了两种语言。热点只包含当前存在且解析器支持的文件，数据表与已删除文件需要另查。

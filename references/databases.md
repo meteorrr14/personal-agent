@@ -40,20 +40,9 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene G
 
 对同一物种、细胞类型和对比，从差异结果取实际可入选的基因作背景，按既定阈值和方向取候选。保留原表的效应、校正值和 ID 映射。标记检出率、pseudobulk 计数和邻域概率不能直接当差异基因名单。背景不明只做注释，不能用命中集自身或默认全基因组代替。
 
-R 和 Python 均可离线运行。候选与背景无表头，每行一个符号或 ID。[GMT](https://docs.gsea-msigdb.org/GSEA/Data_Formats/) 每行用制表符分隔集合名、描述与成员。候选、背景和集合内的重复基因只计一次。集合名须唯一，遇到重名先核对版本和来源。三份输入须同物种、同标识体系，大小写精确匹配。物种参数不转换 ID。
+离线运行。候选与背景无表头，每行一个符号或 ID。[GMT](https://docs.gsea-msigdb.org/GSEA/Data_Formats/) 每行用制表符分隔集合名、描述与成员。候选、背景和集合内的重复基因只计一次。集合名须唯一，遇到重名先核对版本和来源。三份输入须同物种、同标识体系，大小写精确匹配。物种参数不转换 ID。
 
 对与背景有交集的每个集合做单侧超几何检验，将零命中集合也纳入同一 GMT 内的 [BH 校正](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html)，再按 `limit` 展示有命中的集合。核对背景、命中数、注释覆盖与 `p_bh`，按 ID 回查原表中的驱动成员。跨分支或物种合并报告时另定检验范围。富集只表明过度代表，不能证明通路激活。
-
-### R 本地富集
-
-在技能根目录载入 [R 脚本](../scripts/science_enrichment.R)。输入与下方 Python 命令相同。命中 k 个成员时用 [phyper](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Hypergeometric.html) 从 k−1 取严格上尾，计入观测到的 k。
-
-```r
-source("scripts/science_enrichment.R")
-ora <- local_enrichment("top.txt", "eligible.txt", "reference.gmt", "human", limit = 10)
-ora[c("hits", "background", "annotated_hits", "annotated_background", "tests")]
-ora$terms
-```
 
 ### Python 本地富集
 
@@ -63,6 +52,6 @@ ora$terms
 python scripts/science.py enrich --hits top.txt --background eligible.txt --gmt reference.gmt --species human --plot ora.svg
 ```
 
-**混用与评估**　按集合名对照两端的 `terms`。R 的 `ora$all_terms` 另含零命中项。Python 图中竖线表示候选数 × 集合在背景中的成员数 ÷ 背景数，条形表示实际命中。超过期望不代表显著。低覆盖先回查 ID 和注释版本。有全量排序且关心整体偏移时可改查 [GSEA 指南](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)，不能把截断的候选表当作完整排序。
+**评估**　按集合名核对 `terms`。图中竖线表示候选数 × 集合在背景中的成员数 ÷ 背景数，条形表示实际命中。超过期望不代表显著。低覆盖先回查 ID 和注释版本。有全量排序且关心整体偏移时可改查 [GSEA 指南](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)，不能把截断的候选表当作完整排序。
 
-**双端实测**　模拟输入去重后有 5 个背景基因，其中 4 个在 GMT 内。3 个受检集合中有 1 个零命中，另 1 个完全在背景外的集合未计入。两端对 2 个命中集合的原始 P 值均为 0.10、0.30，BH 校正后为 0.30、0.45。换成唯一未覆盖的候选时，两端仍检验 3 项，展示表为空。
+**示例实测**　模拟输入去重后有 5 个背景基因，其中 4 个在 GMT 内。3 个受检集合中有 1 个零命中，另 1 个完全在背景外的集合未计入。2 个命中集合的原始 P 值为 0.10、0.30，BH 校正后为 0.30、0.45。换成唯一未覆盖的候选时，仍检验 3 项，展示表为空。

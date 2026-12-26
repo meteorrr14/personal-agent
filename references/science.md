@@ -4,11 +4,15 @@
 
 只外查公开或获准检索的标识与关键词。病例、样本、矩阵、内部排名和未公开的设计留在本机。按来源区分查询失败 `errors`、不适用 `skipped` 和查无结果。给出可追溯的 ID 或原文链接。
 
-可用本机 MCP 的 `search_papers`、`preprint_history`、`gene_evidence`。批量、本地富集或匹配馆藏用 [science.py](../scripts/science.py)。`--zotero` 只读本机默认库，`errors.zotero` 表示查重失败。换库另用 [Zotero 查重](reading.md#zotero)。本模块不写库。
+“这个基因靠不靠谱”先从课题确定要核身份、组织表达、调控还是功能。按[证据类型选库](databases.md#表达与调控通路)，用已核实的物种与标准名回查原文。多个数据库复用同一实验只算一个出处。问模型能否独立验证时再查[数据是否参与开发](research.md#独立验证与结论边界)。
+
+本机 MCP 用 `search_papers` 找论文，`preprint_history` 查版本，`gene_evidence` 查公开基因。批量、本地富集或匹配馆藏用 [science.py](../scripts/science.py)。`--zotero` 只读本机默认库，`errors.zotero` 表示查重失败。换库另用 [Zotero 查重](reading.md#zotero)。本模块不写库。
+
+“做个富集”按手头数据选。筛选名单和可入选背景走[本地 ORA](databases.md#候选列表与本地富集)，完整的有方向排序或逐样本打分查[备选 GSEA、GSVA](omics-catalog.md#丰度与表达)，逐细胞打分走[集合活性](signals.md#基因集活性)。
 
 ## 查文献与版本
 
-按公开关键词和日期检索。每源分别限量，不限开放获取。要确认馆藏时加 `--zotero`。
+题名叫法不一时把用户所说的对象、过程和终点换成论文常用词与同义词，拆成可复查的检索式。用已知相关论文检查漏检，命中过宽先核对象和研究设计。每源分别限量，不限开放获取。要确认馆藏时加 `--zotero`。
 
 ```powershell
 $since = (Get-Date).AddDays(-7).ToString('yyyy-MM-dd')

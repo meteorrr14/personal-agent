@@ -8,7 +8,7 @@
 
 ## 怎样看状态
 
-先按[任务目录](../README.md#数据分析)选步骤。每步独立选 [R](environment.md#r-环境) 或 [Python](environment.md#python-环境)，也可[跨语言组装](../README.md#跨语言组装)。下表保留上游原有语言与实现，条目顺序不表示优先级。
+先按[任务目录](../README.md#数据分析)选步骤。常规步骤选 [Python](environment.md#python-环境)，按[输入输出衔接](../README.md#步骤衔接)。下表保留原作者的工具名和语言，供查方法来源。看到其他语言的条目先找满足同一输入、研究问题和输出定义的 Python 做法。
 
 **执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#工具与验证)。[切片内邻域](imaging.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
 
@@ -135,7 +135,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间映射与反卷积
 
-[选参考和估计量](mapping.md#空间映射与反卷积) · [核对 RCTD 权重方向](mapping.md#rctd-版本与权重方向)
+[选参考和估计量](mapping.md#空间映射与反卷积)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

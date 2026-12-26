@@ -1,12 +1,14 @@
 # Personal Agent 1.0
 
-用 `$personal-agent` 加任务描述。先看[工作流目录](SKILL.md#工作流目录)，按意图读一节。只讨论时看判断条件。要运行时再打开对应 SOP，读取一种语言和共同评估。复现、排错时再查[环境](references/environment.md)与[实测范围](#工具与验证)。这里的详细目录供查找和补充。
+用 `$personal-agent` 加你平常会说的话，不必知道方法名。先用已有材料理解要解决的问题，再按[工作流目录](SKILL.md#工作流目录)选步骤。需要代码时才看 Python 实作和结果评估。复现、排错再查[环境](references/environment.md)与[实测范围](#工具与验证)。
+
+例如“每次换个 AI 都得从头说”，忘了约定就[查已确认决定](references/knowledge.md#接续与记忆)，忘了进度就[找上次停在哪里](references/collaboration.md#交接未完任务)。若只问“专业上叫什么，怎么跟 AI 说”，就[解释术语并交回可直接用的提问](references/intent.md)，不部署。
 
 需要学原理或练习时，在个人 Obsidian 的“组学全流程导航 → 按问题复算”选例题。运行不依赖私人笔记。
 
 ## 功能目录
 
-按 **领域 → 专题 → 任务** 查找。点任务看步骤，也可以搜输入、软件名或目标，例如 `H5AD`、`Zotero`、`独立验证`。具体方法和脚本随用随查。
+按 **领域 → 专题 → 任务** 查找。[理解原话、找术语、改写要求](references/intent.md)适用于所有领域。点任务看步骤，也可以搜输入、软件名或目标，例如 `H5AD`、`Zotero`、`独立验证`。具体方法和脚本随用随查。
 
 [科研思考](#科研思考) · [科研证据](#科研证据) · [数据分析](#数据分析) · [科研表达](#科研表达) · [知识与记忆](#知识与记忆) · [协作与进化](#协作与进化) · [住宅与建模](#住宅与建模) · [工程与更新](#工程与更新)
 
@@ -19,10 +21,10 @@
 | 专题 | 任务 | 做到哪一步 | 方式 |
 | --- | --- | --- | --- |
 | 明确问题 | [选题与创新性](references/research.md#选题与创新性) | 对照最接近的正式论文和预印本，找增量与关键对照。 | 流程＋扩展 |
-| | [重构问题与改写任务](references/research.md#问题重构与改写) | 用 Reframe 澄清目标，用 Sharpen 改写提问，停在执行前。 | 流程 |
+| | [重构研究问题](references/research.md#问题重构与改写) | 把口头目标对应到实际预测对象、可见信息与可检验的问题。 | 流程 |
 | | [方案追问](references/research.md#方案追问) | 逐轮厘清影响设计的取舍，区分已定事项和假设。 | 流程 |
 | 比较实验 | [实验设计与统计](references/research.md#实验设计与统计) | 选独立单位、对照、配对和留出方式，识别混杂与泄漏。 | 流程＋扩展 |
-| | [配对差值与不确定性](references/statistics.md#配对差值与不确定性) | 按个体对齐，计算配对差值、区间与逐一剔除的影响。 | R＋Python 示例 |
+| | [配对差值与不确定性](references/statistics.md#配对差值与不确定性) | 按个体对齐，计算配对差值、区间与逐一剔除的影响。 | Python 示例 |
 | | [模型评测与排名](references/research.md#模型评测与排名) | 按[供者分折](references/statistics.md#统计与建模)，[比较同一候选池的排名](references/research.md#固定候选池比较排名)，报告并列时的命中范围。 | 工具＋流程 |
 | | [独立验证与结论边界](references/research.md#独立验证与结论边界) | 排除重复队列和训练先验，区分关联、预测与因果。 | 流程 |
 
@@ -49,40 +51,42 @@
 
 ### 数据分析
 
-先定问题和可用数据，再在每一行选 R 或 Python。可以沿一列做完，也可以从任一步接手。各模块共用一份原则、跳过条件和评估标准。[组装示例](#跨语言组装) · [R 环境](references/environment.md#r-环境) · [Python 环境](references/environment.md#python-环境) · [Python 扩展](references/environment.md#python-扩展环境) · [工具与验证](#工具与验证) · [组学方法库](references/omics-catalog.md)
+从已有数据接到下一步。分析、统计和绘图都走 Python。仅在当前任务[没有合适的 Python 替代](references/environment.md#何时才用-r)时，才对缺的那一步用 R。
 
-| 专题 | 任务 | R | Python | 混用时交接 |
-| --- | --- | --- | --- | --- |
-| 单细胞 QC | [接手数据](references/single-cell.md#接手数据与质控) | 计数矩阵、SingleCellExperiment 或 Seurat | AnnData / H5AD | 原始层、基因 ID、捕获与条码 |
-| | [空液滴与环境 RNA](references/qc.md#条码判定与环境-rna) | [DropletUtils、SoupX](references/qc.md#r-条码判定) | [排名图、CellBender](references/qc.md#python-条码判定) | 条码判定、原始与校正层分开 |
-| | [质控指标与图](references/qc.md#逐组质控与评估图) | [scuttle](references/qc.md#r-逐组质控) | [AnnData](references/qc.md#python-逐组质控) | [逐细胞指标表](references/qc.md#质控交接) |
-| | [双细胞与标记](references/qc.md#双细胞与异常标记) | [scDblFinder](references/qc.md#r-双细胞) | [Scrublet](references/qc.md#python-双细胞) | 原始评分、方法、标记 |
-| | [复核已有决定](references/qc.md#复核已有决定) | [复核表与 PDF](references/qc.md#r-复核) | [复核表与 SVG](references/qc.md#python-复核) | 去留、提示、检测覆盖 |
-| 图谱 | [降维与聚类](references/cell-map.md#降维与聚类) | [Seurat](scripts/omics_cluster.R) | [Scanpy](scripts/omics_cluster.py) | 细胞键、未整合对照、[分辨率敏感性](references/cell-map.md#分辨率敏感性) |
-| | [批次与整合](references/cell-map.md#批次与整合) | RPCA | Harmony | 原表示与校正表示分开 |
-| | [整合后邻居构成](references/cell-map.md#同类邻居与跨批次邻居) | [BiocNeighbors](scripts/omics_cluster.R) | [scikit-learn](scripts/omics_cluster.py) | 同一批细胞、原始标签、表示与邻居数 |
-| | [注释与标记](references/cell-labels.md#注释与标记) | [分组检出](scripts/omics_markers.R)、SingleR | [分组检出](scripts/omics_markers.py)、CellTypist | 注释、未定类型与[评估](references/cell-labels.md#注释方法评估) |
-| | [同细胞共检出](references/cell-labels.md#同细胞共检出) | 交叉计数 | 双标记脚本 | 四类计数及可测分母 |
-| | [标记点图](references/cell-labels.md#标记点图) | Seurat DotPlot | Scanpy DotPlot | 检出比例、颜色定义与分组 |
-| 条件比较 | [细胞组成与差异丰度](references/cell-groups.md#细胞组成与差异丰度) | [组成表](scripts/omics_composition.R)、propeller、[Milo](references/cell-groups.md#邻域差异丰度) | [组成表](scripts/omics_composition.py)、pertpy | 母群、供者与条件 |
-| | [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) | [Matrix 汇总](references/pseudobulk.md#r-汇总) | [AnnData 汇总](references/pseudobulk.md#python-汇总) | 计数矩阵与样本表 |
-| | [细胞类型内表达](references/pseudobulk.md#表达差异检验) | [edgeR](references/pseudobulk.md#r-检验) | [PyDESeq2](references/pseudobulk.md#python-检验) | 选定类型、[独立或配对](references/differential.md#bulk-转录)、方向 |
-| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | Seurat、cytomapper | Squidpy、SpatialData | [覆盖图](references/mapping.md#切片覆盖图)、[Xenium](references/imaging.md#xenium-标签与点图)、[成像掩膜](references/imaging.md#codex-与-imc) |
-| | [空间映射与反卷积](references/mapping.md#空间映射与反卷积) | [RCTD](references/mapping.md#rctd-版本与权重方向) | cell2location、Stereoscope | 坐标、参考覆盖与估计量 |
-| | [空间域与空间变化](references/domains.md#空间域与空间变化) | [BANKSY](references/domains.md#比较空间权重) | pybanksy、Squidpy | 点位、域标签与邻域尺度 |
-| | [单片空间自相关](references/domains.md#单片空间自相关) | [spdep](scripts/omics_spatial.R) | [SciPy](scripts/omics_spatial.py) | 坐标、半径、权重、孤立点与 Moran’s I |
-| | [切片内邻域](references/imaging.md#切片内邻域) | [片内置换](references/imaging.md#r-片内邻域) | [切片与分区置换](references/imaging.md#python-片内邻域) | 边表、置换范围与[诊断图](references/imaging.md#邻域诊断图) |
-| 下游分析 | [候选与富集](references/databases.md#候选列表与本地富集) | [phyper](references/databases.md#r-本地富集) | [离线 ORA](references/databases.md#python-本地富集) | 候选、背景与同一 GMT |
-| | [轨迹与谱系](references/signals.md#轨迹与谱系) | [Monocle 3](references/signals.md#r-拟时序) | [PAGA、DPT](references/signals.md#python-拟时序) | 固定根细胞，比较[分支内排序](references/signals.md#分支内排序比较) |
-| | [基因集活性](references/signals.md#基因集活性) | AUCell | decoupler | 基因背景、排名截断与集合覆盖 |
-| | [有方向的转录因子活性](references/signals.md#有方向的转录因子活性) | [线性模型](scripts/omics_signals.R)、decoupleR | [decoupler ULM](scripts/omics_signals.py) | 有符号网络、靶数和得分方向 |
-| | [按样本查通讯候选](references/signals.md#细胞间表达关联) | [LIANA R 与覆盖表](scripts/omics_signals.R) | [LIANA+ 与覆盖表](scripts/omics_signals.py) | 发送者、接收者、复合物和未测原因 |
-| 其他组学 | [多模态与专题](references/modalities.md#多模态与专题) | Seurat WNN、Signac | muon、Scirpy | [配对细胞](references/modalities.md#同细胞-rna-与蛋白)、[峰与深度](references/modalities.md#独立-scatac) |
-| | [免疫受体配对](references/modalities.md#免疫受体的配对分母) | scRepertoire | Scirpy | 样本、原始条码、单链和多链去向 |
-| | [同一样本的两种组学](references/modalities.md#同一样本的两种组学) | [mixOmics PLS](scripts/omics_blocks.R) | [PLSRegression](scripts/omics_blocks.py) | 样本键、个体分折、留出预测和训练均值 |
-| | [bulk 转录](references/differential.md#bulk-转录) | [edgeR](references/differential.md#r-计数差异) | [PyDESeq2](references/differential.md#python-计数差异) | [对比方向、过滤与校正](references/differential.md#计数交接与评估) |
-| | [蛋白丰度](references/differential.md#蛋白丰度) | [limma](references/differential.md#r-蛋白差异) | [pylimma](references/differential.md#python-蛋白差异) | [配对缺失](references/differential.md#检出覆盖与配对缺失)与[强度量纲](references/differential.md#蛋白交接与评估) |
-| | [统计与建模](references/statistics.md#统计与建模) | [rsample](references/statistics.md#r-供者分折) | [scikit-learn](references/statistics.md#python-供者分折) | [批次混杂](references/statistics.md#批次与分组)、分折交接、[异质图对照](references/statistics.md#异质图对照) |
+[步骤衔接](#步骤衔接) · [Python 环境](references/environment.md#python-环境) · [Python 扩展](references/environment.md#python-扩展环境) · [工具与验证](#工具与验证) · [组学方法库](references/omics-catalog.md)
+
+| 专题 | 任务 | Python | 关键输入或核对项 |
+| --- | --- | --- | --- |
+| 单细胞 QC | [接手数据](references/single-cell.md#接手数据与质控) | AnnData / H5AD | 原始层、基因 ID、捕获与条码 |
+| | [空液滴与环境 RNA](references/qc.md#条码判定与环境-rna) | [排名图、CellBender](references/qc.md#python-条码判定) | 条码判定、原始与校正层分开 |
+| | [质控指标与图](references/qc.md#逐组质控与评估图) | [AnnData](references/qc.md#python-逐组质控) | [逐细胞指标表](references/qc.md#质控交接) |
+| | [双细胞与标记](references/qc.md#双细胞与异常标记) | [Scrublet](references/qc.md#python-双细胞) | 原始评分、方法、标记 |
+| | [复核已有决定](references/qc.md#复核已有决定) | [复核表与 SVG](references/qc.md#python-复核) | 去留、提示、检测覆盖 |
+| 图谱 | [降维与聚类](references/cell-map.md#降维与聚类) | [Scanpy](scripts/omics_cluster.py) | 细胞键、未整合对照、[分辨率敏感性](references/cell-map.md#分辨率敏感性) |
+| | [批次与整合](references/cell-map.md#批次与整合) | Harmony | 原表示与校正表示分开 |
+| | [整合后邻居构成](references/cell-map.md#同类邻居与跨批次邻居) | [scikit-learn](scripts/omics_cluster.py) | 同一批细胞、原始标签、表示与邻居数 |
+| | [注释与标记](references/cell-labels.md#注释与标记) | [分组检出](scripts/omics_markers.py)、CellTypist | 注释、未定类型与[评估](references/cell-labels.md#注释方法评估) |
+| | [同细胞共检出](references/cell-labels.md#同细胞共检出) | 双标记脚本 | 四类计数及可测分母 |
+| | [标记点图](references/cell-labels.md#标记点图) | Scanpy DotPlot | 检出比例、颜色定义与分组 |
+| 条件比较 | [细胞组成与差异丰度](references/cell-groups.md#细胞组成与差异丰度) | [组成表](scripts/omics_composition.py)、[Milo](references/cell-groups.md#邻域差异丰度) | 母群、供者与条件，[每人一个点](references/cell-groups.md#细胞组成与差异丰度) |
+| | [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) | [AnnData 汇总](references/pseudobulk.md#python-汇总) | 计数矩阵与样本表 |
+| | [细胞类型内表达](references/pseudobulk.md#表达差异检验) | [PyDESeq2](references/pseudobulk.md#python-检验) | 选定类型、[独立或配对](references/differential.md#bulk-转录)、方向 |
+| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | Squidpy、SpatialData | [覆盖图](references/mapping.md#切片覆盖图)、[Xenium](references/imaging.md#xenium-标签与点图)、[成像掩膜](references/imaging.md#codex-与-imc) |
+| | [空间映射与反卷积](references/mapping.md#空间映射与反卷积) | cell2location、Stereoscope | 坐标、参考覆盖与估计量 |
+| | [空间域与空间变化](references/domains.md#空间域与空间变化) | pybanksy、Squidpy | 点位、域标签与邻域尺度 |
+| | [单片空间自相关](references/domains.md#单片空间自相关) | [SciPy](scripts/omics_spatial.py) | 坐标、半径、权重、孤立点与 Moran’s I |
+| | [切片内邻域](references/imaging.md#切片内邻域) | [切片与分区置换](references/imaging.md#python-片内邻域) | 边表、置换范围与[诊断图](references/imaging.md#邻域诊断图) |
+| 下游分析 | [候选与富集](references/databases.md#候选列表与本地富集) | [离线 ORA](references/databases.md#python-本地富集) | 候选、背景与同一 GMT |
+| | [轨迹与谱系](references/signals.md#轨迹与谱系) | [PAGA、DPT](references/signals.md#python-拟时序) | 固定根细胞，比较[分支内排序](references/signals.md#分支内排序比较) |
+| | [基因集活性](references/signals.md#基因集活性) | decoupler | 基因背景、排名截断与集合覆盖 |
+| | [有方向的转录因子活性](references/signals.md#有方向的转录因子活性) | [decoupler ULM](scripts/omics_signals.py) | 有符号网络、靶数和得分方向 |
+| | [按样本查通讯候选](references/signals.md#细胞间表达关联) | [LIANA+ 与覆盖表](scripts/omics_signals.py) | 发送者、接收者、复合物和未测原因 |
+| 其他组学 | [多模态与专题](references/modalities.md#多模态与专题) | muon、Scirpy | [配对细胞](references/modalities.md#同细胞-rna-与蛋白)、[峰与深度](references/modalities.md#独立-scatac) |
+| | [免疫受体配对](references/modalities.md#免疫受体的配对分母) | Scirpy | 样本、原始条码、单链和多链去向 |
+| | [同一样本的两种组学](references/modalities.md#同一样本的两种组学) | [PLSRegression](scripts/omics_blocks.py) | 样本键、个体分折、留出预测和训练均值 |
+| | [bulk 转录](references/differential.md#bulk-转录) | [PyDESeq2](references/differential.md#python-计数差异) | [对比方向、过滤与校正](references/differential.md#计数交接与评估) |
+| | [蛋白丰度](references/differential.md#蛋白丰度) | [pylimma](references/differential.md#python-蛋白差异) | [配对缺失](references/differential.md#检出覆盖与配对缺失)与[强度量纲](references/differential.md#蛋白交接与评估) |
+| | [统计与建模](references/statistics.md#统计与建模) | [scikit-learn](references/statistics.md#python-供者分折) | [批次混杂](references/statistics.md#批次与分组)、分折交接、[异质图对照](references/statistics.md#异质图对照) |
 
 [蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
 
@@ -94,7 +98,7 @@
 | 写稿 | [论文结构与论证](references/writing.md#论文结构与论证) | 把贡献对应到方法、对照和图表，指出论证缺口。 | 流程＋扩展 |
 | | [论文润色与修订](references/writing.md#论文润色与修订) | 只改指定部分，保留原意、事实与限定语。 | 流程＋扩展 |
 | 图表 | [科研绘图与展示](references/writing.md#科研绘图与展示) | 局部改源稿、核对导出效果，按需整理 PPT 分类表。 | 流程＋扩展 |
-| | [投稿前核对 PDF](references/pdf.md#投稿前核对-pdf) | [按排版宽度检查](scripts/figure_pdf.py)字号和位图分辨率，用 R 或 Python 重新导出。 | 只读工具＋流程 |
+| | [投稿前核对 PDF](references/pdf.md#投稿前核对-pdf) | [按排版宽度检查](scripts/figure_pdf.py)字号和位图分辨率，用 Python 重新导出。 | 只读工具＋流程 |
 | | [核对改图前后](references/pdf.md#核对改图前后) | 逐页比较尺寸、外观与变化区域，另查可编辑性。 | 只读工具 |
 | 评审 | [模拟审稿与意见复核](references/writing.md#模拟审稿与意见复核) | 独立评审或回查已有意见，标明证据和结论影响。 | 流程＋扩展 |
 
@@ -160,9 +164,9 @@
 
 ### 补充目录
 
-每项决定在一个位置维护。短指南保留输入条件、会改变做法的判断和停止点，配套 SOP 收纳按语言分开的执行方法、必要版本提示与验收。把长篇原理和案例放回知识库对应主题，项目配置与结论保留在项目中。跨领域只链接，不重抄。
+每项决定在一个位置维护。短指南保留输入条件、会改变做法的判断和停止点，配套 SOP 收纳Python 实作、必要版本提示与验收。把长篇原理和案例放回知识库对应主题，项目配置与结论保留在项目中。跨领域只链接，不重抄。
 
-新增入口补在相应专题，链接直达步骤。方法备选先在[方法库](references/omics-catalog.md)登记用途、输入和出处。有脚本方标工具，注明实际验证范围。新来源补进[来源表](#吸纳了哪些项目)。
+新增入口补在相应专题，链接直达步骤。方法备选先在[方法库](references/omics-catalog.md)登记用途、输入和出处。有脚本方标工具，注明实际验证范围。新来源补进[来源表](#吸纳了哪些项目)。第三列写明什么问题用到哪一步。只收录了链接的保留在备查或导航，按[自然请求与相邻任务](references/improvement.md#验证)试用后再说明接入效果。
 
 [返回目录](#功能目录)
 
@@ -194,21 +198,13 @@ python scripts/science.py status 19717156
 
 ## 单细胞与空间组学
 
-[数据分析目录](#数据分析)按任务并排给出 R 和 Python。[方法库](references/omics-catalog.md)另存 146 条上游资料。按用户指定的方法、现有对象、研究设计和已验证代码选择每一步。没有切换需求就沿用已有环境。复现已有结果时保留原算法、参数与输入版本。
+[数据分析目录](#数据分析)按任务给出 Python 入口。[方法库](references/omics-catalog.md)保留 146 条外部方法索引，供选型和追溯。
 
-### 跨语言组装
+### 步骤衔接
 
-- **稀疏矩阵双向传递**　按[原始计数和两轴 ID 一起交接](references/exchange.md#跨语言传稀疏矩阵)。在 Signac 和 AnnData 间核对了峰计数原样往返，样本表另按键传。
-- **R 质控 → Python 聚类**　用 [scuttle](references/qc.md#r-逐组质控) 算指标。将 [`cells.tsv` 回填原细胞表](references/qc.md#质控交接)，按项目规则确定保留范围，再从同一批细胞的原始计数运行 [Scanpy](references/cell-map.md#降维与聚类)。只有指标表时可以复核，不能重建表达矩阵。
-- **Python 标记表 → R 点图**　[统一检出比例和色值](references/cell-labels.md#标记点图)，R 直接读 Python 导出的 TSV。
-- **Python 汇总 → R 检验**　用 [AnnData 汇总](references/pseudobulk.md#python-汇总)，把同一次导出的 `counts.csv` 和 `samples.csv` 直接交给 [edgeR](references/pseudobulk.md#r-检验)。
-- **R 汇总 → Python 检验**　用 [Matrix 汇总](references/pseudobulk.md#r-汇总)，两张表原样交给 [PyDESeq2](references/pseudobulk.md#python-检验)。已有可用汇总表时直接从检验开始。
-
-配对比较在汇总时保留供者、类型和条件。完整配对在任一端检验时显式加 `--paired`，默认按独立供者比较。每次只传下一步需要的对象。质控用捕获与条码共同定位细胞，条件比较用供者识别独立重复。保留细胞到供者的映射。按键核对分组、计数层和方向，不能靠行号拼表。交接成功只说明输入可用，换统计方法须另作评价。
-
-### R 环境
-
-按需看 [Rscript、Windows 退出异常与可选包](references/environment.md#r-环境)。
+- **质控到聚类**　从 AnnData 的原始计数提取[分捕获指标](references/qc.md#python-逐组质控)。按捕获与条码[回填细胞表](references/qc.md#质控交接)，仅用审定细胞的原始计数做[分群](references/cell-map.md#降维与聚类)。只有指标表不能重建矩阵。
+- **注释到图表**　[标记点图](references/cell-labels.md#标记点图)使用相同分组和表达层。换组后按细胞键回到成员重算。[稀疏计数](references/exchange.md#传递稀疏矩阵)同时传特征和细胞 ID。
+- **按供者汇总到检验**　[AnnData 汇总](references/pseudobulk.md#python-汇总)产生的 `counts.csv` 和 `samples.csv` 一起交给 [PyDESeq2](references/pseudobulk.md#python-检验)。配对时在汇总中保留条件，核对完整供者后显式加 `--paired`。已有可用汇总表就直接接检验。
 
 ### Python 环境
 
@@ -220,30 +216,30 @@ CellTypist、Milo、LIANA+、BANKSY 和 Scirpy 用[扩展环境](references/envi
 
 ### 工具与验证
 
-下表列出已落成独立脚本的模块。点击 R 或 Python 看源文件，点任务名看使用方式。实测范围只覆盖写明的数据和环节。
+点击任务看做法，点击工具看 Python 源文件。下表限定于列出的数据与环节，历史复算记录见[原版本](https://github.com/meteorrr14/personal-agent/tree/f42444c10b5ea7d7d8fc4938527f195f9e184e9e#工具与验证)。
 
-| 任务 | R | Python | 核对结果 |
-| --- | --- | --- | --- |
-| [单细胞质控](references/qc.md#逐组质控与评估图) | [scuttle](scripts/omics_qc.R) | [AnnData](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)共 9,118 个细胞，三项指标逐细胞一致，10 组汇总表已双向交接。另测了重复条码与未测状态 |
-| [降维与聚类](references/cell-map.md#降维与聚类) | [Seurat](scripts/omics_cluster.R) | [Scanpy](scripts/omics_cluster.py) | [两只小鼠的骨髓子集](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902)共 1,832 个细胞，逐细胞 UMI 和样本一致。两端均跑通 PCA、近邻图、五档分群和 UMAP，保留各自分群 |
-| [同类与跨批次邻居](references/cell-map.md#同类邻居与跨批次邻居) | [BiocNeighbors](scripts/omics_cluster.R) | [scikit-learn](scripts/omics_cluster.py) | 公开教学子集的 509 个细胞，同一份 PCA 每细胞取 15 个邻居，打乱元数据行序后计数仍一致 |
-| [标记、共检出与点图](references/cell-labels.md#标记点图) | [标记表与绘图](scripts/omics_markers.R) | [标记表](scripts/omics_markers.py) | 9,118 个细胞分 10 个样本、两类细胞，三个标记共 60 个点和 20 组双检出计数对齐。统一色值后误差小于 5 × 10⁻¹⁵。Seurat 原生色值另按其定义核算 |
-| [细胞组成](references/cell-groups.md#细胞组成与差异丰度) | [样本表](scripts/omics_composition.R) | [样本表与图](scripts/omics_composition.py) | 10 组目标比例和 20 行全类型计数对齐。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562，分母只含教学子集的两类细胞 |
-| [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) | [Matrix](scripts/omics_pseudobulk.R) | [AnnData](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 计数和样本表逐项一致。Python 另核过公开子集 18,926 个基因的 20 列汇总 |
-| [RNA](references/differential.md#bulk-转录)与[蛋白差异](references/differential.md#蛋白丰度) | [edgeR、limma](scripts/omics_de.R) | [PyDESeq2、pylimma](scripts/omics_de.py) | 测过两独立组和 8 对完整配对。配对模拟中 80 个预设 RNA 效应方向均正确，600 个蛋白的两端效应最大绝对差小于 10⁻¹⁴。未验证显著性校准 |
-| [切片内邻域](references/imaging.md#切片内邻域) | [spatstat.geom](scripts/omics_spatial.R) | [SciPy](scripts/omics_spatial.py) | [公开视网膜坐标](references/imaging.md#用公开坐标复核两端) 294 个细胞，在 40 µm 内两端与穷举均得 173 条无向边、142 条异型边。另测了三种分区方式 |
-| [空间自相关](references/domains.md#单片空间自相关) | [spdep](scripts/omics_spatial.R) | [SciPy](scripts/omics_spatial.py) | Slide-seq 示例 100 个坐标，半径 200 与 300 下，两端各得 102 与 189 条边，孤立点分别为 14 与 0 |
-| [转录因子活性](references/signals.md#有方向的转录因子活性) | [线性模型](scripts/omics_signals.R) | [decoupler](scripts/omics_signals.py) | 30 个模拟观测、5 个因子，另用 decoupleR 复算，150 个得分最大绝对差小于 10⁻¹³ |
-| [通讯覆盖](references/signals.md#细胞间表达关联) | [按样本核对](scripts/omics_signals.R) | [按样本核对](scripts/omics_signals.py) | 两端可复核同一张表。第三批只有 13 个 pDC，低于示例要求，保留未测原因。各自推断的结果集不同 |
-| [跨组学预测](references/modalities.md#同一样本的两种组学) | [mixOmics](scripts/omics_blocks.R) | [scikit-learn](scripts/omics_blocks.py) | nutrimouse 的 40 只小鼠、21 项脂肪酸，固定五折和两个成分，双方各有 8 项留出误差低于训练均值基线 |
-| [配对检出](references/differential.md#检出覆盖与配对缺失) | [覆盖表](scripts/omics_de.R) | [覆盖表](scripts/omics_de.py) | MSnbase 的 689 行、16 通道中有 770 个缺失，两端均有 301 行满足演示的全部 8 对 |
-| [拟时序](references/signals.md#分支内排序比较) | [Monocle 3](scripts/omics_trajectory.R) | [Scanpy DPT](scripts/omics_trajectory.py) | Paul15 小鼠造血子集共 1,262 个细胞。按细胞 ID 对齐后分支内秩相关为 0.925，R 复用了 Scanpy 的 UMAP |
-| [供者分折与排名](references/statistics.md#统计与建模) | [rsample 与排名](scripts/model_eval.R) | [scikit-learn 与排名](scripts/model_eval.py) | ChickWeight 的 50 个个体、578 次观测双向交接五折表。另用[并列例子](references/research.md#固定候选池比较排名)核对两端命中上下界 |
-| [本地富集](references/databases.md#候选列表与本地富集) | [phyper](scripts/science_enrichment.R) | [离线 ORA](scripts/science_enrichment.py) | 同一小型 GMT 中三个受检集合，两端 BH 校正一致，零命中集合计入校正 |
+| 任务 | Python | 核对结果 |
+| --- | --- | --- |
+| [单细胞质控](references/qc.md#逐组质控与评估图) | [AnnData](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)共 9,118 个细胞，三项指标逐细胞一致，核过 10 组汇总表。另测了重复条码与未测状态 |
+| [降维与聚类](references/cell-map.md#降维与聚类) | [Scanpy](scripts/omics_cluster.py) | [两只小鼠的骨髓子集](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902)共 1,832 个细胞，逐细胞 UMI 和样本一致。跑通 PCA、近邻图、五档分群和 UMAP，保留各档标签 |
+| [同类与跨批次邻居](references/cell-map.md#同类邻居与跨批次邻居) | [scikit-learn](scripts/omics_cluster.py) | 公开教学子集的 509 个细胞，同一份 PCA 每细胞取 15 个邻居，打乱元数据行序后计数仍一致 |
+| [标记、共检出与点图](references/cell-labels.md#标记点图) | [标记表](scripts/omics_markers.py) | 9,118 个细胞分 10 个样本、两类细胞，三个标记共 60 个点和 20 组双检出计数对齐。点图颜色取含零值的归一化对数表达均值 |
+| [细胞组成](references/cell-groups.md#细胞组成与差异丰度) | [样本表与图](scripts/omics_composition.py) | 10 组目标比例和 20 行全类型计数对齐。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562，分母只含教学子集的两类细胞。另用 4 位模拟供者核过点图与零占比 |
+| [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) | [AnnData](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 计数和样本表逐项一致。另核过公开子集 18,926 个基因的 20 列汇总。配对示例用 8 位模拟供者、前后各一次，复核了 500 × 16 的原始计数和后续检验。离散度趋势回退到均值拟合，未验证统计性能 |
+| [RNA](references/differential.md#bulk-转录)与[蛋白差异](references/differential.md#蛋白丰度) | [PyDESeq2、pylimma](scripts/omics_de.py) | 测过两独立组和 8 对完整配对。配对模拟中 80 个预设 RNA 效应方向均正确，600 个蛋白的历史复算效应最大绝对差小于 10⁻¹⁴。未验证显著性校准 |
+| [切片内邻域](references/imaging.md#切片内邻域) | [SciPy](scripts/omics_spatial.py) | [公开视网膜坐标](references/imaging.md#用公开坐标复核) 294 个细胞，在 40 µm 内与穷举均得 173 条无向边、142 条异型边。另测了三种分区方式 |
+| [空间自相关](references/domains.md#单片空间自相关) | [SciPy](scripts/omics_spatial.py) | Slide-seq 示例 100 个坐标，半径 200 与 300 下，分别得到 102 与 189 条边，孤立点分别为 14 与 0 |
+| [转录因子活性](references/signals.md#有方向的转录因子活性) | [decoupler](scripts/omics_signals.py) | 30 个模拟观测、5 个因子，另用 decoupleR 复算，150 个得分最大绝对差小于 10⁻¹³ |
+| [通讯覆盖](references/signals.md#细胞间表达关联) | [按样本核对](scripts/omics_signals.py) | 按样本核过候选覆盖。第三批只有 13 个 pDC，低于示例要求，保留未测原因 |
+| [跨组学预测](references/modalities.md#同一样本的两种组学) | [scikit-learn](scripts/omics_blocks.py) | nutrimouse 的 40 只小鼠、21 项脂肪酸，固定五折和两个成分，有 8 项留出误差低于训练均值基线 |
+| [配对检出](references/differential.md#检出覆盖与配对缺失) | [覆盖表](scripts/omics_de.py) | MSnbase 的 689 行、16 通道中有 770 个缺失，有 301 行满足演示的全部 8 对 |
+| [拟时序](references/signals.md#分支内排序比较) | [Scanpy DPT](scripts/omics_trajectory.py) | Paul15 小鼠造血子集共 1,262 个细胞。更换同阶段起点后 DPT 的分支内秩相关为 0.99898 |
+| [供者分折与排名](references/statistics.md#统计与建模) | [scikit-learn 与排名](scripts/model_eval.py) | ChickWeight 的 50 个个体、578 次观测已核对五折表。另用[并列例子](references/research.md#固定候选池比较排名)核对命中上下界 |
+| [本地富集](references/databases.md#候选列表与本地富集) | [离线 ORA](scripts/science_enrichment.py) | 同一小型 GMT 中三个受检集合，核过 BH 校正，零命中集合计入校正 |
 
-[批次整合](references/cell-map.md#批次与整合)另用同一批 320 个模拟细胞分别试跑 RPCA 和 Harmony，计算完成后仍有批次分离。其余方法的验证范围见各节。按[实践反馈](references/improvement.md#分析任务的实践反馈)分开记录脚本可用性、项目复核和科学结论。
+[批次整合](references/cell-map.md#批次与整合)另用同一批 320 个模拟细胞试跑 Harmony，计算完成后仍有批次分离。其余方法的验证范围见各节。按[实践反馈](references/improvement.md#分析任务的实践反馈)分开记录脚本可用性、项目复核和科学结论。
 
-在仓库根目录按修改范围运行 `python -m unittest discover -s tests` 和对应的 R 测试，例如 `Rscript --vanilla tests/test_omics_cluster.R`。Windows 先参考 [R 环境](references/environment.md#r-环境)。核实所需包均已安装，并检查是否有跳过的测试。PDF 相关测试使用安装了 PyMuPDF 和 Pillow 的解释器。[场景量取测试](tests/blender_scene.py)单独用 `& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_scene.py` 运行，会生成临时场景。
+在仓库根目录按修改范围运行 `python -m unittest discover -s tests`。核对跳过的测试和对应依赖。PDF 相关测试使用安装了 PyMuPDF 和 Pillow 的解释器。[场景量取测试](tests/blender_scene.py)单独用 `& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_scene.py` 运行，会生成临时场景。
 
 ## Zotero 文献库
 
@@ -273,7 +269,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 吸纳了哪些项目
 
-周检覆盖 **14 个方法与技能仓库、7 个[课程与教材](#课程与教材)仓库、6 个住宅相关仓库**。 来源列的固定版本指向当时参考的材料。只借鉴过方法且没有保留准确提交号时，链接指向项目或子目录。周检记录的是最近看过的上游版本，实际采用范围看第三列。
+周检覆盖 **14 个方法与技能仓库、7 个[课程与教材](#课程与教材)仓库、6 个住宅相关仓库**。 来源列的固定版本指向当时参考的材料。只借鉴过方法且没有保留准确提交号时，链接指向项目或子目录。周检记录的是最近看过的上游版本，实际采用范围看第三列。点击可直达相应判断或工具。日常按任务使用，无需载入这张表或安装整套上游插件。
 
 公开指南随对应步骤标出，未另设周检。科研部分补充了 [Crossref 的预印本关系](references/science.md#核对预印本版本)、[Cochrane 的研究与报告区分](references/reading.md#研究与版本去重)及各分析工具的官方示例。知识与协作吸纳 [Obsidian 和 JSON Canvas](references/notes.md#移动笔记与核对视图)、[W3C PROV 的来源关系](references/collaboration.md#交接未完任务)与 [Agent Skills 的对照试用](references/improvement.md#验证)。工程与住宅按 [Slurm](references/operations.md#slurm-数组与失败步骤)、[Blender](references/modeling.md#核对源件和导出尺寸) 和 [glTF 与 Three.js](references/modeling.md#网页漫游) 的实际接口核对。
 
@@ -281,20 +277,20 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 | 来源 | 保留的长处 | 在本项目中的落点 | 周检范围 |
 | --- | --- | --- | --- |
-| [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/writing.md#稿件与图)复用同一版本的原文，9 个专项按需调用，共用 `nature-shared` 资料 | 默认分支 |
-| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [研究判断](references/research.md)串联竞争解释、可比对照与图表，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） | 默认分支 |
-| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询实现](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集 | 默认分支 |
-| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/cell-labels.md#注释与标记)与[邻域分析](references/imaging.md#切片内邻域)独立实现，原有条目保留 38 条，[更新 6 条、新增 15 条](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills)，共 59 条 | 默认分支 |
-| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | [单细胞](references/single-cell.md)和[空间组学](references/spatial.md)借鉴选型，索引 29 项，原库已归档 | 默认分支 |
-| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | 改编 [pseudobulk](scripts/omics_pseudobulk.py)，索引 58 项。三家[备查目录](references/omics-catalog.md)合计 146 条 | 默认分支 |
-| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/notes.md#整理-obsidian)，按原生格式核对 Markdown、Bases 和 Canvas，客户端运行时可用 CLI | 默认分支 |
-| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考 v1.2.0 片段和[按需补证](https://github.com/Hanhan758/talosbrain/blob/cff1ad40ad6739af3b338671ed92976d3a6485f8/docs/sovereign-dual-brain/docs/RFC-001-sovereign-dual-brain.md#L120-L155) | [共享记忆](scripts/shared_memory.py)先取项目决定，再定位原文。关键词过滤有提示，候选可与生效决定的出处对照 | 默认分支 |
-| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/notes.md#接续教学)和[复盘](references/improvement.md) | 默认分支 |
-| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、[任务接续](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/session-pickup.md)、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/collaboration.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 | `pstack` |
-| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/collaboration.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/writing.md#模拟审稿与意见复核)，借鉴方法，未安装整套插件 | 默认分支 |
-| [Harness²](https://github.com/google-research/harness2) | 重现原问题，用[未参与修订的任务](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#task-partitions)检查能否迁移 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 | 默认分支 |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围，本机插件基于 [v5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0) | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 | 正式版 |
-| [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件，保留[原脚本出处](https://github.com/Haaaiawd/ANWS/tree/7adac294712618748be00974c3eca35a7ea7f8aa/.agent/skills/git-forensics/scripts) | [Git 共改与复杂度热点](references/operations.md#git-漏改与回归)提供两个改编脚本。上游改名后关注 nexus-mapper 和 nexus-query 的 git_detective.py | 默认分支 |
+| [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/writing.md#稿件与图)沿用同一版原文。“这句话站得住吗”从[核引](references/paper.md#核对引用)回到图表。9 个专项按需调用，共用 `nature-shared` 资料 | 默认分支 |
+| [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [值不值得做](references/research.md#选题与创新性)看关键反例，比较能力走[基准设计](references/research.md#模型评测与排名)，写方法走[主张与图表](references/writing.md#论文结构与论证)，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） | 默认分支 |
+| [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集。问基因是否有依据时按[身份、组织表达、结合或功能](references/databases.md#表达与调控通路)选源，追到原始研究 | 默认分支 |
+| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | “这群标对了吗”查[竞争标记](references/cell-labels.md#注释与标记)，“两类挨得近吗”查[片内置换](references/imaging.md#切片内邻域)。两项独立实现，原有条目保留 38 条，[更新 6 条、新增 15 条](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills)，共 59 条 | 默认分支 |
+| [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | “多了”先分[细胞组成与类型内表达](references/single-cell.md#组成与表达)。“挨在一起”先分[点位与细胞](references/spatial.md#按观察单位选分析)，索引 29 项，原库已归档 | 默认分支 |
+| [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | “按人合起来”按[供者、类型与条件汇总](references/pseudobulk.md#pseudobulk-汇总)，改编 [pseudobulk](scripts/omics_pseudobulk.py)。索引 58 项。三家[备查目录](references/omics-catalog.md)合计 146 条 | 默认分支 |
+| [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills) | 保留笔记属性、双链和原有知识结构 | [整理](references/notes.md#整理-obsidian)前区分重复入口和重复内容。移位后核对[反链、Bases 视图和 Canvas](references/notes.md#移动笔记与核对视图)，客户端运行时可用 CLI | 默认分支 |
+| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考 v1.2.0 片段和[按需补证](https://github.com/Hanhan758/talosbrain/blob/cff1ad40ad6739af3b338671ed92976d3a6485f8/docs/sovereign-dual-brain/docs/RFC-001-sovereign-dual-brain.md#L120-L155) | “接着上次”用[共享记忆](scripts/shared_memory.py)先取[项目决定](references/knowledge.md#接续与记忆)，再核实际进度。关键词过滤有提示，候选与生效决定分开 | 默认分支 |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | [项目共用术语](https://github.com/mattpocock/skills/blob/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills/engineering/domain-modeling/SKILL.md)、关键取舍与迁移练习 | [原话与字段](references/intent.md)有冲突时用实例辨义。要问透才[逐轮追问](references/research.md#方案追问)，[续课](references/notes.md#接续教学)换情境试做 | 默认分支 |
+| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | [复述目标](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/in-your-own-words/SKILL.md)、[Reframe](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/reframe/SKILL.md)、[Sharpen](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/sharpen/SKILL.md)、独立提案、分工、找反例、[任务接续](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/session-pickup.md)、同条件评测与纠正复盘 | [复述](references/intent.md#先复述)、[找术语](references/intent.md#找专业术语)和[写要求](references/intent.md#改成能执行的要求)按目的分开。另用于[协作](references/collaboration.md#协作与交接)、[验证](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)。未安装整套命令 | `pstack` |
+| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | “他说有问题”先[复核证据](references/collaboration.md#分歧复核)，再按[工程追溯](references/engineering.md)或[审稿复核](references/writing.md#模拟审稿与意见复核)查根因，未安装整套插件 | 默认分支 |
+| [Harness²](https://github.com/google-research/harness2) | 重现原问题，用[未参与修订的任务](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#task-partitions)检查能否迁移 | [改进与验证](references/improvement.md#验证)用原请求试改法，再换未见场景核对，未部署递归运行框架 | 默认分支 |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围，本机插件基于 [v5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0) | [排错](references/engineering.md)和[修订](references/improvement.md#修改)先找已有实现与最小改动，插件及钩子单独管理 | 正式版 |
+| [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件，保留[原脚本出处](https://github.com/Haaaiawd/ANWS/tree/7adac294712618748be00974c3eca35a7ea7f8aa/.agent/skills/git-forensics/scripts) | “是不是漏改了”从[历史共改与热点](references/operations.md#git-漏改与回归)定位，再查实际调用。提供两个改编脚本。上游改名后关注 nexus-mapper 和 nexus-query 的 git_detective.py | 默认分支 |
 
 本机 Nature 论文卡预处理已适配 Reader 的 `paper.title`、`blocks[].original_text` 和原图页码。该适配在本机 Nature 扩展，当前仓库只保留[交接规则](references/paper.md#从论文到课题)。更新专项后若出现空正文，先检查上述字段。
 
@@ -311,7 +307,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | [Harvard Chan · 单细胞](https://github.com/hbctraining/Intro-to-scRNAseq) | [聚类](https://hbctraining.github.io/Intro-to-scRNAseq/lessons/10_clustering.html)簇数一样，成员也一样吗？ | [分辨率敏感性](references/cell-map.md#分辨率敏感性)固定近邻图，追踪细胞去向 | 默认分支 |
 | [Harvard Chan · pseudobulk](https://github.com/hbctraining/Pseudobulk-for-scRNAseq-Quarto) | [细胞与样本两种检验](https://hbctraining.github.io/Pseudobulk-for-scRNAseq-Quarto/lessons/09_DE_comparisons.html)为何给出不同结果？ | [表达差异检验](references/pseudobulk.md#表达差异检验)核对独立重复和供者间方向 | `lessons` |
 | [Cambridge · 单细胞讲义](https://github.com/bioinformatics-core-shared-training/SingleCell_Seurat_Base) | [2026 年 4 月课程](https://github.com/bioinformatics-core-shared-training/SingleCell_RNAseq_Apr26)里连续状态的变化会被大类比例掩盖吗？ | [Milo 邻域差异丰度](references/cell-groups.md#邻域差异丰度)按样本比较局部计数 | `Markdowns` |
-| [Theis Lab · Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices) | 怎样核实计数层和骨髓细胞顺序？ | [R 与 Python 交接](references/qc.md#质控交接)对齐细胞和基因，[轨迹与谱系](references/signals.md#轨迹与谱系)核对起点及分支内排序 | `jupyter-book` |
+| [Theis Lab · Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices) | 怎样核实计数层和骨髓细胞顺序？ | [计数与细胞键交接](references/qc.md#质控交接)对齐细胞和基因，[轨迹与谱系](references/signals.md#轨迹与谱系)核对起点及分支内排序 | `jupyter-book` |
 | [Satija Lab · Seurat](https://github.com/satijalab/seurat) | [WNN](https://satijalab.org/seurat/articles/weighted_nearest_neighbor_analysis) 和 [RCTD](https://satijalab.org/seurat/articles/spatial_vignette) 的权重各指什么？ | [同细胞 RNA 与蛋白](references/modalities.md#同细胞-rna-与蛋白)看模态贡献，[空间反卷积](references/mapping.md#空间映射与反卷积)看点位混合及参考覆盖 | `vignettes` |
 
 [Stanford CS224W](https://web.stanford.edu/class/cs224w/) 按课表找异质图和知识图谱课程。做[异质图对照](references/statistics.md#异质图对照)时，固定数据划分与候选集，再比较保留或合并关系类型的结果。课程页按需查阅。
@@ -320,18 +316,18 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 | 来源 | 用途 | 实际接入 | 周检范围 |
 | --- | --- | --- | --- |
-| [Architectural Concept Design](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design) | 住宅概念设计、平立剖面与动线检查 | [建筑方案](references/design.md#从需求设计住宅)调用项目技能 | 默认分支 |
-| [House Plan Designer](https://github.com/ZWD11/house-plan-designer) | 带尺寸的图纸转交互装修页 | [还原户型](references/design.md#从户型图还原)调用项目技能 | 默认分支 |
-| [Pascal 3D](https://github.com/pascalorg/editor/tree/main/skills/pascal-3d) | 编辑与保存建筑场景 | [项目技能](references/design.md#编辑-pascal-场景)与 CLI 分别核对，[新版洞口预览](https://github.com/pascalorg/editor/commit/86cd789058fdd7f9363464b737065d2e26858017)依赖实际 MCP 工具。缺少时只读比对 | `skills/pascal-3d` |
-| [堪舆子 · fengshui-master](https://github.com/voidforall/fengshui.skill/tree/v3.2.1/skills/fengshui-master) | 传统风水解读与择日 | [布局偏好](references/design.md#风水与偏好)按需调用，保留工程判断的独立性 | 正式版 |
-| [Sculta](https://github.com/wrong-nebula/sculta) | 参数建模、部件检查、导出 GLB | [保留原有参数件](references/modeling.md#家具与网页漫游)，本机 0.4.7 保留，[0.5.1](https://github.com/wrong-nebula/sculta/releases/tag/v0.5.1) 命令行并行用于剖面与异面拉伸，MCP 单独管理 | 正式版 |
-| [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | [比对模拟布局与原图](references/design.md#住户动线模拟)，区分活动记录和重建路线 | 默认分支 |
+| [Architectural Concept Design](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design) | 住宅概念设计、平立剖面与动线检查 | “按需求从头设计”用同一[建筑方案](references/design.md#从需求设计住宅)核平立剖和动线，再出所需图 | 默认分支 |
+| [House Plan Designer](https://github.com/ZWD11/house-plan-designer) | 带尺寸的图纸转交互装修页 | “照这张图摆”先按[已知尺寸还原](references/design.md#从户型图还原)，再用未参与定标的尺寸复核 | 默认分支 |
+| [Pascal 3D](https://github.com/pascalorg/editor/tree/main/skills/pascal-3d) | 编辑与保存建筑场景 | “还要接着编辑”用[可编辑源与保存结果](references/design.md#编辑-pascal-场景)核对，CLI 单列，[新版洞口预览](https://github.com/pascalorg/editor/commit/86cd789058fdd7f9363464b737065d2e26858017)依赖实际 MCP 工具。缺少时只读比对 | `skills/pascal-3d` |
+| [堪舆子 · fengshui-master](https://github.com/voidforall/fengshui.skill/tree/v3.2.1/skills/fengshui-master) | 传统风水解读与择日 | 明确要求时才按[传统布局偏好](references/design.md#风水与偏好)解读，工程判断另列 | 正式版 |
+| [Sculta](https://github.com/wrong-nebula/sculta) | 参数建模、部件检查、导出 GLB | 改已有部件沿用[参数源与导出尺寸](references/modeling.md#家具与网页漫游)。本机 0.4.7 保留，[0.5.1](https://github.com/wrong-nebula/sculta/releases/tag/v0.5.1) 命令行并行用于剖面与异面拉伸，MCP 单独管理 | 正式版 |
+| [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | “走起来绕”先查原图，再按需[比较模拟布局](references/design.md#住户动线模拟)，区分活动记录和重建路线 | 默认分支 |
 
 [Blender](https://www.blender.org/releases/5-2/) 是新建模型与渲染的默认工具，原生流程由我们自行维护，参考[官方命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)与 [glTF 导入导出](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。另查 [5.2 LTS 的 Windows 版本](https://download.blender.org/release/Blender5.2/)与 [Pascal CLI](https://www.npmjs.com/package/@pascal-app/cli) 的正式版本。两者独立于 GitHub 来源计数。
 
 ### 怎样跟进更新
 
-[上游检查](scripts/check_upstreams.py)读取上方带有「周检范围」的来源表，按默认分支、指定子目录或正式版检查。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
+[上游检查](scripts/check_upstreams.py)读取上方带有「周检范围」的来源表，按默认分支、指定子目录或正式版检查。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。收到“回顾借鉴了什么、为什么没用上”时直接复查[实际调用与产物](references/improvement.md#修改)，不依赖版本变动。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
 
 在仓库根目录运行 `python -X utf8 scripts/check_upstreams.py` 只显示状态与差异链接。加 `--record` 时只保存成功查询的版本到本机 PersonalAgent 目录，失败项保留上次记录。新增来源时在对应表追加一行，首列放 GitHub 链接，末列填“默认分支”“正式版”或用行内代码写 main 分支内的目录。
 

@@ -13,12 +13,7 @@ py -3.12 -X utf8 scripts/figure_pdf.py figure.pdf --width-mm 89
 - `text_pt` 是能提取文字的估算字号范围。按 `smallest_text_bbox_mm` 找到最小文字，先辨认是否上下标。没有文本时查看图中是否用了转曲或位图。字体资源的 `font_file_found` 只说明能否取出字体文件，Type 3 和未用资源另核，文字是否可编辑需在源文件确认。
 - `images` 按每次放置列出像素和两轴有效 PPI。缩至一半宽度时，10 pt 变 5 pt，原 300 PPI 的位图变 600 PPI。按[位图的实际变换](https://pymupdf.readthedocs.io/en/latest/app3.html)定位，低清区域优先换原图或缩小放置尺寸。纯矢量无需套用位图要求。
 
-**从源图调整版面**　一次聚类示例中，Python 导出的整页宽 369.72 mm，按 89 mm 插入后 10–12 pt 缩到约 2.41–2.89 pt。应在源图重排面板和图例，再以目标宽度导出。提高位图分辨率不会放大文字。以下假设已有 ggplot 对象 `p` 或 Matplotlib 对象 `fig`，高度按版面选择。用 [ggsave](https://ggplot2.tidyverse.org/reference/ggsave.html) 或 [Figure.savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.savefig.html) 分别导出，固定尺寸时关闭自动裁边。
-
-```r
-ggplot2::ggsave("figure_r.pdf", plot = p, device = grDevices::cairo_pdf,
-                width = 89, height = 74, units = "mm")
-```
+**从源图调整版面**　一次聚类示例中，Python 导出的整页宽 369.72 mm，按 89 mm 插入后 10–12 pt 缩到约 2.41–2.89 pt。应在源图重排面板和图例，再以目标宽度导出。提高位图分辨率不会放大文字。已有 Matplotlib 对象 `fig` 时，按版面选高度。用 [Figure.savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.savefig.html) 导出，固定尺寸时关闭自动裁边。
 
 ```python
 import matplotlib.pyplot as plt
@@ -28,7 +23,7 @@ with plt.rc_context({"pdf.fonttype": 42, "savefig.bbox": None}):
     fig.savefig("figure_py.pdf")
 ```
 
-再读导出件并看实际排版，尤其是图例、上下标、裁切和面板间距。两份示例实测宽度分别为 88.9 和 89.0 mm，均能提取文字。
+再读导出件并看实际排版，尤其是图例、上下标、裁切和面板间距。该示例实测宽度为 89.0 mm，能提取文字。
 
 ## 核对改图前后
 

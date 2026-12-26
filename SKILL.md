@@ -1,28 +1,25 @@
 ---
 name: personal-agent
-description: "按个人工作流接续科研项目、查文献和 Zotero、分析组学、写稿制图、整理 Notebook 与 Obsidian，支持跨 Agent 协作、住宅建模和工程排查。"
+description: "把口语想法转成专业术语或可执行的任务，结合项目决定接续科研、文献与 Zotero、组学分析、写稿制图、Notebook 与 Obsidian、跨 Agent 协作、住宅建模和工程排查。"
 ---
 
 # Personal Agent 1.0
 
-按目录直接读文件，无须先列目录。禁用命令时只用文件阅读工具。复用已读材料。
-
-- 讨论、判断或预览默认读到本页直接链接的指南为止。只在缺少决定性信息时沿内链查找。
-- 要代码或执行时，再进所需的 SOP，取输入、所选语言和共同评估。遇到缺口才查环境、实测或[细目录](README.md#功能目录)。无匹配照常处理。
-
-接续项目先按[接续与记忆](references/knowledge.md#接续与记忆)查决定。讨论不启动执行，查询不写入。
+按原话和材料判断目标与保留项。接续先[查项目决定](references/knowledge.md#接续与记忆)，沿用项目叫法。目标清楚直接做，无须点名技能。只描述现象、说不出名称、要复述或改写任务时用[意图与专业术语](references/intent.md)。先用材料判断，仍有影响做法的歧义才追问。只要改写就停，讨论不执行，查询不写入。
 
 ## 工作流目录
 
-- 科研思考　[选题、设计、排名与独立验证](references/research.md)
-- 科研证据　[荐文、查发表、Zotero 和周检](references/reading.md) · [检索、撤稿、基因与富集](references/science.md)
-- 数据分析　[单细胞与 QC](references/single-cell.md) · [空间](references/spatial.md) · [轨迹、调控、通讯、多组学、bulk、统计](references/omics-analysis.md)
+- 科研思考　[值不值得做、怎么比、排名与验证](references/research.md)
+- 科研证据　[荐文、收藏、Zotero 与周检](references/reading.md) · [查论文、发表、撤稿、基因与富集](references/science.md)
+- 数据分析　[单细胞、QC、分群、比例与表达](references/single-cell.md) · [空间与邻域](references/spatial.md) · [轨迹、调控、通讯、多组学、bulk、统计](references/omics-analysis.md)
 - 科研表达　[读图、核引与文献报告](references/paper.md) · [写稿、作图、PDF 与审稿](references/writing.md)
 - 知识与记忆　[周报、Notebook 与共享决定](references/knowledge.md) · [Obsidian、教学与练习](references/notes.md)
-- 协作与进化　[分工、复核与交接](references/collaboration.md) · [复盘、修订与验证](references/improvement.md)
-- 住宅与建模　[户型、Blender 与 Sculta](references/design.md)
-- 工程与更新　[运行、Slurm、性能、GitHub](references/engineering.md)
+- 协作与进化　[分工、复核与交接](references/collaboration.md) · [纠正、吸纳方法与验证](references/improvement.md)
+- 住宅与建模　[户型、动线、Blender 与 Sculta](references/design.md)
+- 工程与更新　[排错、Slurm、性能、GitHub](references/engineering.md)
 
 ## 执行与交付
 
-只做影响下一步的检查。沿用已认可的术语、图号和版式，默认简洁中文、结论在前。另存 Markdown 报告须明确提出。用户明确交给本技能（含 Dot）的任务有纠正或可避免的返工，修正后按[后台复盘](references/improvement.md#后台复盘)标记一次。自动查目录、普通交付和复盘本身跳过。
+直接读相关指南，复用已读材料。跨领域用上一步的产物接下一步。需要专项工具时用实际结果作判断。禁用命令时只用文件阅读工具。讨论够判断就停，要代码再读对应 SOP。分析和作图用 Python，只有[没有合适替代](references/environment.md#何时才用-r)的步骤才用 R。缺入口查[细目录](README.md#功能目录)，无匹配照常处理。
+
+检查以能改变下一步为限。保留认可的图号和版式，简洁中文，结论在前。另存 Markdown 报告须明确提出。仅明确交办（含 Dot）且发生纠正或可避免返工时，修正后按[后台复盘](references/improvement.md#后台复盘)标记一次。自动查目录及复盘本身跳过。
