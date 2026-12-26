@@ -1,19 +1,21 @@
 # Personal Agent 1.0
 
-个人科研工作流。直接用 [`$personal-agent`](SKILL.md) 加任务描述，已有的题录、数据、比较条件与出处会在相关步骤中复用。
+个人工作流。用 [`$personal-agent`](SKILL.md) 加任务描述，或在本机总指令中约定每项新任务先看[工作流目录](SKILL.md#工作流目录)。同一任务沿用已读内容，接续时先查项目决定。选中主流程后，只在需要时调用其他模块，最后按实际交付物核对。
 
 ## 功能目录
 
 点模块看子模块，点子模块到具体做法。也可以搜软件名、输入或想得到的结果，例如 `Zotero`、`H5AD`、`独立验证`。
 
-| 模块 | 你可以这样问 |
-| --- | --- |
-| [科研思考](#科研思考) | 这个想法和最近的预印本差在哪？哪组对照最值得补？ |
-| [科研证据](#科研证据) | 查 GATA1 的人鼠同源、调控证据和论文，告诉我哪些已在 Zotero。 |
-| [数据分析](#数据分析) | 老年组的变化来自细胞比例，还是同类细胞内部的表达？ |
-| [科研表达](#科研表达) | 先译图 2b 图注，再写一段能放进文献报告的结论。 |
-| [知识与记忆](#知识与记忆) | 接着上次的课题决定，把这个公开数据练习补进原笔记。 |
-| [协作与进化](#协作与进化) | 两位助手的判断相反，帮我追到原始依据，再看哪里需要改。 |
+| 模块 | 工作流 | 你可以这样问 |
+| --- | --- | --- |
+| [科研思考](#科研思考) | 明确问题 → 比较解释 → 选对照 → 限定结论 | 这个想法和最新预印本差在哪？哪组对照最值得补？ |
+| [科研证据](#科研证据) | 检索 → 核对版本与原文 → 查重或精读 | 查 GATA1 的人鼠同源、调控证据和论文，哪些已在 Zotero？ |
+| [数据分析](#数据分析) | 确认输入 → 选方法 → 质控分析 → 核对分母 | 老年组的变化来自细胞比例，还是同类细胞内部的表达？ |
+| [科研表达](#科研表达) | 定位原图或结果 → 撰写绘制 → 核对图文 | 先译图 2b 图注，再写一段能放进文献报告的结论。 |
+| [知识与记忆](#知识与记忆) | 接续决定 → 找原始材料 → 整理与回读 | 接着上次的课题决定，把这个公开数据练习补进原笔记。 |
+| [协作与进化](#协作与进化) | 分工或独立比较 → 复核分歧 → 交付与复盘 | 两位助手的判断相反，帮我追到原始依据。 |
+| [住宅与建模](#住宅与建模) | 看原图与尺寸 → 选设计工具 → 核对实际场景 | 用这张户型图做一个能拖动家具的网页，保留原来的墙体。 |
+| [工程与更新](#工程与更新) | 定位版本 → 比较变化 → 试用与取舍 | 建模工具更新了，之前的柜子能直接沿用吗？ |
 
 [安装与使用](#使用) · [组学方法目录](references/omics-catalog.md) · [来源与借鉴](#吸纳了哪些项目) · [补充目录](#补充目录)
 
@@ -24,6 +26,7 @@
 | 子模块 | 具体功能 | 使用方式 |
 | --- | --- | --- |
 | [选题与创新性](references/research.md#选题与追问) | 对照最接近的正式论文和预印本，区分数据、方法与验证上的增量。 | 流程＋扩展 |
+| [问题重构与验证](references/research.md#选题与追问) | 用 Reframe 找到真正要回答的问题，用 Sharpen 明确关键假设、可检验对照和会改变判断的结果。 | 流程 |
 | [方案追问](references/research.md#选题与追问) | 按需逐轮讨论关键取舍，指出哪些新信息会改变建议，收束为已定事项与待验证假设。 | 流程 |
 | [实验设计与统计](references/research.md#比较实验) | 确定独立单位、对照、配对和留出方式，检查混杂、泄漏与不确定性。 | 流程＋扩展 |
 | [模型评测与排名](references/research.md#比较实验) | 对齐候选池、评分方向、调参预算和随机种子，区分全局 Top 与分支内排名。 | 流程＋扩展 |
@@ -95,14 +98,39 @@
 | 子模块 | 具体功能 | 使用方式 |
 | --- | --- | --- |
 | [多 Agent 分工](references/knowledge.md#协作与交接) | 拆开独立问题，明确输入、交回证据和写入范围，按依赖顺序汇总。 | 流程 |
+| [方案独立比较](references/knowledge.md#协作与交接) | 同一问题有多条可行路线时，按相同材料分别提出方案，再根据实际效果取舍。 | 流程 |
 | [分歧复核与交接](references/knowledge.md#协作与交接) | 找出影响判断的版本或口径差异，按需独立复核，交接未完事项和下一步。 | 流程 |
 | [Dot 接续](#和-dot-一起用) | 让 Dot 转交本机 Codex，带上原始要求、材料位置与操作范围，返回依据和结论。 | 扩展 |
-| [运行与集群排查](references/engineering.md#交付与运行) | 对照本机、打包内容、远端入口和日志，区分提交、启动、完成、回传与正式评价。 | 流程 |
-| [Git 共改与热点](references/engineering.md#git-漏改与回归) | 用提交记录找可能漏改的配套文件，结合复杂度定位反复变化的代码。 | 工具 |
 | [任务与后台复盘](references/improvement.md#后台复盘) | 从返工与共享候选中定位可复用的改法，按需汇报，等待用户决定。 | 流程＋工具 |
-| [技能修订与验证](references/improvement.md#修改) | 授权后合并同类规则、保留定制和署名，用原案例和受影响的相邻请求[验证](references/improvement.md#验证)。 | 流程 |
+| [技能修订与验证](references/improvement.md#修改) | 授权后合并同类规则、保留定制和署名，用原案例和受影响的相邻请求[验证](references/improvement.md#验证)，主观差异难判时再做盲评。 | 流程 |
 
 [本机复盘配置](#本机复盘) · [返回目录](#功能目录)
+
+### 住宅与建模
+
+| 子模块 | 具体功能 | 使用方式 |
+| --- | --- | --- |
+| [住宅概念设计](references/design.md#从需求设计住宅) | architectural-concept-design 从地块和生活需求推演平面、立面、楼梯与动线，检查后按需出图。 | 项目扩展 |
+| [户型还原与装修](references/design.md#从户型图还原) | house-plan-designer 从图片、CAD 或 PDF 定标还原，生成可移动家具的 2D/3D 设计器。 | 项目扩展 |
+| [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | pascal-3d 连接编辑器，按对象修改并读回保存的场景。 | 项目扩展 · 需连接 |
+| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 从尺寸创建可编辑家具、门窗和零件，导出 GLB，在 Three.js 场景核对位置、外观与通行。 | 项目扩展 |
+| [Blender 原生场景与渲染](references/design.md#blender-原生场景) | 处理 .blend、bpy、复杂材质、模拟、动画或 Cycles 渲染，能从 GLB 接续几何。 | 扩展 · 需原生程序 |
+| [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时用 fengshui-master 做传统解读，将选定的布局偏好带回设计。 | 项目扩展 |
+
+项目扩展由工作区提供，入口见[住宅指南](references/design.md)。可单独使用[住宅概念设计](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design)、[户型设计器](https://github.com/ZWD11/house-plan-designer)、[Sculta](https://github.com/wrong-nebula/sculta) 或 [Blender 的 glTF 导入](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。已有 [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) 项目按实际调用模块更新。仓库仅提供调度与交接，不附带这些应用或私人模型。
+
+[返回目录](#功能目录)
+
+### 工程与更新
+
+| 子模块 | 具体功能 | 使用方式 |
+| --- | --- | --- |
+| [运行与集群排查](references/engineering.md#交付与运行) | 对照本机、打包内容、远端入口和日志，区分提交、启动、完成、回传与正式评价。 | 流程 |
+| [Git 共改与热点](references/engineering.md#git-漏改与回归) | 用提交记录找可能漏改的配套文件，结合复杂度定位反复变化的代码。 | 工具 |
+| [性能与复现](references/engineering.md#性能与复现) | 确认两组完成的工作与产物相当，再比较耗时、内存、体积和重复运行波动。 | 流程 |
+| [GitHub 项目跟踪](references/engineering.md#github-项目跟踪) | 查实际运行版本和上游变化，按需隔离试用，保留定制与可恢复的旧版本。定期检查只读。 | 流程 |
+
+[返回目录](#功能目录)
 
 ### 补充目录
 
@@ -179,11 +207,11 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 本机复盘
 
-启用时在 Windows 创建 `%LOCALAPPDATA%\PersonalAgent\Review`，让本机 Codex 按[后台复盘](references/improvement.md#后台复盘)处理空标记和待审候选。只有明确交给本技能且出现纠正或返工的任务才留标记。无新事项时安静结束。停用时暂停该计划并移走复盘目录。
+启用时在 Windows 创建 `%LOCALAPPDATA%\PersonalAgent\Review`，让本机 Codex 按[后台复盘](references/improvement.md#后台复盘)处理空标记和待审候选。只有明确交给本技能且出现纠正或返工的任务才留标记。计划可以另行指定需要[跟踪的 GitHub 项目](references/engineering.md#github-项目跟踪)，每周只读检查版本与实际影响。无新事项时安静结束。停用时暂停该计划并移走复盘目录。
 
 ## 吸纳了哪些项目
 
-13 个来源按用途合并。表中“借鉴”说明采纳的方法，“本地实现”说明仓库提供的功能，“按需调用”依赖已安装的专项技能。每项链接指向实际执行位置。
+14 个来源按用途合并。表中“借鉴”说明采纳的方法，“本地实现”说明仓库提供的功能，“按需调用”依赖已安装的专项技能。每项链接指向实际执行位置。另见按项目调用的[住宅与建模](#住宅与建模)。
 
 | 来源 | 保留的长处 | 在本项目中的落点 |
 | --- | --- | --- |
@@ -196,6 +224,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/knowledge.md#整理-obsidian)，按需调用库内 Markdown、Bases、Canvas 和 CLI |
 | [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接 | [共享记忆](scripts/shared_memory.py)独立实现项目召回、候选和确认，区分临时要求与长期决定 |
 | [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) |
+| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 |
 | [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 |
 | [Harness²](https://github.com/google-research/harness2) | 用相同输入重现问题，再查相邻任务 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围 | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 |

@@ -1,21 +1,29 @@
 ---
 name: personal-agent
-description: "个人科研工作流与功能目录。按项目接续跨 Agent 决定和协作，做选题、文献检索与精读、人鼠数据库联查、基因集富集、组学方法选型、单细胞与空间分析、模型比较、论文图表与审稿。管理 Zotero、每日荐文、预印本周检、工作 Notebook、Obsidian 教学、Dot 交接和复盘，排查 Git 与集群问题。"
+description: "个人工作流总入口。按任务查目录并接续项目决定。覆盖选题、文献、Zotero、数据库与富集、单细胞与空间组学、模型比较、论文图表与审稿、Notebook、Obsidian、跨 Agent 与 Dot 协作、技能复盘、住宅设计、户型还原、风水、Sculta、Pascal、Blender 建模、GitHub 更新与集群排查。"
 ---
 
 # Personal Agent 1.0
 
-先弄清用户要据此做什么决定。问理由就解释，说“先想想”就讨论。默认简洁中文，结论在前，沿用已认可的术语、图号和版式。未要求文件且任务无需落盘时在聊天回答，另存 Markdown 报告须明确提出。
+每个新任务先扫下方目录，按目标选主流程，只读命中的指南。具体功能、输入或软件名查[子模块目录](README.md#功能目录)。同一任务复用已读内容，目标改变时再选。无需向用户复述目录。无匹配就按常规处理。
 
 接续旧任务、跨 Agent 或 Dot 转交时，先按[接续与记忆](references/knowledge.md#接续与记忆)查本机 `personal_agent.recall`，没有 MCP 就用同一脚本。
 
-问有哪些功能、怎样调用或往哪里补充时，先看[功能目录](README.md#功能目录)，再按子模块读对应指南。
+## 工作流目录
 
-**按问题衔接工作。** 从所需产物进入，只读相关部分。沿用同一份原始材料、比较条件和出处，能复用就不重查、重算或重复出报告。新材料、版本或问题改变时只更新受影响的判断。外部专用技能按需补充，交付范围以用户要求为准。
+- **科研思考**　[明确问题](references/research.md#选题与追问) → 找竞争解释 → [选对照和独立验证](references/research.md#比较实验) → 限定结论。
+- **科研证据**　[查文献或数据库](references/science.md) → 核对版本和原始证据 → 按[阅读与 Zotero](references/reading.md)分流推荐、收藏、精读、核引或预印本周检。
+- **数据分析**　确认输入和独立单位 → 选[单细胞](references/single-cell.md)或[空间组学](references/spatial.md)流程 → 质控与分析 → 核对分母和适用范围。选型查[组学方法目录](references/omics-catalog.md)。
+- **科研表达**　定位[论文原图](references/reading.md#从图到结论)或[项目结果](references/research.md#比较实验) → 按需做[文献报告](references/reading.md#从论文到课题)、[稿件与图](references/research.md#稿件与图) → 核对图文。
+- **知识与记忆**　[查项目决定和原始材料](references/knowledge.md) → 沿用原有结构处理 Notebook、Obsidian 或教学 → 核对写入位置与范围。
+- **协作与进化**　[分工或独立比较](references/knowledge.md#协作与交接) → 复核分歧 → 汇总交付。需要改进时按[复盘与验证](references/improvement.md)处理。
+- **住宅与建模**　[按图纸、模型和交付物选项目技能](references/design.md) → 锁定尺寸和保留项 → 设计或建模 → 在实际查看器核对。风水仅按明确需求加入。
+- **工程与更新**　[定位实际版本与调用方](references/engineering.md) → 用相同输入判断差异 → 按授权修复或[跟踪 GitHub 更新](references/engineering.md#github-项目跟踪)。
 
-- **科研思考**　用[研究判断](references/research.md)找竞争解释、可比对照和证据边界。
-- **科研证据**　[科研数据库](references/science.md)查人鼠基因、通路、富集和文献。推荐、收藏、精读、核引与预印本周检用[阅读与 Zotero](references/reading.md)。
-- **数据分析**　[单细胞](references/single-cell.md)或[空间组学](references/spatial.md)按输入选方法。选型或现有工具不足时主动查[组学方法目录](references/omics-catalog.md)，说清可用条件和实测范围。
-- **科研表达**　沿用[论文原图](references/reading.md#从图到结论)与[项目结果](references/research.md#比较实验)，按[稿件与图](references/research.md#稿件与图)处理指定内容。
-- **知识与记忆**　[知识管理](references/knowledge.md)处理每周工作 Notebook、Obsidian 与教学。按周报格式讲论文仍走[文献报告](references/reading.md#从论文到课题)。
-- **协作与进化**　[分工与交接](references/knowledge.md#协作与交接)按证据汇总，运行或版本问题查[工程追溯](references/engineering.md)。用户明确交给本技能的任务（含 Dot）有纠正或可避免的返工时，修正后按[后台复盘](references/improvement.md#后台复盘)留标记。普通交付与复盘本身跳过。
+## 执行与交付
+
+只要求重构问题（Reframe）或改写提示词（Sharpen）时，按[选题与追问](references/research.md#选题与追问)返回改写结果，停在执行前。这两种方法也适用于非科研任务。
+
+先明确用户要做的决定或产物。问理由就解释，说“先想想”就讨论。跨模块时只传递需要的原始材料、版本、比较条件和出处，复用已核实的结果。只做能影响下一步的检查。默认简洁中文，结论在前，沿用已认可的术语、图号和版式。未要求文件且任务无需落盘时在聊天回答，另存 Markdown 报告须明确提出。
+
+用户明确交给本技能的任务（含 Dot）有纠正或可避免的返工时，修正后按[后台复盘](references/improvement.md#后台复盘)留标记。自动查目录、普通交付与复盘本身跳过。
