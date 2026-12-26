@@ -45,26 +45,36 @@
 
 ### 数据分析
 
+先按问题选任务，再看输入与跳过条件、方法和执行入口。评价图用于决定是否要退回上一步。软件示例、公开数据复算和待验证项见[工具与验证记录](#单细胞与空间组学)。
+
 | 专题 | 任务 | 做到哪一步 | 方式 |
 | --- | --- | --- | --- |
-| 选方法 | [组学方法库](references/omics-catalog.md) | 按问题、输入、平台或软件名找候选，查看上游示例与验证范围。 | 流程＋备查 |
-| 单细胞 | [读入与质控](references/single-cell.md#接手数据与质控) | 核对 H5AD 数据层、细胞键与文库，判断双细胞、异常和缺测。 | 流程 |
-| | [批次与整合](references/single-cell.md#批次与整合) | 判断批次和条件能否分离，按目的选择整合方法。 | 流程＋备查 |
-| | [细胞注释与 marker](references/single-cell.md#注释与标记) | 比较分样本的簇内外检出率，按需[评估注释](references/single-cell.md#注释方法评估)。 | 工具＋流程 |
+| 选方法 | [组学方法库](references/omics-catalog.md) | 按问题、输入、平台或软件定位方法与来源。 | 备查 |
+| 单细胞 QC | [读入与质控](references/single-cell.md#接手数据与质控) | 核对样本、数据层和细胞键，按输入确定能做的检测。 | 流程 |
+| | [空液滴与环境 RNA](references/single-cell.md#条码判定与环境-rna) | 区分条码判定和背景校正，未重检明确标出。 | 流程＋扩展 |
+| | [双细胞与异常标记](references/single-cell.md#双细胞与异常标记) | 按实际捕获评估，区分提示、待核与排除。 | 模拟示例 |
+| | [逐组质控与评估图](references/single-cell.md#逐组质控与评估图) | 由 H5AD 算指标，或用[既有逐细胞表](references/single-cell.md#复核已有决定)核对分母、去留与未测项。 | 工具 |
+| 图谱与注释 | [降维与聚类](references/single-cell.md#降维与聚类) | 建未整合对照，检查簇是否由捕获或质量差异主导。 | 模拟示例 |
+| | [批次与整合](references/single-cell.md#批次与整合) | 核对批次与分组关系，比较混合效果与生物差异保留。 | 流程＋扩展 |
+| | [细胞注释与 marker](references/single-cell.md#注释与标记) | 按样本核对簇内外检出率，按需[评估注释](references/single-cell.md#注释方法评估)。 | 工具＋流程 |
 | | [同细胞共检出](references/single-cell.md#同细胞共检出) | 按细胞键统计两个标记的四种检出组合。 | 工具 |
-| | [标记点图](references/single-cell.md#标记点图) | 合并亚群后按成员重算点大小与颜色。 | 流程 |
-| | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 确定母群、重复和未捕获的处理，比较 Milo、scCODA 等。 | 流程＋备查 |
+| | [标记点图](references/single-cell.md#标记点图) | 合并亚群后按成员重算点大小与颜色。 | 流程＋扩展 |
+| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 从母群按样本计算比例、画图。差异检验另选方法。 | 工具＋流程 |
 | | [pseudobulk 汇总](references/single-cell.md#pseudobulk-汇总) | 按个体、类型和条件汇总原始计数，输出计数表和样本表。 | 工具 |
-| | [表达差异检验](references/single-cell.md#表达差异检验) | 用样本表核对设计，另选检验模型。 | 流程＋备查 |
-| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 区分 Visium、HD、Xenium 和 CODEX，核对[实测与插补](references/spatial.md#xenium-标签与点图)。 | 流程 |
-| | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | 按输入和目标选择标签转移或反卷积。 | 流程＋备查 |
-| | [切片内邻域](references/spatial.md#切片内邻域) | 分割细胞按半径建图，计算邻边与置换结果。 | 工具 · 仅模拟 |
-| 下游分析 | [候选基因与富集](references/science.md#候选列表与本地富集) | 用实际背景和本地 GMT 做离线 ORA，核对成员、覆盖与校正。 | 工具 |
-| | [轨迹与谱系](references/omics-catalog.md#轨迹与谱系) | 选拟时序、RNA 速度、命运倾向或克隆追踪。 | 备查 |
-| | [调控与通讯](references/omics-catalog.md#调控与通讯) | 查调控网络、活性及配体受体等方法。 | 备查 |
-| | [多组学与统计](references/omics-catalog.md#多模态与专题) | 查 scATAC、VDJ、扰动、[蛋白与代谢](references/omics-catalog.md#蛋白与代谢)、[遗传](references/omics-catalog.md#遗传与基因组)和[建模](references/omics-catalog.md#统计与建模)。 | 备查 |
+| | [表达差异检验](references/single-cell.md#表达差异检验) | 从汇总表取单一类型，核对独立个体后接 edgeR。 | 模拟示例 |
+| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 区分 Visium、HD、[Xenium](references/spatial.md#xenium-标签与点图)和 [CODEX / IMC](references/spatial.md#codex-与-imc)。 | 流程 |
+| | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | 根据观察单位选择映射或反卷积，检查参考覆盖。 | 流程＋扩展 |
+| | [空间域与空间变化](references/spatial.md#空间域与空间变化) | 按问题比较组织分区和空间自相关，核对尺度与边界。 | 流程＋扩展 |
+| | [切片内邻域](references/spatial.md#切片内邻域) | 整片、区内置换或逐区分析，输出[诊断图](references/spatial.md#邻域诊断图)。 | 工具 · 仅模拟 |
+| 下游分析 | [候选基因与富集](references/science.md#候选列表与本地富集) | 本地 GMT 做 ORA，比较实际命中与期望，标出校正范围。 | 工具 |
+| | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | 查连通性和方向依据，区分拟时序与谱系证据。 | 模拟示例 |
+| | [调控与通讯](references/omics-analysis.md#调控与通讯) | 核对已有基因集覆盖、表达关联和跨样本一致性。 | 流程＋扩展 |
+| 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | 按配对情况选 RNA 与蛋白、ATAC 或 V(D)J 路线，见[更多专题](references/omics-catalog.md#多模态与专题)。 | 流程＋扩展 |
+| | [bulk 转录](references/omics-analysis.md#bulk-转录) | 两独立组原始计数比较及 MDS、MD 图。 | 模拟示例 |
+| | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | 检查缺失与分布，完整强度矩阵用 limma 示例。 | 模拟示例 |
+| | [统计与建模](references/omics-analysis.md#统计与建模) | 按个体、队列或时间划分，检查泄漏和类别覆盖。 | 流程＋扩展 |
 
-[三项本机工具的实测范围](#单细胞与空间组学) · [返回目录](#功能目录)
+[蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
 
 ### 科研表达
 
@@ -138,6 +148,8 @@
 
 先找相应专题。已有任务补在原指南，独立用途再添一行，链接直接到步骤。跨领域复用同一处做法。新方法先在[方法库](references/omics-catalog.md)登记输入与出处，接入脚本后才标工具，并说明实际验证范围。新来源补到[来源表](#吸纳了哪些项目)。
 
+分析任务按需写清原则与跳过条件、选型依据、可执行步骤、如何评价、诊断图能改变什么决定。优先链接原方法的官方指南、同行评议教程或基准评测。共用的步骤只维护一处。
+
 [返回目录](#功能目录)
 
 ## 使用
@@ -167,17 +179,22 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 ## 单细胞与空间组学
 
-[组学方法目录](references/omics-catalog.md)保留暂未使用的分析技能。按中文用途、软件英文名、平台或输入查找，打开对应原始指南和示例。目录区分上游资料、本机试用与课题验证。
+[数据分析目录](#数据分析)按任务直达操作。[组学方法库](references/omics-catalog.md)另存 146 条上游资料，按中文用途、软件、平台或输入检索。入选目录只代表可供参考，安装和验证范围见各步骤。
 
-按输入选模块。项目环境已满足依赖时直接复用。也可在独立的 Python 3.12 环境安装 `anndata==0.12.19`，包含这三个脚本需要的 Python 依赖。Windows 本机约定的独立解释器位置为 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。示例命令见对应指南。
+已有项目环境能读相应文件时直接复用。H5AD 工具可在独立的 Python 3.12 环境安装 `anndata==0.12.19`。Windows 本机的解释器位于 `%LOCALAPPDATA%\PersonalAgent\omics\Scripts\python.exe`。Scanpy、R 和各分析包按示例另配。
 
 | 工具 | 输入与输出 | 已核对到哪一步 |
 | --- | --- | --- |
-| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 分样本的簇内外检出率或同细胞双标记计数 | [公开教学子集](https://zenodo.org/records/15275834)中 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致。另用 9,118 个细胞对照 FCGR3A、CLEC4C，20 组四种检出组合及共检出比例均与逐细胞计算一致 |
+| [分组质控](scripts/omics_qc.py) | H5AD 计数层或已有逐细胞表 → 指标、分组表和诊断图 | [公开教学子集](https://zenodo.org/records/15275834)中 9,118 个细胞的总计数、检出基因数、线粒体百分数与 Scanpy 1.12.6 一致。另用模拟表核对保留、提示与未检测。脚本不执行条码判定或删细胞 |
+| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 分样本的簇内外检出率或同细胞双标记计数 | 同一子集的 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致。另用 9,118 个细胞对照 FCGR3A、CLEC4C，20 组四种检出组合及共检出比例均与逐细胞计算一致 |
 | [pseudobulk](scripts/omics_pseudobulk.py) | H5AD 计数层 → 全基因计数和分组信息 | 同一子集的 9,118 个细胞汇总为 20 列，按分组核对了 18,926 个基因的计数。不能据此认定有 10 位独立供者 |
-| [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 指定类型对的邻边数与置换结果 | [模拟六点环](tests/test_omics_spatial.py)和分区、跨片、缺失等例子。尚未用真实切片验证 |
+| [细胞组成](scripts/omics_composition.py) | 母群细胞表 → 逐样本目标细胞数、分母、比例与图 | 同一子集的 10 个样本编号逐一核对。合计骨髓 pDC 为 742/2,556，外周血为 350/6,562。分母只含两类细胞，不代表组织总体 |
+| [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 邻边数、置换结果和诊断图 | [模拟六点环与分区例子](tests/test_omics_spatial.py)核对跨片隔离、分区置换和逐区计算。尚未用真实切片验证 |
+| [本地富集](references/science.md#候选列表与本地富集) | 候选列表、背景和 GMT → ORA 与命中图 | [小型构造数据](tests/test_science.py)核对背景、零命中集合、校正和绘图。实际使用需核对物种、标识和可入选范围 |
 
-这些工具只在本地读取输入。批次整合、轨迹、反卷积和空间域等保留原方法入口及适用条件，按课题逐项验证。已有笔记承载原理与练习，技能维护可运行步骤。测试可在仓库根目录用 `python -m unittest discover -s tests -p "test_omics*.py"` 运行。缺少相应依赖时会跳过。
+**模拟示例**覆盖了双细胞评分、未整合聚类、pseudobulk 接 edgeR、拟时序、bulk 转录和蛋白丰度的指定输入与绘图。Seurat 点图和多模态加权邻居示例生成了结果，但本机 R 4.5.2 加载 Seurat 5.5.1 后退出异常，暂未通过完整验证。
+
+在仓库根目录用 `python -m unittest discover -s tests` 检查脚本与目录，缺少相应依赖时会跳过部分测试。用到新数据时，按[实践反馈](references/improvement.md#分析任务的实践反馈)区分数值核对、流程可用性和科学解释。通用代码留在这里，原理与练习写进已有笔记，项目阈值和结果留在项目中。
 
 ## Zotero 文献库
 

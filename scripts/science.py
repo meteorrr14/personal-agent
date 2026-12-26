@@ -142,11 +142,14 @@ def main():
         local.add_argument("--" + option, type=Path, required=True)
     local.add_argument("--species", choices=science_gene.SPECIES, required=True)
     local.add_argument("--limit", type=int, default=10)
+    local.add_argument("--plot", type=Path, help="New SVG of observed and expected overlaps")
     local.set_defaults(run=lambda a: science_enrichment.enrich(
         set(read_symbols(a.hits)), set(read_symbols(a.background)), a.gmt, a.species, a.limit))
     args = parser.parse_args()
     try:
         result = args.run(args)
+        if getattr(args, "plot", None):
+            science_enrichment.plot(result, args.plot)
         if result is None:
             return
         if getattr(args, "zotero", False):

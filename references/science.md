@@ -61,10 +61,14 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene G
 
 对同一物种、细胞类型和对比，从差异结果取实际可入选的基因作背景，按既定阈值和方向取候选。保留原表的效应、校正值和 ID 映射。标记检出率、pseudobulk 计数和邻域概率不能直接当差异基因名单。背景不明只做注释，不能用命中集自身或默认全基因组代替。
 
-```powershell
-py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" enrich --hits top.txt --background eligible.txt --gmt reference.gmt --species human
-```
-
 `enrich` 离线运行。候选与背景无表头，每行一个符号或 ID。GMT 每行用制表符分隔集合名、描述与成员。三份输入须同物种、同标识体系，大小写精确匹配。物种参数不转换 ID。
 
 对与背景有交集的每个集合做单侧超几何检验，将零命中集合也纳入同一 GMT 内的 BH 校正，再按 `--limit` 展示有命中的集合。核对背景、命中数、注释覆盖与 `p_bh`，按 ID 回查原表中的驱动成员。跨分支或物种合并报告时另定检验范围。富集只表明过度代表，不能证明通路激活。
+
+[GO 官方参考集说明](https://geneontology.org/docs/go-enrichment-analysis/)用于判断哪些基因有资格被选中。这里用本地 GMT 自行计算，不依赖官网默认物种背景。加 `--plot ora.svg` 可将实际命中与背景期望画在同一图上，校正范围仍是全部受检集合。下例从技能根目录运行，使用新文件名。
+
+```sh
+python scripts/science.py enrich --hits top.txt --background eligible.txt --gmt reference.gmt --species human --plot ora.svg
+```
+
+竖线表示候选数 × 集合在背景中的成员数 ÷ 背景数，条形表示实际命中。超过期望不代表显著，展示集合只含命中项，零命中项仍参与校正。低覆盖先回查 ID 和注释版本。若有全量排序且问题关心整体偏移，可改查 [GSEA 指南](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)，不要把截断后的候选表当作完整排序。

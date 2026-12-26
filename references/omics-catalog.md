@@ -8,7 +8,7 @@
 
 ## 怎样看状态
 
-**单细胞与空间分析已有三项本机工具。** [标记检出率](single-cell.md#注释与标记)和 [pseudobulk](single-cell.md#pseudobulk-汇总)在公开教学数据上核对过。[切片内邻域](spatial.md#切片内邻域)做过模拟检验，采用对称的双类型置换，与 Ning 的固定锚点检验不同。具体范围见[验证记录](../README.md#单细胞与空间组学)。
+**执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#单细胞与空间组学)。[切片内邻域](spatial.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
 
 本机还支持[数据库联查与本地 ORA](science.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
 
@@ -54,6 +54,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 丰度与表达
 
+[组成与单细胞汇总](single-cell.md#组成与表达) · [bulk 计数差异与诊断图](omics-analysis.md#bulk-转录) · [本地富集](science.md#候选列表与本地富集)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 单细胞统计 | 按供者做 edgeR pseudobulk 差异分析和细胞比例比较 | 原始计数和分组设计，推断需独立重复 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-sample-level-comparison) |
@@ -67,6 +69,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 轨迹与谱系
 
+[判断连通性、起点和方向证据](omics-analysis.md#轨迹与谱系)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 单细胞轨迹推断 | 用 PAGA、Slingshot 或 CellRank 估计轨迹和命运概率 | 需连续状态与方向依据，拟时序不等于谱系 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/trajectory-inference) |
@@ -78,6 +82,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 调控与通讯
 
+[复核基因集活性和分样本通讯结果](omics-analysis.md#调控与通讯)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 单细胞调控 | 用 pySCENIC 推断 regulon 或复核已有 AUCell 活性，区分抽样试跑和全量推断 | 新推断需计数、物种匹配的转录因子和基序库，复核需细胞键和结果来源 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/python/sc-pyscenic-regulon-analysis) |
@@ -88,6 +94,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 单细胞代谢通讯 | 用 MEBOCOST 评估细胞间代谢物介导的候选联系 | 需分群表达数据，推断有别于实测代谢物 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/metabolite-communication) |
 
 ## 多模态与专题
+
+[按同细胞配对、部分配对和独立测量选流程](omics-analysis.md#多模态与专题)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -187,6 +195,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 蛋白与代谢
 
+[区分肽段与蛋白矩阵，评估缺失与丰度差异](omics-analysis.md#蛋白丰度)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 代谢组 13c-metabolic-flux | 用 13C-MFA 估计稳态代谢通量及可辨识性 | 同位素示踪测量、反应模型与原子映射 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/13c-metabolic-flux) |
@@ -211,6 +221,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 微生物组 scikit-bio | 计算群落多样性、UniFrac 距离并做 PCoA 和 PERMANOVA | 丰度表、分组及适用的系统发育树 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scikit-bio) |
 
 ## 统计与建模
+
+[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

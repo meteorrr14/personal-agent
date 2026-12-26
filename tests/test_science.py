@@ -118,6 +118,17 @@ class LocalMatches(unittest.TestCase):
 
 
 class Enrichment(unittest.TestCase):
+    def test_plot_compares_to_eligible_background_and_handles_no_hits(self):
+        from xml.etree import ElementTree
+        with TemporaryDirectory() as root:
+            gmt = Path(root) / "a.gmt"
+            gmt.write_text("A & B\tna\tA\tB\tX\n", encoding="utf-8")
+            for hits, expected in [("A", "0.5"), ("CD", "无交集")]:
+                result = science_enrichment.enrich(set(hits), set("ABCD"), gmt, "human", 1)
+                path = Path(root) / (hits + ".svg")
+                science_enrichment.plot(result, path)
+                self.assertIn(expected, "".join(ElementTree.parse(path).getroot().itertext()))
+
     def test_adjust_before_display_limit_and_omit_unmeasurable_terms(self):
         with TemporaryDirectory() as root:
             gmt = Path(root) / "sets.gmt"

@@ -1,8 +1,11 @@
 import importlib.util
 import unittest
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import xml.etree.ElementTree as ET
 
-from scripts.omics_spatial import analyze
+from scripts.omics_spatial import analyze, plot
 
 
 def cells(rows):
@@ -53,3 +56,28 @@ class SpatialPair(unittest.TestCase):
         row = analyze(cells(rows), ["H", "E"], 1, 99).iloc[0]
         self.assertEqual((row.n_edges, row.observed, row.p_upper), (2, 0, 1))
         self.assertGreater(row.null_mean, 0)
+
+    def test_separate_regions_drop_boundary_edges_but_keep_section_identity(self):
+        # The alternating ring has six cross-region edges, but no within-region edges.
+        table = analyze(cells(RING), ["H", "E"], 10, 99, by_region=True)
+        self.assertEqual(table.region.tolist(), ["H", "E"])
+        self.assertEqual(table.n_edges.tolist(), [0, 0])
+        self.assertTrue(table.p_upper.isna().all())
+        overlap = RING + [("D", "A", 0, 10, 11, "E", "E")]
+        table = analyze(cells(overlap), ["H", "E"], 10, 99, by_region=True)
+        self.assertEqual(table.status.tolist(), ["duplicate_cell_id", "duplicate_cell_id"])
+
+    def test_svg_keeps_measured_zero_and_skips_untestable_rows(self):
+        rows = [("D&1", "A", i, i, 0, t, "zone 1") for i, t in enumerate("HTE")]
+        rows += [("D&1", "A", i + 3, i, 0, t, "zone 2") for i, t in enumerate("HE")]
+        table = analyze(cells(rows), ["H", "E"], 1, 99, by_region=True)
+        self.assertEqual(table.status.tolist(), ["ok", "no_variation"])
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "diagnostic.svg"
+            plot(table, path, ["H", "E"], 1, 99, 42)
+            svg = ET.parse(path).getroot()
+            self.assertEqual(len(svg.findall("{*}circle")), 1)
+            labels = [t.text for t in svg.findall("{*}text")]
+            self.assertIn("D&1 / A / zone 1", labels)
+            self.assertIn("未估计 · 置换无变化", labels)
+            self.assertEqual(labels.count("0"), 2)  # axis and observed edge count

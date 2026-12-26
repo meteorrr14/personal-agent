@@ -2,15 +2,17 @@
 
 Input TSV: donor, section, cell_id, x_um, y_um, cell_type and optionally region.
 All labeled cells are exchangeable within the section or within each region.
-Region boundaries constrain shuffling only. The graph keeps cross-region edges.
+--within-region restricts shuffling and keeps cross-region edges.
+--by-region makes a separate graph and test per region, without cross-region edges.
 Blank, Unknown or Unassigned labels leave that section untested.
 """
 import argparse
+from html import escape
 import math
 from pathlib import Path
 
 
-def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=False):
+def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=False, by_region=False):
     import numpy as np
     import pandas as pd
     from scipy.spatial import cKDTree
@@ -19,8 +21,10 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
         raise ValueError("--pair 需要两个不同的细胞类型")
     if not math.isfinite(radius_um) or radius_um <= 0 or permutations < 1:
         raise ValueError("半径须为有限正数，置换次数至少为 1")
+    if within_region and by_region:
+        raise ValueError("区内置换与逐区建图只能选一种")
     columns = ["donor", "section", "cell_id", "x_um", "y_um", "cell_type"]
-    if within_region:
+    if within_region or by_region:
         columns.append("region")
     cells = pd.read_csv(path, sep="\t", usecols=columns, dtype=str)
     if cells.empty:
@@ -29,8 +33,11 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
         cells[name] = cells[name].str.strip().replace("", None)
     rng = np.random.default_rng(seed)
     rows = []
-    for (donor, section), group in cells.groupby(["donor", "section"], sort=False, dropna=False):
-        row = dict(donor=donor, section=section, n_cells=len(group), n_edges=None,
+    groups = ["donor", "section"] + (["region"] if by_region else [])
+    # A single cell recorded in two regions must not count twice.
+    cells["duplicate"] = cells.duplicated(["donor", "section", "cell_id"], keep=False)
+    for keys, group in cells.groupby(groups, sort=False, dropna=False):
+        row = dict(zip(groups, keys), n_cells=len(group), n_edges=None,
                    observed=None, null_mean=None, p_upper=None, status="ok")
         rows.append(row)
         xy = group[["x_um", "y_um"]].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
@@ -38,7 +45,7 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
         if group.isna().any().any() or unknown.any() or not np.isfinite(xy).all():
             row["status"] = "missing_input"
             continue
-        if group.cell_id.duplicated().any():
+        if group.duplicate.any():
             row["status"] = "duplicate_cell_id"
             continue
 
@@ -75,24 +82,81 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
     return pd.DataFrame(rows)
 
 
+def plot(table, path, pair, radius_um, permutations, seed, within_region=False):
+    """Compare observed and mean shuffled pair counts as shares of all graph edges."""
+    import pandas as pd
+
+    reasons = {"no_variation": "置换无变化", "missing_type": "缺目标类型", "no_edges": "半径内无边",
+               "duplicate_cell_id": "细胞键重复", "missing_input": "输入缺失或标签未定"}
+    by_region = "region" in table
+    scope = ("各区独立建图" if by_region else
+             "区内置换，保留跨区边" if within_region else "整片置换")
+    names, diffs = [], []
+    for r in table.itertuples():
+        keys = [r.donor, r.section] + ([r.region] if by_region else [])
+        names.append(" / ".join("缺失" if pd.isna(k) else str(k) for k in keys))
+        diffs.append(100 * (r.observed - r.null_mean) / r.n_edges if r.status == "ok" else None)
+    scale = max(1, math.ceil(max((abs(v) for v in diffs if v is not None), default=0)))
+    left = max(230, 16 * max(map(len, names)) + 50)
+    mid, width, height = left + 187, left + 800, 158 + 40 * len(table)
+    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+           f'viewBox="0 0 {width} {height}" font-family="Microsoft YaHei, sans-serif" fill="#203345">',
+           '<rect width="100%" height="100%" fill="white"/>']
+
+    def label(x, y, value, align="start", size=14):
+        svg.append(f'<text x="{x}" y="{y}" text-anchor="{align}" font-size="{size}">{escape(str(value))}</text>')
+
+    label(24, 32, f"{pair[0]} × {pair[1]}   邻域诊断   ·   半径 {radius_um:g} µm", size=20)
+    label(24, 58, f"{scope}   ·   {permutations} 次置换   ·   种子 {seed}   ·   差值为目标类型对占全部邻边的比例减去置换均值")
+    label(24, 94, "供者 / 切片" + (" / 区室" if by_region else ""))
+    label(mid, 94, "占比差值（百分点）", "middle")
+    for offset, name in [(455, "总边数"), (555, "目标边数"), (654, "置换均值"), (772, "单侧 P 值")]:
+        label(left + offset, 94, name, "end")
+    for x, cap in [(mid - 158, f"−{scale}"), (mid, "0"), (mid + 158, f"+{scale}")]:
+        label(x, 115, cap, "middle", 12)
+    for i, (r, name, diff) in enumerate(zip(table.itertuples(), names, diffs)):
+        y = 141 + 40 * i
+        svg.append(f'<path d="M24 {y-20} H{width-24}" stroke="#d6dfe4"/>')
+        label(24, y + 5, name)
+        if diff is None:
+            label(mid, y + 5, "未估计 · " + reasons[r.status], "middle")
+            continue
+        x = mid + 158 * diff / scale
+        svg.append(f'<path d="M{mid} {y-12} v24" stroke="#8d99a0"/>')
+        svg.append(f'<path d="M{mid} {y} H{x:.2f}" stroke="#19756f" stroke-width="3"/>')
+        svg.append(f'<circle cx="{x:.2f}" cy="{y}" r="5" fill="#19756f"/>')
+        for offset, v in [(455, int(r.n_edges)), (555, int(r.observed)),
+                          (654, f"{r.null_mean:.2f}"), (772, f"{r.p_upper:.4g}")]:
+            label(left + offset, y + 5, v, "end")
+    with path.open("x", encoding="utf-8") as out:
+        out.write("\n".join(svg + ["</svg>"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--pair", nargs=2, required=True)
     parser.add_argument("--radius-um", type=float, required=True)
-    parser.add_argument("--within-region", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--within-region", action="store_true")
+    mode.add_argument("--by-region", action="store_true")
     parser.add_argument("--permutations", type=int, default=999)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, required=True, help="New TSV file")
+    parser.add_argument("--plot", type=Path, help="Optional new diagnostic SVG")
     args = parser.parse_args()
     try:
+        if args.plot and (args.plot == args.out or args.plot.exists() or args.plot.suffix.lower() != ".svg"):
+            raise ValueError("--plot 需要独立的新 SVG 路径")
         table = analyze(args.input, args.pair, args.radius_um, args.permutations,
-                        args.seed, args.within_region)
+                        args.seed, args.within_region, args.by_region)
         table.to_csv(args.out, sep="\t", index=False, mode="x")
+        if args.plot:
+            plot(table, args.plot, args.pair, args.radius_um, args.permutations, args.seed, args.within_region)
     except (ImportError, OSError, ValueError) as exc:
         parser.error(str(exc))
     skipped = table.p_upper.isna().sum()
-    print(f"{len(table)} 张切片，{skipped} 张未估计 p 值，原因见 status。结果只描述各切片内邻域。")
+    print(f"{len(table)} 个{'区室' if args.by_region else '切片'}，{skipped} 个未估计 p 值，原因见 status。")
 
 
 if __name__ == "__main__":

@@ -49,3 +49,39 @@ def enrich(hits, background, gmt, species, limit):
                 hits=len(hits), annotated_background=len(covered), annotated_hits=len(hits & covered),
                 tests=len(results), method="one-sided hypergeometric, BH within this GMT",
                 terms=[r for r in results if r["hits"]][:limit])
+
+
+def plot(result, path):
+    """Observed and expected overlap use the same background as the test."""
+    from html import escape
+
+    rows = result["terms"]
+    left = max([220] + [len(row["term"].encode("utf-8")) * 9 + 24 for row in rows])
+    width, height = left + 600, 155 + 34 * len(rows)
+    with path.open("x", encoding="utf-8") as f:
+        def emit(line):
+            print(line, file=f)
+
+        emit(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+             f'viewBox="0 0 {width} {height}" font-family="Segoe UI,Microsoft YaHei,sans-serif" '
+             'font-size="13" fill="#193446"><rect width="100%" height="100%" fill="white"/>')
+        emit(f'<text x="16" y="28" font-size="18">候选集富集 · {escape(result["gmt"])}</text>')
+        emit(f'<text x="16" y="54">候选 {result["hits"]} / 背景 {result["background"]}　'
+             f'校正 {result["tests"]} 项，展示 {len(rows)} 项　条形为命中数，竖线为背景期望</text>')
+        if not rows:
+            emit('<text x="16" y="101">候选与所检验集合无交集，请核对注释覆盖。</text>')
+        else:
+            expected = [row["members"] * result["hits"] / result["background"] for row in rows]
+            scale = 305 / max(max(expected), max(row["hits"] for row in rows))
+            emit(f'<text x="{left+330}" y="85">命中 / 集合</text><text x="{left+432}" y="85">期望</text>'
+                 f'<text x="{left+515}" y="85">BH 校正 P</text>')
+            for i, (row, mean) in enumerate(zip(rows, expected)):
+                y = 112 + 34 * i
+                x = left + mean * scale
+                emit(f'<text x="16" y="{y}">{escape(row["term"])}</text>'
+                     f'<rect x="{left}" y="{y-11}" width="{row["hits"]*scale:.3f}" height="12" fill="#4e9998"/>'
+                     f'<path d="M{x:.3f} {y-15} v20" stroke="#162e43" stroke-width="2"/>'
+                     f'<text x="{left+330}" y="{y}">{row["hits"]} / {row["members"]}</text>'
+                     f'<text x="{left+432}" y="{y}">{mean:.3g}</text>'
+                     f'<text x="{left+515}" y="{y}">{row["p_bh"]:.3g}</text>')
+        emit("</svg>")
