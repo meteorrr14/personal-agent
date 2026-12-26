@@ -57,6 +57,21 @@ class MarkerEvidence(unittest.TestCase):
         self.assertTrue(missing.fraction_both.isna().all())
         self.assertEqual(missing.measured_both.sum(), 0)
 
+    def test_repeated_donors_keep_visits_separate_for_pairs_and_background(self):
+        self.data.obs["visit"] = ["pre", "post", "pre", "post", "post", "pre"]
+        counts = self.raw.copy()
+        counts[1] = [1, 1]
+        self.data.layers["counts"] = counts
+        self.data.write_h5ad(self.path)
+        keys = ["donor", "visit"]
+        pair = collect(self.path, keys, "group", pair=["MPO", "GATA1"])
+        both = pair.set_index(keys + ["cluster"]).fraction_both
+        self.assertEqual(both.loc["A", "pre", "x"], 0)
+        self.assertEqual(both.loc["A", "post", "x"], 1)
+        markers = collect(self.path, keys, "group", ["MPO", "GATA1"]).set_index(keys + ["cluster", "gene"])
+        self.assertEqual(markers.loc[("A", "pre", "x", "MPO"), "cells_out"], 1)
+        self.assertEqual(markers.loc[("A", "post", "x", "MPO"), "cells_out"], 0)
+
     def test_dot_values_include_zero_cells_and_off_panel_counts(self):
         import numpy as np
         from scipy.sparse import csc_matrix, csr_matrix

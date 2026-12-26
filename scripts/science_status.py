@@ -4,8 +4,8 @@ import re
 from urllib.error import HTTPError
 from urllib.parse import quote
 
-from science_http import get
-from science_papers import _doi
+from scripts.science_http import get
+from scripts.science_papers import _doi
 
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"

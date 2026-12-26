@@ -8,10 +8,10 @@
 
 固定可比母群。输入为 `cells.tsv`，每行一个母群细胞，含全局唯一 `cell_id`、供者、条件和类型。目标群子集不能推全组织比例。未定标签显式填写并保留在分母。同份样本分文库捕获的不同细胞按样本合并，同一细胞重复测序只计一次。若同一供者同条件下还有不同访视或组织，两端都在分组中加入相应列。
 
-在技能根目录用标准库运行[组成脚本](../scripts/omics_composition.py)。需要带计数的条形图才加 `--plot proportions.svg`。要全部类型，将 `--target pDC` 替换为 `--all-types`。
+在[课题目录](environment.md#从课题目录运行)运行[组成脚本](../scripts/omics_composition.py)。需要带计数的条形图才加 `--plot proportions.svg`。要全部类型，将 `--target pDC` 替换为 `--all-types`。
 
-```sh
-python scripts/omics_composition.py cells.tsv --by donor condition --type cell_type --target pDC --out proportions.tsv
+```powershell
+& $py -X utf8 "$skill/scripts/omics_composition.py" cells.tsv --by donor condition --type cell_type --target pDC --out proportions.tsv
 ```
 
 “每人一个点”用上表作[分组点图](https://seaborn.pydata.org/generated/seaborn.swarmplot.html)。先选一种细胞类型，每个点是一个供者在一个条件下的比例。问平均水平时区分供者等权均值与汇总全部细胞后的比例，后者更受细胞数多的供者影响。

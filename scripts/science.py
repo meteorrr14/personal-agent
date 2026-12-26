@@ -8,12 +8,11 @@ import re
 import sqlite3
 import sys
 
-import science_evidence
-import science_enrichment
-import science_gene
-import science_papers
-import science_regulation
-import science_status
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts import science_evidence, science_enrichment, science_gene
+from scripts import science_papers, science_regulation, science_status
 
 
 PROVIDERS = {**science_evidence.PROVIDERS, **science_regulation.PROVIDERS}

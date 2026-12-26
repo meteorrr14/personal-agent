@@ -10,10 +10,10 @@
 
 ### 核对源件和导出尺寸
 
-在技能根用本机 Blender 路径，按需把 `desk.glb` 改为 `scene.blend`，加 `--object leg` 单查该名称的网格实例。用单独的后台进程运行[量取脚本](../scripts/blender_dimensions.py)，不保存场景。
+在模型目录用本机 Blender 路径，按需把 `desk.glb` 改为 `scene.blend`，加 `--object leg` 单查该名称的网格实例。用单独的后台进程运行[量取脚本](../scripts/blender_dimensions.py)，不保存场景。
 
 ```powershell
-& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/blender_dimensions.py -- desk.glb
+& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python "$HOME/.agents/skills/personal-agent/scripts/blender_dimensions.py" -- desk.glb
 ```
 
 读 `MESH_BOUNDS`，用 `min_xyz`、`max_xyz` 判断接地、朝向和偏移。[求值后网格](https://github.com/blender/blender/blob/main/doc/python_api/examples/bpy.types.Depsgraph.1.py)包含视图中的修改器，每个[对象实例](https://github.com/blender/blender/blob/main/doc/python_api/examples/bpy.types.Depsgraph.6.py)用自己的世界变换。结果为当前帧、当前视图层的网格沿世界轴的外包尺寸，旋转件的外包宽不等于板材长度。多实例同名时合并量取，曲线、渲染时置换和精确碰撞另查。`unit` 为 `BU` 时先核实一单位对应的长度。原生示例覆盖了父对象旋转、毫米换算、阵列修改器、隐藏网格和集合实例。

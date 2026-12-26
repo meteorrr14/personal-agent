@@ -2,7 +2,18 @@
 
 ## Xenium 标签与点图
 
-用 [SpatialData 的 xenium](https://spatialdata.scverse.org/projects/io/en/latest/generated/spatialdata_io.xenium.html) 读取所需的表、分子、图像与分割掩膜。
+在[空间读取环境](environment.md#空间数据读取)用 [SpatialData 的 xenium](https://spatialdata.scverse.org/projects/io/en/latest/generated/spatialdata_io.xenium.html) 读取所需数据。若只核对细胞表达与质心，可跳过分子、图像和分割掩膜。
+
+```python
+from spatialdata_io import xenium
+x = xenium("outs", cells_as_circles=True, cells_boundaries=False, nucleus_boundaries=False,
+           cells_labels=False, nucleus_labels=False, transcripts=False,
+           morphology_mip=False, morphology_focus=False, aligned_images=False)
+cells = x.tables["table"]
+print(cells.shape, cells.obs_names[:3], cells.obsm["spatial"][:3])
+```
+
+这里的质心坐标单位为 µm。叠加到掩膜像素前按该图层的坐标变换对齐。圆由质心和面积生成，不能用来判断真实边界或接触。需要复核分割时换用实测掩膜和分子坐标。
 
 **评估**　按 [Xenium 输出说明](https://www.10xgenomics.com/support/software/xenium-onboard-analysis/latest/analysis/xoa-output-understanding-outputs)对齐细胞表、面板与转录本。按切片或视野对照 `transcript_counts`、阴性对照计数与细胞面积分布。`total_counts` 含对照信号。异常区域将分子位置与核、细胞边界叠图。多边形是显示近似，精查原始归属看分割掩膜与转录本记录。
 
@@ -57,10 +68,10 @@ fig.savefig("mask.png", dpi=180, bbox_inches="tight")
 
 ### Python 片内邻域
 
-在[Python 环境](environment.md#python-环境)运行[邻域脚本](../scripts/omics_spatial.py)，用 [SciPy query_pairs](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.query_pairs.html) 提取同一半径内的不重复邻边。换模式用新文件名。
+在[课题目录](environment.md#从课题目录运行)运行[邻域脚本](../scripts/omics_spatial.py)，用 [SciPy query_pairs](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.query_pairs.html) 提取同一半径内的不重复邻边。换模式用新文件名。
 
-```sh
-python scripts/omics_spatial.py cells.tsv --pair H E --radius-um 10 --permutations 999 --seed 42 --out edges.tsv --plot edges.svg
+```powershell
+& $py -X utf8 "$skill/scripts/omics_spatial.py" cells.tsv --pair H E --radius-um 10 --permutations 999 --seed 42 --out edges.tsv --plot edges.svg
 ```
 
 ## 邻域诊断图

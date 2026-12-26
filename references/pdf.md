@@ -2,10 +2,10 @@
 
 ## 投稿前核对 PDF
 
-确认稿件阶段、期刊和最终排版宽度。例如 [Nature 终稿](https://www.nature.com/nature/for-authors/final-submission)常用单栏 89 mm、双栏 183 mm，文字和线图尽量保留可编辑矢量。按实际目标替换下例宽度。只看原尺寸时省略 `--width-mm`。从技能根目录用装有 PyMuPDF 的解释器运行[只读检查](../scripts/figure_pdf.py)。
+确认稿件阶段、期刊和最终排版宽度。例如 [Nature 终稿](https://www.nature.com/nature/for-authors/final-submission)常用单栏 89 mm、双栏 183 mm，文字和线图尽量保留可编辑矢量。按实际目标替换下例宽度。只看原尺寸时省略 `--width-mm`。在稿件目录用装有 PyMuPDF 的解释器运行[只读检查](../scripts/figure_pdf.py)。
 
 ```powershell
-py -3.12 -X utf8 scripts/figure_pdf.py figure.pdf --width-mm 89
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/figure_pdf.py" figure.pdf --width-mm 89
 ```
 
 脚本逐页按整页等比缩放，适合一页一图。若只排入局部面板或另裁边，先取得对应范围的成图。位置框按排版后页面左上角起算，单位为毫米。
@@ -30,7 +30,7 @@ with plt.rc_context({"pdf.fonttype": 42, "savefig.bbox": None}):
 要求保留外观、清理 PDF 或只改局部时，原件留存，对副本和原稿在同一台机器按[相同分辨率渲染](https://pymupdf.readthedocs.io/en/latest/recipes-images.html)，用 [Pillow 像素差](https://pillow.readthedocs.io/en/stable/reference/ImageChops.html) 定位。此模式需要 PyMuPDF 和 Pillow。
 
 ```powershell
-py -3.12 -X utf8 scripts/figure_pdf.py original.pdf --compare revised.pdf --dpi 300
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/figure_pdf.py" original.pdf --compare revised.pdf --dpi 300
 ```
 
 先看页数和可见页框，再看同序同尺寸页面的 `changed_pages`。`bbox_mm` 是白底含批注的差异总包围框，从页面左上角量起。页数变化先对齐页码，多处修改落在同一外框内时仍要看图。局部改字却整页变化，回查页面裁切、字体替换和导出设置。`same_render` 只说明这个渲染器在该 DPI 下的外观，不能证明文字、图层、透明度或 Illustrator 编辑数据保留。需要可编辑时另查源结构。

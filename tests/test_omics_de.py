@@ -57,6 +57,26 @@ class GroupComparison(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "配对"):
                 self.select(paired=True)
 
+    def test_explicit_columns_preserve_donor_ids_and_reject_incomplete_pairs(self):
+        self.paired_input()
+        custom = self.meta.rename(columns={"donor": "patient", "condition": "treatment",
+                                           "cell_type": "cellclass"})
+        custom.to_csv(self.samples)
+        options = dict(donor_col="patient", condition_col="treatment", cell_type_col="cellclass")
+        args = self.matrix, self.samples, "A", "B", "pDC", True
+        x, meta = load_contrast(*args, **options)
+        self.assertEqual(meta.donor.iloc[0], "000")
+        self.assertEqual(list(x.columns), list(self.meta.index[:8]))
+        self.assertEqual(set(meta.cell_type), {"pDC"})
+        custom.loc["0004", "patient"] = "005"
+        custom.to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "配对"):
+            load_contrast(*args, **options)
+        custom["donor"] = self.meta.donor
+        custom.to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "同时存在"):
+            load_contrast(*args, **options)
+
     def test_two_missing_donor_ids_are_not_a_pair(self):
         self.paired_input()
         self.meta.loc[self.meta.donor == "002", "donor"] = "NA"

@@ -3,7 +3,7 @@ import json
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urljoin
 
-from science_http import get
+from scripts.science_http import get
 
 
 SPECIES = {9606: "Homo sapiens", 10090: "Mus musculus"}

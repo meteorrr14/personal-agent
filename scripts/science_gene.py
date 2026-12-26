@@ -2,7 +2,7 @@
 import re
 from urllib.parse import quote, urlencode
 
-from science_http import get
+from scripts.science_http import get
 
 
 ENSEMBL = "https://rest.ensembl.org"

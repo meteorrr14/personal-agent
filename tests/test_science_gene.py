@@ -1,10 +1,7 @@
-import sys
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import science_gene as gene
+from scripts import science_gene as gene
 
 
 HUMAN = {"id": "ENSG00000102145", "display_name": "GATA1", "object_type": "Gene",

@@ -5,7 +5,8 @@ from datetime import date
 from functools import partial
 import re
 
-from science_http import get
+from scripts.science_http import get
+from scripts.zotero_lookup import doi_key, flag_matches
 
 
 def _doi(value):
@@ -91,6 +92,11 @@ SOURCES = {"pubmed": _pubmed, "europepmc": _europepmc, "openalex": _openalex,
 
 def _merge(papers, source, hit):
     row = {k: v for k, v in hit.items() if v}
+    if row.get("doi"):
+        raw = _doi(row["doi"])
+        row["doi"] = doi_key(raw)
+        if row["doi"] != raw:
+            row["version_dois"] = [raw]
     if row.get("doi", "").startswith("10.48550/arxiv."):
         row["arxiv"] = row["doi"].split("arxiv.", 1)[1]
         row["preprint"] = True
@@ -113,6 +119,8 @@ def _merge(papers, source, hit):
     first = matches[0]
     for other in [*matches[1:], row]:
         first["sources"].update(other["sources"])
+        if other.get("version_dois"):
+            first["version_dois"] = sorted(set(first.get("version_dois", [])) | set(other["version_dois"]))
         if other.get("source_dates"):
             first.setdefault("source_dates", {}).update(other["source_dates"])
         for k, v in other.items():
@@ -197,7 +205,7 @@ def preprint_history(doi: str, server: str = "biorxiv") -> dict:
 
 
 def _preprint_doi(value):
-    doi = re.sub(r"v\d+$", "", _doi(value))
+    doi = doi_key(value)
     if not re.fullmatch(r"10\.(?:1101|64898)/[\d.]+", doi):
         raise ArgumentTypeError("Expected a bioRxiv or medRxiv DOI")
     return doi
@@ -205,7 +213,6 @@ def _preprint_doi(value):
 
 def check_zotero(result):
     """Only search public preprint DOIs. Local library items stay on this computer."""
-    from zotero_lookup import flag_matches
     if "versions" in result:
         for version in result["versions"]:
             version["doi"] = result["doi"]
@@ -222,7 +229,7 @@ def check_zotero(result):
         if not server or not row.get("doi"):
             continue
         try:
-            key = (row["doi"], server)
+            key = (_preprint_doi(row["doi"]), server)
             if key not in histories:
                 histories[key] = preprint_history(*key)
             history = histories[key]

@@ -6,11 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import science
-import science_evidence
-import science_enrichment
-import science_papers
+from scripts import science, science_evidence, science_enrichment, science_papers
 
 
 class Evidence(unittest.TestCase):
@@ -18,7 +14,7 @@ class Evidence(unittest.TestCase):
         mouse = dict(symbol="Gata1", taxon=10090, species="mouse", uniprot="P17679")
         rows = [dict(stId="R-MMU-11", speciesName="Mus musculus", displayName="mouse", isInferred=True),
                 dict(stId="R-HSA-11", speciesName="Homo sapiens", displayName="human", isInferred=False)]
-        with patch("science_gene.resolve", return_value=mouse), patch("science_evidence.get", return_value=rows):
+        with patch("scripts.science_gene.resolve", return_value=mouse), patch("scripts.science_evidence.get", return_value=rows):
             out = science.gene_evidence("Gata1", "mouse", "reactome,hpa,gtex,opentargets")
         self.assertEqual(set(out["skipped"]), {"hpa", "gtex", "opentargets"})
         paths = out["evidence"]["reactome"]["pathways"]
@@ -26,8 +22,8 @@ class Evidence(unittest.TestCase):
         self.assertTrue(paths[0]["inferred"])
 
     def test_failure_is_not_a_negative_result(self):
-        with patch("science_gene.resolve", return_value=dict(uniprot=None)), \
-             patch("science_gene.orthologs", return_value=[]), \
+        with patch("scripts.science_gene.resolve", return_value=dict(uniprot=None)), \
+             patch("scripts.science_gene.orthologs", return_value=[]), \
              patch.dict(science.PROVIDERS, {"hpa": Mock(side_effect=RuntimeError("offline"))}):
             out = science.gene_evidence("GATA1", "human", "quickgo,hpa,orthologs")
         self.assertEqual(out["evidence"], {"orthologs": []})
@@ -36,7 +32,7 @@ class Evidence(unittest.TestCase):
 
     def test_go_retains_qualifier_and_evidence(self):
         row = dict(geneProductId="UniProtKB:P15976", taxonId=9606, qualifier="NOT|enables", goEvidence="IDA")
-        with patch("science_evidence.get", return_value={"numberOfHits": 1, "results": [row]}):
+        with patch("scripts.science_evidence.get", return_value={"numberOfHits": 1, "results": [row]}):
             result = science_evidence.quickgo(dict(uniprot="P15976", taxon=9606), 1)
         self.assertEqual(result["annotations"][0]["qualifier"], "NOT|enables")
         self.assertEqual(result["annotations"][0]["goEvidence"], "IDA")
@@ -55,9 +51,9 @@ class LocalMatches(unittest.TestCase):
             return {"papers": [{"doi": doi, "sources": {"pubmed": "url"}}], "errors": {"europepmc": "busy"}}
 
         options = ("GATA1", "--sources", "ids,papers")
-        with patch("science_gene.resolve", return_value={"symbol": "GATA1"}) as resolve, \
-             patch("science_papers.search_papers", side_effect=search), \
-             patch("zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": doi}}, {})) as read:
+        with patch("scripts.science_gene.resolve", return_value={"symbol": "GATA1"}) as resolve, \
+             patch("scripts.science_papers.search_papers", side_effect=search), \
+             patch("scripts.zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": doi}}, {})) as read:
             with self.assertRaisesRegex(SystemExit, "papers"):
                 self.run_gene("GATA1", "--zotero")
             resolve.assert_not_called()
@@ -77,11 +73,11 @@ class LocalMatches(unittest.TestCase):
                  "errors": {"other": "busy"}} for source in ("pubmed", "europepmc")]
         history = {"versions": [], "publication_candidates": [{"doi": "10.1000/j"}], "errors": {}}
         genes = [{"symbol": "A"}, ValueError("missing"), {"symbol": "B"}]
-        with patch("science.read_symbols", return_value=["A", "BAD", "B"]), \
-             patch("science_gene.resolve", side_effect=genes), \
-             patch("science_papers.search_papers", side_effect=hits) as search, \
-             patch("science_papers.preprint_history", return_value=history) as versions, \
-             patch("zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": "10.1000/j"}}, {})) as read:
+        with patch("scripts.science.read_symbols", return_value=["A", "BAD", "B"]), \
+             patch("scripts.science_gene.resolve", side_effect=genes), \
+             patch("scripts.science_papers.search_papers", side_effect=hits) as search, \
+             patch("scripts.science_papers.preprint_history", return_value=history) as versions, \
+             patch("scripts.zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": "10.1000/j"}}, {})) as read:
             output = self.run_gene("--file", "genes.txt", "--sources", "papers", "--zotero")
         read.assert_called_once()
         versions.assert_called_once_with(doi, "biorxiv")
@@ -102,8 +98,8 @@ class LocalMatches(unittest.TestCase):
                 {"arxiv": "2601.00001", "sources": {"arxiv": "url"}, "journal_doi": "10.1000/j"}]
         history = {"versions": [{"version": 1, "title": "Original title"}],
                    "publication_candidates": [], "errors": {}}
-        with patch("zotero_lookup.read_library", return_value=({1: local}, {})), \
-             patch("science_papers.preprint_history", return_value=history):
+        with patch("scripts.zotero_lookup.read_library", return_value=({1: local}, {})), \
+             patch("scripts.science_papers.preprint_history", return_value=history):
             science_papers.check_zotero({"papers": rows})
         self.assertEqual(len(rows), 2)
         matches = [x["zotero_candidates"]["zotero://select/library/items/TEST"] for x in rows]
@@ -112,7 +108,7 @@ class LocalMatches(unittest.TestCase):
     def test_lookup_input_doi_even_without_versions(self):
         doi = "10.1101/2024.01.01.123456"
         result = dict(doi=doi, versions=[], publication_candidates=[], errors={"details": "offline"})
-        with patch("zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": doi}}, {})):
+        with patch("scripts.zotero_lookup.read_library", return_value=({1: {"key": "TEST", "DOI": doi}}, {})):
             science_papers.check_zotero(result)
         self.assertEqual(result["zotero_candidates"]["zotero://select/library/items/TEST"], ["doi"])
 

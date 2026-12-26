@@ -1,12 +1,9 @@
 import argparse
-import sys
 import unittest
 import xml.etree.ElementTree as ET
-from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import science_papers as papers
+from scripts import science_papers as papers
 
 
 def run(*argv):
@@ -30,6 +27,23 @@ class Literature(unittest.TestCase):
         self.assertEqual(set(records[0]["sources"]), {"pubmed", "europepmc", "openalex"})
         self.assertEqual(set(records[1]["sources"]), {"arxiv", "openalex"})
         self.assertTrue(records[1]["preprint"])
+
+    def test_versioned_dois_join_across_sources_without_hiding_publication(self):
+        base = "10.1101/380089"
+        for pmid in ("", "42"):
+            with self.subTest(pmid=pmid):
+                records = []
+                for src, doi in [("biorxiv", base + "v1"), ("openalex", base),
+                                 ("europepmc", base + "v3")]:
+                    papers._merge(records, src, dict(doi=doi, pmid=pmid, url=src))
+                self.assertEqual(len(records), 1)
+                item = records[0]
+                self.assertEqual(item["doi"], base)
+                self.assertEqual(item["version_dois"], [base + "v1", base + "v3"])
+                self.assertEqual(len(item["sources"]), 3)
+                self.assertNotIn("conflicting_ids", item)
+                papers._merge(records, "pubmed", dict(doi="10.1101/gad.010101.123", url="publication"))
+                self.assertEqual(len(records), 2)
 
     def test_non_oa_topic_and_incomplete_sources(self):
         def fake_get(url, *, params, **kwargs):

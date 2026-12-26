@@ -4,7 +4,7 @@
 
 **先选设计。** 下方 RNA 和蛋白命令默认比较两组独立供者，每人一个观测，遇到重复供者会停止。若同一批供者各有 A、B 两次观测，在相应命令末尾加 `--paired`。脚本按供者编号配对，所选类型与两条件范围内，每位供者每个条件须恰有一个样本。缺一侧或重复会停止，不能把不同人的两个样本按行序配对。每组至少两位独立供者只是最低运行条件。技术重复先按平台合并，残缺配对、多时点、另有协变量或混杂因素时另行[设计比较](research.md#实验设计与统计)。
 
-用两个 CSV，矩阵行为全基因，列为样本，首列为唯一基因 ID。样本表首列为唯一的样本 ID，顺序与矩阵列名一致，另有 `donor` 和 `condition`。核对原始整数计数来源，不能传 TPM、对数表达、插补值或校正后的表示。下例从技能根目录执行，`--test B --reference A` 表示 B 相对 A，正效应为 B 更高。每次用新输出目录。
+用两个 CSV，矩阵行为全基因，列为样本，首列为唯一基因 ID。样本表首列为唯一的样本 ID，顺序与矩阵列名一致，另有 `donor` 和 `condition`。核对原始整数计数来源，不能传 TPM、对数表达、插补值或校正后的表示。自定义字段按[课题列名](pseudobulk.md#课题列名不同)指定。下例在[课题目录](environment.md#从课题目录运行)执行，`--test B --reference A` 表示 B 相对 A，正效应为 B 更高。每次用新输出目录。
 
 **配对核对。** 用供者固定效应加条件效应，检验同一供者内 B 相对 A 的变化。输出 `samples.csv` 中核对 `contrast_design`、`contrast_role` 和 `design_df_residual`。n 对完整观测的设计残差自由度为 n − 1，独立设计为总样本数减 2。这是设计层面的自由度，单基因检验或方差收缩后的自由度可能不同。RNA 诊断图用线连接同一供者的两个点，蛋白箱线图把同一供者的参照和比较样本相邻放置。若个别样本偏离，先回查供者编号、批次和质量。
 
@@ -14,8 +14,8 @@
 
 [Python 脚本](../scripts/omics_de.py)采用 [PyDESeq2](https://pydeseq2.readthedocs.io/en/latest/auto_examples/plot_pandas_io_example.html)。去掉所选样本全零的基因，转成样本 × 基因，[模型公式](https://pydeseq2.readthedocs.io/en/latest/generated/pydeseq2.dds.DeseqDataSet.html)默认 `~condition`，配对时为 `~donor + condition`。拟合负二项模型并做 Wald 检验。独立过滤的目标 FDR 为 0.05。
 
-```sh
-python scripts/omics_de.py counts counts.csv samples.csv --reference A --test B --outdir de-rna-py
+```powershell
+& $py -X utf8 "$skill/scripts/omics_de.py" counts counts.csv samples.csv --reference A --test B --outdir de-rna-py
 ```
 
 看 `results.csv` 的 `log2FoldChange`、`lfcSE`、`pvalue` 和 `padj`。保留异常值处理和独立过滤产生的空值。`diagnostics.pdf` 用归一化计数加一取 log2 做 PCA，另画 MA 图。`samples.csv` 保留归一化因子与主成分坐标。
@@ -52,8 +52,8 @@ ax = samples.plot.scatter("median_log2", "missing_fraction")
 
 对完整矩阵用 [Python 脚本](../scripts/omics_de.py)执行 [pylimma](https://pylimma.readthedocs.io/en/latest/) 的线性模型与经验贝叶斯方差估计。
 
-```sh
-python scripts/omics_de.py log2-protein log2.csv samples.csv --reference A --test B --outdir de-protein-py
+```powershell
+& $py -X utf8 "$skill/scripts/omics_de.py" log2-protein log2.csv samples.csv --reference A --test B --outdir de-protein-py
 ```
 
 结果列为 `log_fc`、`p_value` 和 `adj_p_value`。诊断图包括样本箱线图和平均丰度对残差标准差散点图。

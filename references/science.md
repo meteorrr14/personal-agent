@@ -19,7 +19,7 @@ $since = (Get-Date).AddDays(-7).ToString('yyyy-MM-dd')
 py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" papers 'hematopoietic aging' --since $since --limit 3
 ```
 
-`--sources pubmed,europepmc,openalex,arxiv,biorxiv` 可取所需来源。bioRxiv 主题经 Europe PMC 索引，两者有重叠且可能延迟。按 DOI、PMID、arXiv ID 合并，查原文核实首发与正式发表日期。核对各源错误和 `version_errors`。`zotero_candidates` 中的 `title_v1` 等仅表示旧题名命中，须核作者与内容。
+`--sources pubmed,europepmc,openalex,arxiv,biorxiv` 可取所需来源。bioRxiv 主题经 Europe PMC 索引，两者有重叠且可能延迟。按 DOI、PMID、arXiv ID 合并。bioRxiv 和 medRxiv 的不同版号按基础 DOI 查重，`version_dois` 保留检索到的带版号标识。引用前查对应版本和正式发表日期。期刊 DOI 另行核实。核对各源错误和 `version_errors`。`zotero_candidates` 中的 `title_v1` 等仅表示旧题名命中，须核作者与内容。
 
 **时效与复现**　输出保留查询日期、起始日期、每源上限、各库命中数和同一条目的 `source_dates`。日期冲突时查出版方首发记录。[PubMed 的发表日期与建档日期](https://pubmed.ncbi.nlm.nih.gov/help/)涵义不同，补查延迟收录时可在 PubMed 单独用 `[crdt]` 查建档，再核首发。某源刚好达到上限时可能有遗漏，完整检索要拆分时间窗或到原库翻页。综述按 [PRISMA-S](https://www.prisma-statement.org/prisma-search)保留来源、实际检索式、日期、筛选、导出和去重过程。日常荐文只取适用部分。
 

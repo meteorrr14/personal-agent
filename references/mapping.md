@@ -2,7 +2,7 @@
 
 ## 切片覆盖图
 
-普通 Visium 可用 [Squidpy](https://squidpy.scverse.org/en/stable/api/squidpy.read.visium.html) 的 `a = sq.read.visium("outs")` 读入单张切片（先 `import squidpy as sq`）。已有 AnnData 可直接用。下例每次只处理一个图像键，`counts` 为全基因原始 UMI 层。多切片先分开，确保图像键、坐标和表达属于同一切片。若刚读入且确认 `a.X` 为原始计数，求和处直接用 `a.X`。
+在[空间读取环境](environment.md#空间数据读取)中，普通 Visium 可用 [Squidpy](https://squidpy.scverse.org/en/stable/api/squidpy.read.visium.html) 的 `a = sq.read.visium("outs")` 读入单张切片（先 `import squidpy as sq`）。已有 AnnData 可直接用。下例每次只处理一个图像键，`counts` 为全基因原始 UMI 层。多切片先分开，确保图像键、坐标和表达属于同一切片。若刚读入且确认 `a.X` 为原始计数，求和处直接用 `a.X`。
 
 ```python
 import numpy as np
@@ -21,6 +21,19 @@ fig.savefig("coverage.png", dpi=180, bbox_inches="tight")
 ```
 
 **评估**　传递切片 ID、点位 ID、原图坐标、计数、图像和比例因子。按键对齐后对照同一地标。Python 例中坐标按列为原图像素 x、y，原点在左上。按 [Space Ranger 缩放说明](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/outputs/spatial-outputs)仅换算一次。已换到 hires 坐标的直接叠图。点大小只标位置。覆盖偏低先看组织边缘、背景和组织结构，若整片错位先查轴顺序与缩放。比较切片时固定颜色范围。
+
+### Visium HD 分箱
+
+用[空间读取环境](environment.md#空间数据读取)打开包含 `feature_slice.h5` 和 `binned_outputs` 的目录。示例取 8 µm 分箱，替换切片标识和实际分辨率。
+
+```python
+from spatialdata_io import visium_hd
+hd = visium_hd("outs", dataset_id="section1", bin_size=8, load_segmentations_only=False)
+bins = hd.tables["square_008um"]
+print(bins.shape, bins.obs_names[:3], bins.obsm["spatial"][:3])
+```
+
+核对表名和形状图层对应的分箱尺度，按切片与条码对齐。`bins.obsm["spatial"]` 存原图像素坐标，算实际距离先查每像素对应的微米数。一个分箱不代表一个细胞。
 
 ## 空间映射与反卷积
 

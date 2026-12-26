@@ -46,10 +46,10 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene G
 
 ### Python 本地富集
 
-[GO 官方参考集说明](https://geneontology.org/docs/go-enrichment-analysis/)用于判断哪些基因有资格被选中。这里用本地 GMT 自行计算，不依赖官网默认物种背景。加 `--plot ora.svg` 可将实际命中与背景期望画在同一图上，校正范围仍是全部受检集合。下例从技能根目录运行，使用新文件名。
+[GO 官方参考集说明](https://geneontology.org/docs/go-enrichment-analysis/)用于判断哪些基因有资格被选中。这里用本地 GMT 自行计算，不依赖官网默认物种背景。加 `--plot ora.svg` 可将实际命中与背景期望画在同一图上，校正范围仍是全部受检集合。下例从课题目录运行，使用新文件名。
 
-```sh
-python scripts/science.py enrich --hits top.txt --background eligible.txt --gmt reference.gmt --species human --plot ora.svg
+```powershell
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" enrich --hits top.txt --background eligible.txt --gmt reference.gmt --species human --plot ora.svg
 ```
 
 **评估**　按集合名核对 `terms`。图中竖线表示候选数 × 集合在背景中的成员数 ÷ 背景数，条形表示实际命中。超过期望不代表显著。低覆盖先回查 ID 和注释版本。有全量排序且关心整体偏移时可改查 [GSEA 指南](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)，不能把截断的候选表当作完整排序。

@@ -1,12 +1,9 @@
 import io
-import sys
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import science_regulation as reg
+from scripts import science_regulation as reg
 
 
 HUMAN = {"symbol": "GATA1", "species": "human", "taxon": 9606}

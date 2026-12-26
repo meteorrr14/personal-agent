@@ -2,7 +2,7 @@
 import time
 from urllib.parse import urlencode
 
-from science_http import get
+from scripts.science_http import get
 
 
 def reactome(gene, limit):

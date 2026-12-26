@@ -25,9 +25,16 @@ def title_key(value):
 RXIV_DOI = r"(?:10\.(?:1101|64898)/(?:20\d\d\.\d\d\.\d\d\.\d+|\d{5,7}))"
 
 
-def doi_key(value):
+def doi_key(value, url=""):
     key = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", value.strip().lower())
-    return re.sub(rf"^({RXIV_DOI})v\d+$", r"\1", key)
+    if not key:
+        return field(rf"^https?://(?:www\.)?(?:bio|med)rxiv\.org/content/({RXIV_DOI})"
+                     r"(?:/?v\d+)?(?=$|[/?#]|\.full\b|\.abstract\b)", url)
+    return re.sub(rf"^({RXIV_DOI}|10\.48550/arxiv\.\d{{4}}\.\d{{4,5}})/?v\d+$", r"\1", key)
+
+
+def arxiv_key(value, doi=""):
+    return field(r"(\d{4}\.\d{4,5})(?!\d)", value) or field(r"^10\.48550/arxiv\.(\d{4}\.\d{4,5})$", doi)
 
 
 def field(pattern, text):
@@ -138,7 +145,8 @@ def identifiers(papers):
     for p in papers.values():
         archive = p.pop("archiveID", "").strip()
         text = "\n".join([p.pop("extra", ""), archive, p.get("url", "")])
-        p["doi"] = doi_key(p.pop("DOI", "") or field(r"^(?:DOI:\s*|https?://(?:dx\.)?doi\.org/)(\S+)", text))
+        doi = p.pop("DOI", "") or field(r"^(?:DOI:\s*|https?://(?:dx\.)?doi\.org/)(\S+)", text)
+        p["doi"] = doi_key(doi, p.get("url", ""))
         p["pmid"] = p.pop("PMID", "") or field(r"(?:^PMID:\s*|pubmed\.ncbi\.nlm\.nih\.gov/)(\d+)", text)
         p["arxiv"] = field(r"(?:arxiv:\s*|arxiv\.org/(?:abs|pdf|html)/|10\.48550/arxiv\.)(\d{4}\.\d{4,5})", text + "\n" + p["doi"])
         if not p["arxiv"]:
@@ -277,8 +285,10 @@ def flag_matches(rows):
                 index[k, value].append(p["select"])
     for row in rows:
         matches = defaultdict(list)
-        for k in ("doi", "pmid", "arxiv", "title"):
-            value = title_key(row.get("title", "")) if k == "title" else row.get(k)
+        doi = doi_key(row.get("doi") or "", row.get("url") or "")
+        values = {"doi": doi, "pmid": row.get("pmid"), "arxiv": arxiv_key(row.get("arxiv") or "", doi),
+                  "title": title_key(row.get("title") or "")}
+        for k, value in values.items():
             for select in index.get((k, value), []):
                 matches[select].append(k)
         row["zotero_candidates"] = dict(matches)
@@ -293,8 +303,9 @@ def main():
     for name in ["key", "title", "doi", "pmid", "arxiv"]:
         parser.add_argument("--" + name, default="")
     args = parser.parse_args()
-    query = dict(key=args.key.upper(), title=title_key(args.title), doi=doi_key(args.doi),
-                 pmid=args.pmid, arxiv=field(r"(\d{4}\.\d{4,5})", args.arxiv))
+    doi = doi_key(args.doi)
+    query = dict(key=args.key.upper(), title=title_key(args.title), doi=doi,
+                 pmid=args.pmid, arxiv=arxiv_key(args.arxiv, doi))
     if not (any(query.values()) or args.collections or args.audit or args.preprints):
         parser.error("Specify an identifier, title, --collections, --audit or --preprints")
     result = read_library(args.data, lambda db: lookup(db, args, query))

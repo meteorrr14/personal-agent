@@ -23,13 +23,17 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
     genes = list(pair) if pair else [*positive, *competing]
     if len(set(genes)) != len(genes):
         raise ValueError("正向和竞争标记须唯一且互不重叠")
+    units = [unit] if isinstance(unit, str) else list(unit)
+    keys = [*units, cluster]
+    if not units or len(set(keys)) != len(keys):
+        raise ValueError("单位和簇须用不同的列")
     with h5py.File(path, "r") as f:
-        obs = ad.io.read_elem(f["obs"])[[unit, cluster]]
+        obs = ad.io.read_elem(f["obs"])[keys]
         var = ad.io.read_elem(f["var"]).index
         if not obs.index.is_unique or not var.is_unique:
             raise ValueError("请先对齐重复的细胞或基因 ID")
-        if unit == cluster or obs.empty or obs.isna().any().any() or obs.eq("").any().any():
-            raise ValueError("单位和簇须为两个不同且无缺失的列")
+        if obs.empty or obs.isna().any().any() or obs.eq("").any().any():
+            raise ValueError("单位和簇不能有缺失值")
         if layer not in f["layers"]:
             raise ValueError(f"未找到原始计数层 {layer}，不会用 X 代替")
         matrix = f["layers"][layer]
@@ -90,28 +94,31 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
                     logs = np.log1p(values * (1e4 / library[rows, None]))
                     np.add.at(color, codes[rows], logs)
 
+    # Keep each component of a longitudinal sample key in its own column.
+    labels = pairs.to_frame(index=False)
+    labels.columns = ["unit", "cluster"] if len(units) == 1 else [*units, "cluster"]
+    if not labels.columns.is_unique:
+        raise ValueError("多列单位不能使用输出列名 cluster")
     if pair:
         n = joint.sum(axis=1)
         neither, only_a, only_b, both = joint.T
-        return pd.DataFrame(dict(
-            unit=pairs.get_level_values(0), cluster=pairs.get_level_values(1),
+        return labels.join(pd.DataFrame(dict(
             gene_a=pair[0], gene_b=pair[1], cells=np.bincount(codes), measured_both=n,
             neither=neither, a_only=only_a, b_only=only_b, both=both,
             fraction_both=both / np.where(n, n, np.nan),
-        ))
+        )))
 
     # A unit with only one cluster has no matched background.
-    groups, units = pd.factorize(pairs.get_level_values(0))
+    groups, distinct = pd.factorize(pairs.droplevel(-1))
     inside = np.column_stack((np.bincount(codes), seen, hits))
-    totals = np.zeros((len(units), inside.shape[1]), dtype=np.int64)
+    totals = np.zeros((len(distinct), inside.shape[1]), dtype=np.int64)
     np.add.at(totals, groups, inside)
     outside = totals[groups] - inside
     positions = dict(zip(var[cols], range(len(cols))))
     results = []
-    for k, (sample, label) in enumerate(pairs):
+    for k in range(len(pairs)):
         for gene in genes:
-            row = dict(unit=sample, cluster=label, gene=gene,
-                       role="positive" if gene in positive else "competing")
+            row = dict(gene=gene, role="positive" if gene in positive else "competing")
             j = positions.get(gene)
             for side, counts in [("in", inside[k]), ("out", outside[k])]:
                 row["cells_" + side] = counts[0]
@@ -121,13 +128,14 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
             if dot_values:
                 row["mean_log1p_10k"] = color[k, j] / seen[k, j] if j is not None else None
             results.append(row)
-    return pd.DataFrame(results)
+    expanded = labels.loc[labels.index.repeat(len(genes))].reset_index(drop=True)
+    return expanded.join(pd.DataFrame(results))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
-    parser.add_argument("--unit", required=True, help="obs column for donor, animal or sample")
+    parser.add_argument("--unit", nargs="+", required=True, help="分组列，如 donor 或 donor condition")
     parser.add_argument("--cluster", required=True, help="obs column for clusters")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--positive", nargs="+", default=[], help="Exact var_names")

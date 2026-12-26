@@ -4,12 +4,12 @@
 
 用未整合表达先定谱系，再分亚型。复用标记表前核对簇成员、比较对象、表达层和可测基因。子聚类后按当前成员重判。分开记录作者标签、参考预测、身份、状态和待核原因。
 
-用同物种、同面板计数，按实际基因标识和簇名替换示例。需同供者同条件对照时先分条件。无法分辨未测与零的标记不纳入比较。
+用同物种、同面板计数，按实际基因标识和簇名替换示例。重复访视按样本 ID 或 `--unit donor condition` 分开，避免混入其他条件的细胞。无法分辨未测与零的标记不纳入比较。
 
-在技能根目录用 [AnnData 环境](environment.md#python-环境)运行[标记脚本](../scripts/omics_markers.py)，按 `var_names` 精确匹配，输出到新文件。
+在[课题目录](environment.md#从课题目录运行)运行[标记脚本](../scripts/omics_markers.py)，按 `var_names` 精确匹配，输出到新文件。
 
-```sh
-python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --layer counts --positive CD3D TRAC --competing CD79A MS4A1 --out markers.tsv
+```powershell
+& $py -X utf8 "$skill/scripts/omics_markers.py" cells.h5ad --unit donor --cluster cluster --layer counts --positive CD3D TRAC --competing CD79A MS4A1 --out markers.tsv
 ```
 
 按 `unit`、`cluster`、`gene` 对表。`fraction_in/out` 比较同单位簇内外检出率，分母为 `measured_in/out`。无对照或缺测时相应比例为 NA。结合表达强度比较支持与竞争标记，冲突时区分混群、[同细胞共检出](#同细胞共检出)与环境背景。证据只支持上级类型时就停在该级。脚本不自动注释、检验或删细胞。
@@ -45,12 +45,12 @@ CellTypist 1.7.1 训练在 scikit-learn 1.10.0 下因 [multi_class 移除](https
 
 ## 同细胞共检出
 
-两个标记检出率各为 50%，阳性细胞可以完全相同或完全不同。在同一面板原始计数中选两个实测的不同基因，先按供者、簇划分，再数四种组合。
+两个标记检出率各为 50%，阳性细胞可以完全相同或完全不同。在同一面板原始计数中选两个实测的不同基因，先按样本、簇划分，再数四种组合。
 
-技能根目录下用 [AnnData 环境](environment.md#python-环境)运行 `--pair`。
+用 `--pair` 看同一细胞。每位供者仅一个样本时可用下面的命令。有多次访视或多个条件时按实际样本列分组，或用 `--unit donor condition` 分开计算。单列输出 `unit`，多列保留各分组列的原名。簇外对照也只用同一组的细胞。
 
-```sh
-python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --layer counts --pair CD3D CD79A --out joint.tsv
+```powershell
+& $py -X utf8 "$skill/scripts/omics_markers.py" cells.h5ad --unit donor --cluster cluster --layer counts --pair CD3D CD79A --out joint.tsv
 ```
 
 逐单位、逐簇看 `neither`、`a_only`、`b_only` 和 `both`。`measured_both` 只计两基因均实测的细胞，分母为零时共检出率 `fraction_both` 为 NA。计数大于零代表检出，双阳性不足以判定身份或双细胞。
@@ -76,8 +76,8 @@ dots.savefig("markers.pdf")
 
 **复核颜色**　[标记脚本](#注释与标记)可从完整原始计数算 `mean_log1p_10k`，对应 [每细胞归一到 10,000](https://scanpy.scverse.org/en/stable/api/generated/scanpy.pp.normalize_total.html) 后再取对数的组内均值。先处理缺测计数和零文库，不要先截取标记基因。
 
-```sh
-python scripts/omics_markers.py cells.h5ad --unit donor --cluster cell_type --layer counts --positive CLEC4C TCF4 --competing FCGR3A --dot-values --out dots.tsv
+```powershell
+& $py -X utf8 "$skill/scripts/omics_markers.py" cells.h5ad --unit donor --cluster cell_type --layer counts --positive CLEC4C TCF4 --competing FCGR3A --dot-values --out dots.tsv
 ```
 
 ## 注释方法评估

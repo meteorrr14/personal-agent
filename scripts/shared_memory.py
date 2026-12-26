@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 from collections import deque
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -197,8 +198,9 @@ def main():
         print(json.dumps(func(**args), ensure_ascii=False, indent=2))
     else:
         from mcp.server.fastmcp import FastMCP
-        from science import gene_evidence
-        from science_papers import search_papers, preprint_history
+        sys.path.insert(0, str(SKILL.parent))
+        from scripts.science import gene_evidence
+        from scripts.science_papers import search_papers, preprint_history
         server = FastMCP("personal_agent")
         server.tool()(recall)
         server.tool()(propose)

@@ -12,7 +12,7 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/zotero_lookup.py" 
 
 ## 合并与核对
 
-题录去重和证据去重分别判断。相同 DOI 或 PMID 但另一个标识冲突时，检索结果中的 `conflicting_ids` 保留双方，先查出版页、撤稿或更正，再决定归属。相同题名仅作线索。查库也识别无日期的早期 bioRxiv DOI、带版本的条目和单独存放的 arXiv 编号。
+题录去重和证据去重分别判断。相同 DOI 或 PMID 但另一个标识冲突时，检索结果中的 `conflicting_ids` 保留双方，先查出版页、撤稿或更正，再决定归属。相同题名仅作线索。查库也识别带版号的预印本和单独存放的 arXiv 编号。缺 DOI 时可从 bioRxiv 或 medRxiv 的正文链接识别预印本，有明确 DOI 时以该字段为准。
 
 同一研究可以有预印本、正式论文和补充报告。按 [Cochrane 的多报告处理](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-05)对照作者、队列号、纳入时间、人数与终点，再按研究计数。两个版本若图号、人数或结论变化，注明所引版本和替换理由。只有明确授权合并时才用 [Zotero 的合并功能](https://www.zotero.org/support/duplicate_detection)，先选保留字段，合并后核对分类、标签、附件、笔记与批注。不同稿件版本不按普通重复条目自动处理。
 

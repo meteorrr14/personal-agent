@@ -1,11 +1,8 @@
-import sys
 import unittest
 import xml.etree.ElementTree as ET
-from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from science_status import paper_status
+from scripts.science_status import paper_status
 
 
 def article(relation="", flag="Journal Article", doi="10.5555/main"):
@@ -19,7 +16,7 @@ def article(relation="", flag="Journal Article", doi="10.5555/main"):
       </PubmedArticle></PubmedArticleSet>""")
 
 
-@patch("science_status.get")
+@patch("scripts.science_status.get")
 class PaperStatus(unittest.TestCase):
     def test_separate_self_doi_retraction_and_publisher_update(self, get):
         same = {"DOI": "10.5555/MAIN", "source": "retraction-watch", "type": "retraction"}

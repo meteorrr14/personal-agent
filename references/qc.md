@@ -33,10 +33,10 @@ cellbender remove-background --cuda --input raw_feature_bc_matrix.h5 --output ou
 
 ### Python 逐组质控
 
-用[质控脚本](../scripts/omics_qc.py)读取可放入内存、同物种同面板的 H5AD。细胞名取 `obs_names`。确认 X 为原始计数时可将 `--layer counts` 换成 `--use-x`。基因符号默认取 `var_names`，另列时加 `--symbol gene_symbol`。
+在[课题目录](environment.md#从课题目录运行)用[质控脚本](../scripts/omics_qc.py)读取可放入内存、同物种同面板的 H5AD。细胞名取 `obs_names`。确认 X 为原始计数时可将 `--layer counts` 换成 `--use-x`。基因符号默认取 `var_names`，另列时加 `--symbol gene_symbol`。
 
-```sh
-python scripts/omics_qc.py cells.h5ad --unit capture --layer counts --outdir qc-py
+```powershell
+& $py -X utf8 "$skill/scripts/omics_qc.py" cells.h5ad --unit capture --layer counts --outdir qc-py
 ```
 
 诊断图为 `qc.svg`。大图谱按完整捕获分批或复用已有指标。
@@ -66,12 +66,14 @@ print(q.obs.groupby("capture")["doublet_score"].describe())
 
 ## 复核已有决定
 
-交接用 UTF-8 的 `cells.tsv`。必需列为 `unit`（捕获）、`cell_id`、`n_counts`、`n_genes`、`pct_mt`（百分数，0–100）。可选 `keep` 表示最终保留，`flag` 表示提示，`droplet_pass` 表示条码通过。布尔值用 TRUE/FALSE 或 1/0，缺测用 NA 或空白。只有指标时不生成去留决定。
+复核上一步输出的 `qc-py/cells.tsv`，外部指标表换为实际路径，使用 UTF-8。必需列为 `unit`（捕获）、`cell_id`、`n_counts`、`n_genes`、`pct_mt`（百分数，0–100）。可选 `keep` 表示最终保留，`flag` 表示提示，`droplet_pass` 表示条码通过。布尔值用 TRUE/FALSE 或 1/0，缺测用 NA 或空白。只有指标时不生成去留决定。
 
 ### Python 复核
 
-```sh
-python scripts/omics_qc.py qc-r/cells.tsv --metrics --unit unit --outdir audit-py
+在[同一课题目录](environment.md#从课题目录运行)执行。
+
+```powershell
+& $py -X utf8 "$skill/scripts/omics_qc.py" qc-py/cells.tsv --metrics --unit unit --outdir audit-py
 ```
 
 有对应列时在命令末尾增加 `--keep keep --flag flag --droplet-pass droplet_pass`，仅传实际存在的列。H5AD 也能从 obs 读取这些列。外部表用原列名，例如 `--unit capture --flag flagged`。
@@ -86,7 +88,7 @@ python scripts/omics_qc.py qc-r/cells.tsv --metrics --unit unit --outdir audit-p
 
 ```python
 import pandas as pd
-qc = pd.read_csv("qc-r/cells.tsv", sep="\t", dtype={"unit": str, "cell_id": str},
+qc = pd.read_csv("qc-py/cells.tsv", sep="\t", dtype={"unit": str, "cell_id": str},
                  keep_default_na=False, na_values=["", "NA"])
 keys = ["unit", "cell_id"]
 joined = meta.join(qc.set_index(keys), on=keys, validate="one_to_one")

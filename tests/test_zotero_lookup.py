@@ -17,6 +17,29 @@ class LibraryCandidates(unittest.TestCase):
         self.assertEqual(rows[1]["zotero_candidates"], {"zotero://select/library/items/B":["doi"]})
         self.assertEqual(z.doi_key("10.1000/CODEv2"), "10.1000/codev2")
 
+    def test_search_hit_uses_same_preprint_doi_key_as_library(self):
+        papers = {1: dict(key="A", DOI="10.1101/2024.01.25.577152"),
+                  2: dict(key="B", DOI="10.1000/code")}
+        rows = [dict(doi="https://doi.org/10.1101/2024.01.25.577152v3"),
+                dict(doi="10.1000/codev2")]
+        with patch.object(z, "read_library", return_value=(papers, {})):
+            z.flag_matches(rows)
+        self.assertEqual(rows[0]["zotero_candidates"], {"zotero://select/library/items/A": ["doi"]})
+        self.assertTrue(rows[0]["doi"].endswith("v3"))
+        self.assertEqual(rows[1]["zotero_candidates"], {})
+
+    def test_preprint_urls_and_arxiv_doi_find_local_records_without_titles(self):
+        papers = {1: dict(key="BIO", url="https://www.biorxiv.org/content/10.1101/380089v2.full.pdf"),
+                  2: dict(key="MED", DOI="10.1101/2024.01.25.577152/v2"),
+                  3: dict(key="AX", archiveID="2401.01234v1"),
+                  4: dict(key="PUB", DOI="10.1000/abc", url="https://medrxiv.org/content/10.1101/380089v1")}
+        rows = [dict(doi="10.1101/380089"), dict(doi="10.1101/2024.01.25.577152"),
+                dict(doi="10.48550/arXiv.2401.01234"), dict(arxiv="arXiv:2401.01234v2")]
+        with patch.object(z, "read_library", return_value=(papers, {})):
+            z.flag_matches(rows)
+        for row, key in zip(rows, ["BIO", "MED", "AX", "AX"]):
+            self.assertEqual(list(row["zotero_candidates"]), ["zotero://select/library/items/" + key])
+
     @unittest.skipUnless(find_spec("pymupdf"), "uses the PDF interpreter")
     def test_old_numeric_preprint_not_every_10_1101_journal(self):
         papers = {i: dict(key=str(i), DOI=d, type="journalArticle", pdf=[])

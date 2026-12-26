@@ -3,14 +3,25 @@ import argparse
 from pathlib import Path
 
 
-def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False):
+def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False, *,
+                  donor_col="donor", condition_col="condition", cell_type_col="cell_type"):
     """Read features x samples. Never silently drop an incomplete pair."""
     import pandas as pd
 
     meta = pd.read_csv(samples, dtype=str, keep_default_na=False)
-    if meta.shape[1] < 3 or not {"condition", "donor"}.issubset(meta.columns[1:]):
-        raise ValueError("样本表首列为样本 ID，另需 donor、condition 列")
     meta = meta.set_index(meta.columns[0])
+    roles = {"donor": donor_col, "condition": condition_col}
+    if cell_type is not None or cell_type_col != "cell_type":
+        roles["cell_type"] = cell_type_col
+    if len(set(roles.values())) != len(roles):
+        raise ValueError("供者、条件、细胞类型需指定不同的列")
+    for role, column in roles.items():
+        if column not in meta:
+            option = role.replace("_", "-")
+            raise ValueError(f"样本表首列为样本 ID，其余列中缺少 {column}，请核对 --{option}-col")
+        if role != column and role in meta:
+            raise ValueError(f"同时存在 {column} 和 {role}，请先核对两列含义")
+    meta = meta.rename(columns={column: role for role, column in roles.items()})
     x = pd.read_csv(matrix, dtype=str, keep_default_na=False)
     x = x.set_index(x.columns[0])
     for ids in (meta.index, x.index):
@@ -21,11 +32,9 @@ def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False
     if not reference.strip() or not test.strip() or reference == test:
         raise ValueError("需要不同的参照组和比较组")
     if cell_type is not None:
-        if "cell_type" not in meta:
-            raise ValueError("未找到 cell_type 列")
         meta = meta.loc[meta.cell_type == cell_type]
     elif "cell_type" in meta or meta.index.name == "pseudobulk_id":
-        raise ValueError("汇总计数请用 --cell-type 选择单一类型，并将类型列命名为 cell_type")
+        raise ValueError("汇总计数请用 --cell-type 选择单一类型，非标准列名用 --cell-type-col 指定")
     selected = meta.condition.isin([reference, test])
     if not selected.all():
         print(f"排除所选两条件以外的 {sum(~selected)} 个观测。")
@@ -177,7 +186,10 @@ def main():
     p.add_argument("samples", type=Path)
     p.add_argument("--reference", required=True)
     p.add_argument("--test", required=True)
-    p.add_argument("--cell-type")
+    p.add_argument("--cell-type", help="要比较的细胞类型取值")
+    p.add_argument("--donor-col", default="donor", help="供者列名")
+    p.add_argument("--condition-col", default="condition", help="条件列名")
+    p.add_argument("--cell-type-col", default="cell_type", help="细胞类型列名")
     p.add_argument("--paired", action="store_true", help="Require one sample per condition per donor")
     p.add_argument("--outdir", type=Path, required=True)
     a = p.parse_args()
@@ -185,7 +197,9 @@ def main():
                                  ("results.csv", "samples.csv", "diagnostics.pdf")):
         p.error("请换一个输出目录以保留已有结果")
     try:
-        x, meta = load_contrast(a.matrix, a.samples, a.reference, a.test, a.cell_type, a.paired)
+        x, meta = load_contrast(a.matrix, a.samples, a.reference, a.test, a.cell_type, a.paired,
+                                donor_col=a.donor_col, condition_col=a.condition_col,
+                                cell_type_col=a.cell_type_col)
         if a.assay == "counts":
             result = count_test(x, meta, a.reference, a.test, a.paired)
         else:

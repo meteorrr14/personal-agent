@@ -4,12 +4,14 @@
 
 ## 按观察单位选分析
 
+[读取原始输出](environment.md#空间数据读取)时选对应平台的接口，已有可用数据对象可跳过。
+
 从供者、切片、视野和观测 ID 对齐表达与图像。先将坐标叠到原图，用组织轮廓和多个地标核对方向、尺度、配准与可用区域。配准不清时可做表达汇总，暂停距离和边界分析。
 
 | 数据 | 选流程与评估图 |
 | --- | --- |
 | Visium 混合 spot | 每张切片先画[覆盖图](mapping.md#切片覆盖图)，再按问题估计点位组成。 |
-| Visium HD | 用 [SpatialData 的 visium_hd](https://spatialdata.scverse.org/projects/io/en/latest/generated/spatialdata_io.visium_hd.html) 按需选择分箱或分割数据。按 [Space Ranger 输出](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/output-overview)区分 2、8、16 µm 等分箱和[分割结果](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/outputs/segmented-outputs)。记录实际尺度，在同一区域比较相邻分辨率的覆盖图。仅有分箱时不按细胞解释。 |
+| Visium HD | 用 [SpatialData 的 visium_hd](https://spatialdata.scverse.org/projects/io/en/latest/generated/spatialdata_io.visium_hd.html) 按需选择[分箱](mapping.md#visium-hd-分箱)或分割数据。按 [Space Ranger 输出](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/output-overview)区分 2、8、16 µm 等分箱和[分割结果](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/outputs/segmented-outputs)。记录实际尺度，在同一区域比较相邻分辨率的覆盖图。仅有分箱时不按细胞解释。 |
 | Xenium 分割 RNA 细胞 | 看[实测面板、阴性对照、细胞边界和分子归属](imaging.md#xenium-标签与点图)。 |
 | CODEX、IMC 成像蛋白 | 对照[像素、掩膜与表型](imaging.md#codex-与-imc)。强度值不进 RNA 计数模型。 |
 

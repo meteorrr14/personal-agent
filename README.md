@@ -1,6 +1,6 @@
 # Personal Agent 1.0
 
-用 `$personal-agent` 加你平常会说的话，不必知道方法名。先用已有材料理解要解决的问题，再按[工作流目录](SKILL.md#工作流目录)选步骤。需要代码时才看 Python 实作和结果评估。复现、排错再查[环境](references/environment.md)与[实测范围](#工具与验证)。
+用 `$personal-agent` 加你平常会说的话，不必知道方法名。先用已有材料理解要解决的问题，再按[工作流目录](SKILL.md#工作流目录)选步骤。需要代码时才看 Python 实作，在[课题目录运行](references/environment.md#从课题目录运行)，按[实测范围](#工具与验证)解读。
 
 例如“每次换个 AI 都得从头说”，忘了约定就[查已确认决定](references/knowledge.md#接续与记忆)，忘了进度就[找上次停在哪里](references/collaboration.md#交接未完任务)。若只问“专业上叫什么，怎么跟 AI 说”，就[解释术语并交回可直接用的提问](references/intent.md)，不部署。
 
@@ -186,12 +186,12 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 用一个[查询入口](references/science.md)联查 Ensembl、UniProt、HPA、GTEx、STRING、Reactome、QuickGO、JASPAR、UniBind、ENCODE、AlphaFold DB 和 Open Targets。支持人鼠同源核对、批量注释及本地 GMT 富集。文献检索覆盖 PubMed、Europe PMC、OpenAlex、arXiv 和 bioRxiv，支持 bioRxiv 与 medRxiv 版本追踪。联网只提交获准检索的公开标识与关键词。批量注释会逐条查询，离线富集不传数据。
 
-[查询脚本](scripts/science.py) 使用 Python 3.12 标准库，在仓库根目录可直接试用。
+[查询脚本](scripts/science.py) 使用 Python 3.12 标准库。以下命令从课题目录调用本机安装的脚本。
 
-```sh
-python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte --zotero
-python scripts/science.py papers "hematopoietic aging" --limit 2
-python scripts/science.py status 19717156
+```powershell
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte --zotero
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" papers "hematopoietic aging" --limit 2
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" status 19717156
 ```
 
 例中的 `--zotero` 会直接用查到的论文在本机只读查重，也支持批量基因。不同基因命中同一篇文章时保留各自的关联，判断独立证据时只算一次。未配置本机库可去掉该参数。
@@ -212,7 +212,7 @@ python scripts/science.py status 19717156
 
 #### Python 扩展环境
 
-CellTypist、Milo、LIANA+、BANKSY 和 Scirpy 用[扩展环境](references/environment.md#python-扩展环境)。按键交接，退出该步骤后再按下游依赖选环境。
+CellTypist、Milo、LIANA+、BANKSY 和 Scirpy 用[扩展环境](references/environment.md#python-扩展环境)。Visium、Visium HD 与 Xenium 用[空间读取环境](references/environment.md#空间数据读取)。按键交接，再按下游依赖选环境。
 
 ### 工具与验证
 
@@ -227,6 +227,7 @@ CellTypist、Milo、LIANA+、BANKSY 和 Scirpy 用[扩展环境](references/envi
 | [细胞组成](references/cell-groups.md#细胞组成与差异丰度) | [样本表与图](scripts/omics_composition.py) | 10 组目标比例和 20 行全类型计数对齐。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562，分母只含教学子集的两类细胞。另用 4 位模拟供者核过点图与零占比 |
 | [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) | [AnnData](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 计数和样本表逐项一致。另核过公开子集 18,926 个基因的 20 列汇总。配对示例用 8 位模拟供者、前后各一次，复核了 500 × 16 的原始计数和后续检验。离散度趋势回退到均值拟合，未验证统计性能 |
 | [RNA](references/differential.md#bulk-转录)与[蛋白差异](references/differential.md#蛋白丰度) | [PyDESeq2、pylimma](scripts/omics_de.py) | 测过两独立组和 8 对完整配对。配对模拟中 80 个预设 RNA 效应方向均正确，600 个蛋白的历史复算效应最大绝对差小于 10⁻¹⁴。未验证显著性校准 |
+| [切片读取与覆盖图](references/mapping.md#切片覆盖图) | [Squidpy、SpatialData、SpatialData-IO](scripts/requirements-omics-spatial.txt) | Visium、[HD 分箱](references/mapping.md#visium-hd-分箱)与 [Xenium 细胞表](references/imaging.md#xenium-标签与点图)各 4 个模拟观测，ID、坐标和计数吻合。普通 Visium 另核过覆盖图缩放。未测真实分割与大图 |
 | [切片内邻域](references/imaging.md#切片内邻域) | [SciPy](scripts/omics_spatial.py) | [公开视网膜坐标](references/imaging.md#用公开坐标复核) 294 个细胞，在 40 µm 内与穷举均得 173 条无向边、142 条异型边。另测了三种分区方式 |
 | [空间自相关](references/domains.md#单片空间自相关) | [SciPy](scripts/omics_spatial.py) | Slide-seq 示例 100 个坐标，半径 200 与 300 下，分别得到 102 与 189 条边，孤立点分别为 14 与 0 |
 | [转录因子活性](references/signals.md#有方向的转录因子活性) | [decoupler](scripts/omics_signals.py) | 30 个模拟观测、5 个因子，另用 decoupleR 复算，150 个得分最大绝对差小于 10⁻¹³ |

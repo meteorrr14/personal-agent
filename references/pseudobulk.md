@@ -1,6 +1,6 @@
 # 按供者汇总和检验
 
-从技能根运行。本机常规 PyDESeq2 用 `%LOCALAPPDATA%` 下的 `PersonalAgent/omics/Scripts/python.exe`。LIANA+ 和 Milo 等用 `omics-extra`，按键传数据。[环境配置](environment.md)。
+在[课题目录](environment.md#从课题目录运行)设置 `$skill` 和 `$py`。汇总与 PyDESeq2 用基础环境。
 
 ## pseudobulk 汇总
 
@@ -8,35 +8,31 @@
 
 ### Python 汇总
 
-在技能根目录用 [AnnData 环境](environment.md#python-环境)运行[汇总脚本](../scripts/omics_pseudobulk.py)。配对时用 `--by donor cell_type condition`。只有确认 X 为原始计数时才用 `--use-x` 替换 `--layer counts`。
+用[汇总脚本](../scripts/omics_pseudobulk.py)。配对时用 `--by donor cell_type condition`。只有确认 X 为原始计数时才用 `--use-x` 替换 `--layer counts`。
 
-```sh
-python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type --metadata condition --layer counts --outdir pb
+```powershell
+& $py -X utf8 "$skill/scripts/omics_pseudobulk.py" cells.h5ad --by donor cell_type --metadata condition --layer counts --outdir pb
 ```
 
 在 Python 中先 `import pandas as pd`，用 `pd.read_csv("pb/samples.csv").query("cell_type == 'pDC'").boxplot(column="n_cells", by="condition")` 看细胞量。
 
 **交接**　配对时把 `condition` 加入 `--by`，纵向数据还要加入实际时间点。将基因 × 组的计数列与样本表 `pseudobulk_id` 逐一核对，检查 `n_cells`、总计数、离群与缺组。组 ID 只在本次输出中有效，跨运行按供者、类型、条件及其他分层列匹配。只要汇总就停在两张表。
 
+### 课题列名不同
+
+`--by` 和 `--metadata` 用实际列名，汇总表保留原名。接差异检验时显式对应供者、细胞类型和条件。例如已核对 `patient`、`cellclass`、`treatment` 分别对应这三项，配对汇总用 `--by patient cellclass treatment`，核对表时按这三列取值。检验命令加 `--donor-col patient --cell-type-col cellclass --condition-col treatment`，`--cell-type pDC` 仍是要分析的取值。检验输出样本表使用 `donor`、`cell_type`、`condition`，不改源表。簇号不能直接当成已审定的类型。
+
 ## 配对比较
 
 用 `pre` 作参照，按供者、细胞类型、条件汇总再查缺组。供者号和特征 ID 按文本读，保留 `01` 等前导零。
 
-```sh
-python scripts/omics_pseudobulk.py cells.h5ad --by donor cell_type condition --layer counts --outdir paired
+```powershell
+& $py -X utf8 "$skill/scripts/omics_pseudobulk.py" cells.h5ad --by donor cell_type condition --layer counts --outdir paired
 ```
-
-检查实测组和完整供者清单。一个条件缺 pDC 时，区分整样本缺失、未检出、注释与过滤。该组表达不可填零。只在设计允许分析完整对时同步选取计数列和样本行，按 `pseudobulk_id` 对齐，注明排除、选择偏倚及剩余对数。残缺配对要全部纳入时另选模型。每组至少两位独立供者只是脚本下限。下例仅对已核对且每人两条件各一行的表运行。
-
-```sh
-python scripts/omics_de.py counts paired/counts.csv paired/samples.csv --cell-type pDC --reference pre --test post --paired --outdir de-paired
-```
-
-正效应为 post 更高。独立设计不能接重复供者。
 
 ### 缺组时核对原表
 
-只有研究问题允许限定于完整对时，才可另存子集。不要默认删人。这里的计数是每位供者各条件下的**样本行数**，不是表达量。与原始供者名单比对，两个条件都未检出该类型的人不会出现在表内。
+按供者统计各条件的样本行数，与原始名单比对。两次均未检出该类型的人不会出现在交叉表里。已核对且人群已定可直接[做配对检验](#人群确定后检验)。
 
 ```python
 from pathlib import Path
@@ -44,11 +40,21 @@ import pandas as pd
 
 pb = Path("paired")
 groups = pd.read_csv(pb / "samples.csv", dtype=str, keep_default_na=False)
+# 原名和标准名同时存在时先核实差异。仅名称不同时，按实际对应关系改名，例如
+# groups = groups.rename(columns={"patient": "donor", "cellclass": "cell_type", "treatment": "condition"})
+assert groups.columns.is_unique, "核对列名映射，避免同名列"
 s = groups[(groups.cell_type == "pDC") & groups.condition.isin(["pre", "post"])]
 n = pd.crosstab(s.donor, s.condition).reindex(columns=["pre", "post"], fill_value=0)
-print(n.loc[~n.eq(1).all(axis=1)])  # 先查缺组与重复，定下可分析的人群
+print(n.loc[~n.eq(1).all(axis=1)])
+```
 
-# 仅当设计允许完整对、编号已核实且无重复时执行以下部分
+**只问第一步或尚未确定纳入谁，答到这里。** 命令仅给汇总与核对。后续用一句话说明继续条件，不附筛选或检验命令。缺 pDC 时先排查整样本缺失、未检出、注释与过滤，不填零。要保留残缺配对需另选模型。
+
+### 仅在确认排除缺组后另存完整对
+
+若研究设计允许只看完整对，且供者编号已核实，按 `pseudobulk_id` 同步筛计数列与样本行。注明排除、偏倚和剩余对数。沿用上面变量。
+
+```python
 assert n.le(1).all().all()
 ids = n.index[n.eq(1).all(axis=1)]
 assert len(ids) >= 2
@@ -60,7 +66,15 @@ x.loc[:, s.pseudobulk_id].to_csv(out / "counts.csv")
 s.to_csv(out / "samples.csv", index=False)
 ```
 
-在 `complete` 上检验时，把配对命令中的**两个**输入文件都切到这个新目录，输出另选空目录。只核对数据时停在交叉表。
+### 人群确定后检验
+
+仅对已核对且每人两条件各一行的表运行。两位供者只是脚本下限。完整对另存到 `complete` 时，两个输入都切到该目录。已改为标准列名的子集无需再传列名参数。
+
+```powershell
+& $py -X utf8 "$skill/scripts/omics_de.py" counts paired/counts.csv paired/samples.csv --cell-type pDC --reference pre --test post --paired --outdir de-paired
+```
+
+正效应为 post 更高。独立设计不能接重复供者。
 
 ## 表达差异检验
 
@@ -70,8 +84,8 @@ s.to_csv(out / "samples.csv", index=False)
 
 用 [PyDESeq2](differential.md#python-计数差异) 分析同一组表。
 
-```sh
-python scripts/omics_de.py counts pb/counts.csv pb/samples.csv --cell-type pDC --reference young --test old --outdir de-py
+```powershell
+& $py -X utf8 "$skill/scripts/omics_de.py" counts pb/counts.csv pb/samples.csv --cell-type pDC --reference young --test old --outdir de-py
 ```
 
 **评估**　正效应表示 old 高于 young。结合[结果表和诊断图](differential.md#bulk-转录)回看各供者。每次只校正当前比较内的检验。大类变化可能来自亚型组成，必要时在相同阶段内重比。多物种分开分析后按[同源映射](databases.md#查基因与证据)对照方向。

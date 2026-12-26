@@ -12,7 +12,7 @@ sacct --array -nP -j 12345 -o JobID,State,ExitCode,DerivedExitCode
 要核对一批任务，用[只读汇总](../scripts/slurm_accounting.py)处理以上四列的原始输出。若有提交清单，用 `--expected expected.txt`，每行一个真实任务号，如 `12345_7`。没有清单就去掉该参数。
 
 ```powershell
-py -3.12 -X utf8 scripts/slurm_accounting.py sacct.txt --expected expected.txt
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/slurm_accounting.py" sacct.txt --expected expected.txt
 ```
 
 `observed` 按任务数，子步骤不另算。先看 `missing`、`unexpected` 和 `inspect`。查不到先核对集群、时间窗与记账延迟。父行即使是 `COMPLETED 0:0`，仍可能有非零[派生退出码](https://slurm.schedmd.com/job_exit_code.html)或失败步骤。按具体步骤回查日志与脚本是否传回错误，区分[内存不足、超时和取消](https://slurm.schedmd.com/job_state_codes.html)。汇总只覆盖能读到的记录，`completed` 还须对照预期产物和结果表，不能直接据此重投或宣称实验有效。
