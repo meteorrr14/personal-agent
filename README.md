@@ -325,7 +325,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 许可范围
 
-本仓库的原创代码和文档采用 [MIT + No Capture License 1.1](LICENSE)（`LicenseRef-MITNC-1.1`）。源码公开。未被条款排除的使用者可以修改、分发和商用，复制或分发时须保留版权声明、完整许可及相关标识。该许可不属于 OSI 认可的开源许可。
+本仓库的原创代码和文档采用 [MIT + No Capture License 1.1](LICENSE)（`LicenseRef-MITNC-1.1`）。本许可不改变仓库访问权限。已取得副本且未被条款排除的使用者可以修改、分发和商用，复制或分发时须保留版权声明、完整许可及相关标识。该许可不属于 OSI 认可的开源许可。
 
 NC 指 No Capture。第 2 条根据公开作品训练、科研能力限制和模型访问条件等行为界定被排除方，并规定例外与恢复条件。具体范围以[仓库许可原文](LICENSE)为准。[上游版本说明](https://github.com/the-shop/mitnc/blob/v1.1/README.md)
 
