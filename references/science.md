@@ -1,6 +1,6 @@
 # 科研数据库
 
-[检索论文](#查文献与版本) · [核实发表](#核对预印本版本) · [基因与同源](#查基因与证据) · [表达、调控与通路](#表达与调控通路) · [离线富集](#候选列表与本地富集)
+[检索论文](#查文献与版本) · [核实发表](#核对预印本版本) · [撤稿与更正](#撤稿与更正核查) · [基因与同源](#查基因与证据) · [表达、调控与通路](#表达与调控通路) · [离线富集](#候选列表与本地富集)
 
 只外查公开或获准检索的标识与关键词。病例、样本、矩阵、内部排名和未公开的设计留在本机。按来源区分查询失败 `errors`、不适用 `skipped` 和查无结果。给出可追溯的 ID 或原文链接。
 
@@ -26,6 +26,21 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" prepri
 ```
 
 用各版公开题名和作者交叉查 Crossref、出版社、PubMed 或正式论文集，平台无关联也查。凭明确的版本链接或一致的作者、研究内容与数据核实同一工作。仅同名、录用消息、会议摘要或预印本新版不足以认定转正。返回正式出处或未确认的原因，查重失败单独注明。仅查询时到此为止。
+
+## 撤稿与更正核查
+
+先锁定引用版本。用一个公开 PMID 或 DOI [查出版后变化](../scripts/science_status.py)，预印本与期刊版分开核对。
+
+```powershell
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" status 19717156
+```
+
+按 [PubMed 关联规则](https://www.nlm.nih.gov/bsd/policy/errata.html)与 [Crossref 方向](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/)看各自的 `records`。`updated_by` 列出针对当前论文的通知，`updates` 指当前记录更新了哪些旧文。PubMed 的 `flags` 还会区分撤稿原文与撤稿通知。Crossref 的 `same_doi` 表示原标识下有更新，不能当成另一篇通知。
+
+- `review_links` 先核题名和方向，读出版方通知。已撤论文不支撑原论断。有关注声明时说明未决风险并另找依据。更正时查受影响的图表、数值及修订后的结论，再判断引用句能否保留。
+- `no_indexed_notice` 只表示两库本次均查到题录且未见相关标记。`unverified` 表示未见标记且覆盖不足。任何结果均检查 `unavailable`（无匹配或缺 DOI）和 `errors`（查询失败、匹配有歧义等），关键论断还要核对期刊原页。
+
+**公开实例**　[原文 19717156](https://pubmed.ncbi.nlm.nih.gov/19717156/) 的 `RetractionIn` 指向[通知 27326436](https://pubmed.ncbi.nlm.nih.gov/27326436/)，反查通知为 `RetractionOf`。实测 Crossref 的出版商记录标为 `erratum`，Retraction Watch 另有同 DOI 撤稿标记。两者都保留，不能据单条标签把撤稿降为勘误。
 
 ## 查基因与证据
 

@@ -13,6 +13,7 @@ import science_enrichment
 import science_gene
 import science_papers
 import science_regulation
+import science_status
 
 
 PROVIDERS = {**science_evidence.PROVIDERS, **science_regulation.PROVIDERS}
@@ -126,6 +127,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     science_papers.add_commands(commands)
+    status = commands.add_parser("status", help="Check PubMed and Crossref for publication notices")
+    status.add_argument("identifier", help="One public PMID or DOI")
+    status.set_defaults(run=lambda a: science_status.paper_status(a.identifier))
     gene = commands.add_parser("gene", help="Resolve gene and fetch selected annotations")
     inputs = gene.add_mutually_exclusive_group(required=True)
     inputs.add_argument("symbol", nargs="?")

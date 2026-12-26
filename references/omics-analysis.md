@@ -6,49 +6,72 @@
 
 ## 轨迹与谱系
 
-已有连续状态且各阶段有可比样本，先检查状态间是否连通。仅有离散群或单个队列支撑的断点时，报告分群和证据缺口。起点须有独立依据，不能从希望得到的趋势倒推。
+先在可比的群和样本里检查状态是否连续、各供者覆盖哪些阶段。只有离散群、断点仅靠一个批次连接或缺少起点依据时，先报告连通性。用已知早期阶段、采样时间或独立标记选候选根 `root_id`，记录依据和建图条件。沿用原始细胞键，子集或重排行后重新定位，不能沿用旧行号。
 
-**R**　按 [Monocle 3 教程](https://cole-trapnell-lab.github.io/monocle3/docs/trajectories/)在已完成 UMAP、聚类与分区的 `cds` 上学习主图。仅在有独立起点依据时排序。例中 `root_id` 是当前连通分区内的唯一细胞键。
+### R 拟时序
+
+从完成 UMAP、聚类与分区的 Monocle 3 对象 `cds` 开始。[学习主图](https://cole-trapnell-lab.github.io/monocle3/docs/trajectories/)后用 [R 函数](../scripts/omics_trajectory.R)换根复算。下面假设分化路径不闭环。指定的[根细胞映射到主图节点](https://github.com/cole-trapnell-lab/monocle3/blob/master/R/order_cells.R#L118-L126)，该细胞的值未必恰好为零。
 
 ```r
-cds <- monocle3::learn_graph(cds)
-cds <- monocle3::order_cells(cds, root_cells = root_id)
-pt <- monocle3::pseudotime(cds)
-table(is.finite(pt))
-monocle3::plot_cells(cds, color_cells_by = "pseudotime")
+source("scripts/omics_trajectory.R")
+cds <- monocle3::learn_graph(cds, close_loop = FALSE)
+order_r <- monocle_cells(cds, root_id)
+print(table(order_r$partition, is.finite(order_r$pseudotime)))
+cds$time_r <- order_r$pseudotime
+print(monocle3::plot_cells(cds, color_cells_by = "time_r", label_cell_groups = FALSE))
+write.csv(order_r, "monocle.csv", row.names = FALSE)
 ```
 
-未连通的分区可能没有有限值。单独标记这些细胞，勿填成末端。
+### Python 拟时序
 
-**Python**　参考 [Scanpy 小鼠造血教程](https://scanpy.readthedocs.io/en/stable/tutorials/trajectories/paga-paul15.html)。在已有邻居图的 AnnData 对象 `adata` 上，用分类列 `state` 看 PAGA 连通性。只有确定起点且当前子图连通时，才用已核实的唯一细胞键 `root_id` 跑 DPT。图示要求已有 UMAP 和供者列 `donor`。
+从已有近邻图的 `adata` 开始。参考 [Scanpy 小鼠造血教程](https://scanpy.scverse.org/en/stable/tutorials/trajectories/paga-paul15.html)，用分类列 `state` 做 PAGA 看连接。[Python 函数](../scripts/omics_trajectory.py)只在根所在的连通分量计算扩散映射和 [DPT](https://scanpy.scverse.org/en/stable/api/generated/scanpy.tl.dpt.html)，两步使用相同维数。若使用自定义图，两步传同一 `neighbors_key`。绘图需要已有 UMAP。
 
 ```python
 import scanpy as sc
+from scripts.omics_trajectory import dpt_cells
+
 sc.tl.paga(adata, groups="state")
 sc.pl.paga(adata, color="state")
-# 以下只在方向有依据时执行
-adata.uns["iroot"] = adata.obs_names.get_loc(root_id)
-sc.tl.diffmap(adata)
-sc.tl.dpt(adata)
-sc.pl.umap(adata, color=["state", "donor", "dpt_pseudotime"])
+order_py = dpt_cells(adata, root_id, n_dcs=10)
+adata.obs["time_py"] = order_py.set_index("cell_id")["pseudotime"]
+sc.pl.umap(adata, color=["state", "time_py"])
+order_py.to_csv("dpt.csv", index=False)
 ```
 
-**混用与评估**　按细胞键传递供者、分区或分支、起点、算法和拟时序。同一批细胞可比较分支内排序，Monocle 3 和 DPT 的时间值不能直接拼接。按供者看阶段覆盖，变更合理起点或移去主导队列后复核顺序。方向不稳只报连通性。拟时序是相对顺序，不能据此认定祖先和后代。
+### 分支内排序比较
 
-**两种排序出现分歧时**　参考 [Theis Lab 成人骨髓例](https://www.sc-best-practices.org/trajectories/pseudotemporal/)，区分本次计算的 DPT 和数据自带的 Palantir。对照起点与建图条件，先报各群缺失或不可达数，再看同一分支共同可排序细胞的分布。下例的 `branch` 是已按细胞键对齐、选好分支的观测表，列名沿用教程。
+两端都保留 `cell_id`、`method`、`root_id`、`partition` 和 `pseudotime`。分区编号仅在各自方法内有效。没有根的分区保留缺失，不能填成末端。用已核实的同一分支细胞键 `branch_ids` 选定范围，按键带回供者和阶段。跨方法或换根时只比较共同有有限值的细胞，原始时间值不可直接拼接。
+
+任选一端比较，两端都按[平均秩计算 Spearman 相关](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html)，将秩除以共同可排序的细胞数。只换根时直接传两次的结果。跨语言时传下面用到的 CSV。
+
+**在 R 中比较**　已有 `order_r` 时读 Python 表，`branch_ids` 为该分支细胞 ID 向量。
+
+```r
+source("scripts/omics_trajectory.R")
+order_py <- read.csv("dpt.csv", colClasses = c(cell_id = "character", root_id = "character"))
+res <- compare_orders(order_r, order_py, branch_ids)
+print(with(res$check, table(left_status, right_status)))
+print(res$rho)
+```
+
+**在 Python 中比较**　已有 `order_py` 时读 R 表。
 
 ```python
-import numpy as np
-pt = branch[["dpt_pseudotime", "palantir_pseudotime"]]
-pt = pt.where(np.isfinite(pt))
-print(pt.isna().groupby(branch["clusters"], observed=True).sum())
-shared = pt.dropna()
-print(shared.rank(pct=True).groupby(branch["clusters"], observed=True).median())
+import pandas as pd
+from scripts.omics_trajectory import compare_orders
+
+order_r = pd.read_csv("monocle.csv", dtype={"cell_id": str, "root_id": str},
+                      keep_default_na=False, na_values={"pseudotime": ["NA", ""]})
+check, rho = compare_orders(order_r, order_py, branch_ids)
+print(pd.crosstab(check.left_status, check.right_status), rho)
+print(check[["left_rank", "right_rank"]].groupby(adata.obs["state"], observed=True).median())
 ```
 
-若某群只在一种排序中靠后，按群画两列小提琴图，检查少数离群细胞、图上断点及换起点后的差异。缺少独立依据时保留分歧。
+先查未入表（`absent`）和无有限值（`nonfinite`）是否集中在某群，再读 Spearman 相关与群内秩分布。某群位置分歧时按阶段画小提琴图，换另一合理的根或移去主导队列重建图。方向不稳只报告连接。参考 [Theis Lab 骨髓例](https://www.sc-best-practices.org/trajectories/pseudotemporal/)比较本次 DPT 与预计算的 Palantir 时，注明建图和起点可能不同。排序一致也不能据此认定亲缘关系。
 
-本机用 Scanpy 1.12.6 和 igraph 1.0.0 试跑了 180 个模拟细胞、三个连续状态。PAGA 和 DPT 均可出图，所有拟时序值有限，起点为 0。绘图使用预置二维坐标，未验证 UMAP 拟合或真实谱系方向。
+**公开数据实测**　从 [Paul 等的小鼠数据](https://pubmed.ncbi.nlm.nih.gov/26627738/)（`sc.datasets.paul15()`）按原注释选 7MEP 与 1–6Ery，共 1,262 个细胞。全体预置根位置 840 原为 W37022，取子集后同一位置成了 W38144。演示改用 7MEP 中的 W31105。每细胞归一到 10,000 后取 log1p，以 20 个主成分、15 个邻居建图。Scanpy 1.12.6 生成的 UMAP 也交给 Monocle 3 1.4.26 聚类和建主图，随机种子为 0。
+
+倒序传表后 1,262 个细胞均可排序。R 和 Python 对两张表算出的逐细胞相对秩一致，两个算法间的 ρ 为 0.925。1Ery 的秩中位数分别为 0.647（Monocle 3）和 0.907（DPT）。换 7MEP 中的 W31121 为根，各自与原排序的 ρ 为 0.99996 和 0.99898。这里复用了同一数据及嵌入，结果仅用于核对交接和起点敏感性。
 
 **其他证据。** 有对齐的剪接与未剪接计数才考虑 [scVelo](https://scvelo.readthedocs.io/en/stable/VelocityBasics.html)，先看各群剪接比例，再结合相图检查流线方向。已有转移矩阵和终末状态可参考 [CellRank](https://cellrank.readthedocs.io/en/stable/notebooks/tutorials/estimators/700_fate_probabilities.html) 比较命运概率，注明所依赖的方向模型。要回答克隆亲缘问题，先找独立的[谱系记录](omics-catalog.md#轨迹与谱系)。
 
@@ -240,58 +263,55 @@ python scripts/omics_de.py log2-protein log2.csv samples.csv --reference A --tes
 
 ## 统计与建模
 
-先界定要泛化到新个体、新队列还是后续时间。多个观测来自同一供者时按供者留出。跨队列验证先排重再留整队列，预测未来按时间分割。无法独立留出时只报告开发结果。
+先界定要泛化到新个体、新队列还是后续时间。多个观测来自同一供者时按供者留出。跨队列验证先排重再留整队列，预测未来按时间分割。无法独立留出时只报告开发结果。比较条件效应前先看[批次与分组能否分开估计](research.md#批次与分组)。
 
-以下示例只做一轮三折，`d` 每行一个样本，`sample_id` 唯一，`donor` 可重复，两列均为完整的文本编号。任选一端生成 `folds.tsv`，另一端直接复用。同一随机种子不能保证跨语言分折一致。
+以下只做一轮完整交叉验证，每个样本恰好测试一次。`d` 每行一个样本，`sample_id` 唯一，`donor` 可重复，两列用完整的文本编号，保留前导零。每个分析方案使用自己的工作目录和分折表，折数不超过供者数。任选一端生成一次 `folds.tsv`，接手或复算时直接读这份表。相同种子不能保证跨语言分折一致。
 
-**R**　用 [group_vfold_cv](https://rsample.tidymodels.org/reference/group_vfold_cv.html) 按供者生成留出表。
+### R 供者分折
 
-```r
-set.seed(42)
-cv <- rsample::group_vfold_cv(d, group = donor, v = 3)
-folds <- do.call(rbind, lapply(seq_along(cv$splits), function(i) {
-    x <- rsample::assessment(cv$splits[[i]])
-    data.frame(sample_id = x$sample_id, donor = x$donor, fold = i - 1L)
-}))
-write.table(folds, "folds.tsv", sep = "\t", row.names = FALSE, quote = FALSE)
-```
-
-**Python**　用 [GroupKFold](https://scikit-learn.org/stable/modules/cross_validation.html) 按供者分折。
-
-```python
-from sklearn.model_selection import GroupKFold
-cv = GroupKFold(n_splits=3)
-folds = d[["sample_id", "donor"]].reset_index(drop=True)
-for i, (_, test) in enumerate(cv.split(d, groups=d["donor"])):
-    folds.loc[test, "fold"] = i
-folds["fold"] = folds["fold"].astype(int)
-folds.to_csv("folds.tsv", sep="\t", index=False)
-```
-
-**混用**　收到对方的分折表时只执行对应的读入步骤。按样本 ID 重排，并检查供者与样本的对应关系，再用表内折号留出。Python 用 [PredefinedSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.PredefinedSplit.html)，R 中 `test_rows` 逐折保存测试行号。
-
-```python
-from sklearn.model_selection import PredefinedSplit
-import pandas as pd
-f = pd.read_csv("folds.tsv", sep="\t", dtype={"sample_id": str, "donor": str})
-f = f.set_index("sample_id", verify_integrity=True).loc[d["sample_id"]]
-assert f["donor"].tolist() == d["donor"].tolist()
-assert f.groupby("donor")["fold"].nunique().eq(1).all()
-cv = PredefinedSplit(f["fold"].to_numpy())
-```
+用 [rsample](https://rsample.tidymodels.org/reference/group_vfold_cv.html) 分组。[R 函数](../scripts/model_eval.R)按样本 ID 对齐分折表并检查供者归属。
 
 ```r
-f <- read.delim("folds.tsv", colClasses = c("character", "character", "integer"))
-stopifnot(!anyDuplicated(f$sample_id))
-f <- f[match(d$sample_id, f$sample_id), ]
-stopifnot(identical(f$donor, d$donor), !anyNA(f$fold),
-          all(tapply(f$fold, f$donor, function(z) length(unique(z))) == 1))
+source("scripts/model_eval.R")
+if (!file.exists("folds.tsv")) {
+    set.seed(42)
+    f <- donor_folds(d, n_splits = 5)
+    write.table(f, "folds.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+}
+f <- donor_folds(d, read.delim("folds.tsv", colClasses = "character"))
 test_rows <- split(seq_len(nrow(d)), f$fold)
+for (test in test_rows) {
+    train <- setdiff(seq_len(nrow(d)), test)
+    # 在 d[train, ] 拟合，再在 d[test, ] 上评估
+}
 ```
 
-本机用 9 名供者、18 个模拟样本做过 R 与 Python 双向交接。打乱行序后每折仍有 6 个测试样本，训练与测试没有供者重叠。
+### Python 供者分折
 
-按[官方分折图示例](https://scikit-learn.org/stable/auto_examples/model_selection/plot_cv_indices.html) 画样本归属，检查训练与测试的个体重叠及各折类别覆盖。标准化、特征选择和调参只在对应训练集完成。固定比较口径，报告[逐折和逐种子结果](research.md#模型评测与排名)。
+用 [GroupKFold](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html) 建表。[Python 函数](../scripts/model_eval.py)按当前行序还原测试折，行号交给 `iloc`。
+
+```python
+from pathlib import Path
+import pandas as pd
+from sklearn.model_selection import PredefinedSplit
+from scripts.model_eval import donor_folds
+
+if not Path("folds.tsv").exists():
+    f = donor_folds(d, n_splits=5)
+    f.to_csv("folds.tsv", sep="\t", index=False)
+f = donor_folds(d, pd.read_csv("folds.tsv", sep="\t", dtype=str, keep_default_na=False))
+cv = PredefinedSplit(f["fold"].to_numpy())
+for train, test in cv.split():
+    train_data, test_data = d.iloc[train], d.iloc[test]
+```
+
+### 交接与评估
+
+两端拒绝多余或缺失的样本、供者归属改变、同一供者拆到多折和负折号。[PredefinedSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.PredefinedSplit.html) 把 `-1` 留作仅训练，R 的 `split` 会把它单列作测试折。确需固定训练样本时单独定义训练名单与测试分母。
+
+按[分折图](https://scikit-learn.org/stable/auto_examples/model_selection/plot_cv_indices.html)查供者有无重叠、每折的供者数和类别覆盖。测试折缺少某类时注明哪些指标无法计算。[标准化、特征筛选](https://scikit-learn.org/stable/common_pitfalls.html)只在训练集学习，固定变换后应用到测试集。需要调参时在外层训练集内再按同样的独立单位做[内层验证](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html)，外层测试集只用于评估。按折、按种子报告[同条件排名与差值](research.md#模型评测与排名)。
+
+**公开数据实测**　用 [ChickWeight](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/ChickWeight.html) 的 50 个个体、578 条重复测量模拟分组。R 与 Python 分别建五折表并交给另一端，打乱行序后每折仍各留出 10 个个体。将个体 `001` 的 12 行设为 `-1` 会让原生 Python 划分少测 12 行，两个接收函数都会拦下这张表。
 
 ### 异质图对照
 

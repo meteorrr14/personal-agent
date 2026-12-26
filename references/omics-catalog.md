@@ -73,7 +73,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 轨迹与谱系
 
-[判断连通性、起点和方向证据](omics-analysis.md#轨迹与谱系)
+[判断连通性、起点和方向证据](omics-analysis.md#轨迹与谱系) · [比较分支内排序](omics-analysis.md#分支内排序比较)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -226,7 +226,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 统计与建模
 
-[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模) · [异质图对照](omics-analysis.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
+[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模) · [比较同一候选池的排名](research.md#固定候选池比较排名) · [异质图对照](omics-analysis.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

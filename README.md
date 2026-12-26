@@ -20,7 +20,7 @@
 | | [重构问题与改写任务](references/research.md#问题重构与改写) | 用 Reframe 澄清目标，用 Sharpen 改写提问，停在执行前。 | 流程 |
 | | [方案追问](references/research.md#方案追问) | 逐轮厘清影响设计的取舍，区分已定事项和假设。 | 流程 |
 | 比较实验 | [实验设计与统计](references/research.md#实验设计与统计) | 选独立单位、对照、配对和留出方式，识别混杂与泄漏。 | 流程＋扩展 |
-| | [模型评测与排名](references/research.md#模型评测与排名) | 对齐候选池、预算和种子，区分全局与分支内排名。 | 流程＋扩展 |
+| | [模型评测与排名](references/research.md#模型评测与排名) | 按[供者分折](references/omics-analysis.md#统计与建模)，[比较同一候选池的排名](references/research.md#固定候选池比较排名)，报告并列时的命中范围。 | 工具＋流程 |
 | | [独立验证与结论边界](references/research.md#独立验证与结论边界) | 排除重复队列和训练先验，区分关联、预测与因果。 | 流程 |
 
 [返回目录](#功能目录)
@@ -37,6 +37,7 @@
 | | [补全文](references/reading.md#补全文) | 复用已有附件，缺正文时核对版本后补入。 | 流程＋扩展 |
 | | [预印本周检](references/reading.md#预印本周检) | 发表后更新题录，核实正式全文后再处理旧件，保护批注。 | 工具＋扩展 |
 | 阅读核验 | [原图与正文精读](references/reading.md#从图到结论) | 定位原页、图注与结果段，按指定范围解释。 | 流程＋扩展 |
+| | [撤稿、更正与关注声明](references/science.md#撤稿与更正核查) | 按 PMID 或 DOI 对照 PubMed 与 Crossref，辨认原文和通知，标出查询缺口。 | 只读工具 |
 | | [引用核验](references/reading.md#核对引用) | 核实文献、所引版本及原文能否支持引用句。 | 流程＋扩展 |
 | 数据库 | [基因、蛋白与同源](references/science.md#查基因与证据) | 按物种解析符号、ID、蛋白条目及跨物种对应。 | 工具 |
 | | [表达、调控与通路](references/science.md#表达与调控通路) | 联查组织表达、结合证据、关联与功能注释。 | 工具 |
@@ -67,12 +68,12 @@
 | | [空间域与空间变化](references/spatial.md#空间域与空间变化) | BANKSY | Banksy_py、Squidpy | 点位、域标签与邻域尺度 |
 | | [切片内邻域](references/spatial.md#切片内邻域) | [片内置换](references/spatial.md#r-片内邻域) | [切片与分区置换](references/spatial.md#python-片内邻域) | 边表、置换范围与[诊断图](references/spatial.md#邻域诊断图) |
 | 下游分析 | [候选与富集](references/science.md#候选列表与本地富集) | [phyper](references/science.md#r-本地富集) | [离线 ORA](references/science.md#python-本地富集) | 候选、背景与同一 GMT |
-| | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | Monocle 3 | PAGA、DPT | 分支、起点和顺序 |
+| | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | [Monocle 3](references/omics-analysis.md#r-拟时序) | [PAGA、DPT](references/omics-analysis.md#python-拟时序) | 固定根细胞，比较[分支内排序](references/omics-analysis.md#分支内排序比较) |
 | | [调控与通讯](references/omics-analysis.md#调控与通讯) | AUCell、LIANA R | decoupler、LIANA | [集合活性](references/omics-analysis.md#基因集活性)、[按样本通讯](references/omics-analysis.md#细胞间表达关联) |
 | 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | Seurat WNN、Signac | muon、Scirpy | [配对细胞](references/omics-analysis.md#同细胞-rna-与蛋白)、[峰与深度](references/omics-analysis.md#独立-scatac) |
 | | [bulk 转录](references/omics-analysis.md#bulk-转录) | [edgeR](references/omics-analysis.md#r-计数差异) | [PyDESeq2](references/omics-analysis.md#python-计数差异) | [对比方向、过滤与校正](references/omics-analysis.md#计数交接与评估) |
 | | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | [limma](references/omics-analysis.md#r-蛋白差异) | [pylimma](references/omics-analysis.md#python-蛋白差异) | [强度量纲与缺失](references/omics-analysis.md#蛋白交接与评估) |
-| | [统计与建模](references/omics-analysis.md#统计与建模) | rsample | scikit-learn | 按供者划分、[异质图对照](references/omics-analysis.md#异质图对照) |
+| | [统计与建模](references/omics-analysis.md#统计与建模) | [rsample](references/omics-analysis.md#r-供者分折) | [scikit-learn](references/omics-analysis.md#python-供者分折) | [批次混杂](references/research.md#批次与分组)、分折交接、[异质图对照](references/omics-analysis.md#异质图对照) |
 
 [蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
 
@@ -84,6 +85,7 @@
 | 写稿 | [论文结构与论证](references/research.md#论文结构与论证) | 把贡献对应到方法、对照和图表，指出论证缺口。 | 流程＋扩展 |
 | | [论文润色与修订](references/research.md#论文润色与修订) | 只改指定部分，保留原意、事实与限定语。 | 流程＋扩展 |
 | 图表 | [科研绘图与展示](references/research.md#科研绘图与展示) | 局部改源稿、核对导出效果，按需整理 PPT 分类表。 | 流程＋扩展 |
+| | [投稿前核对 PDF](references/research.md#投稿前核对-pdf) | [按排版宽度检查](scripts/figure_pdf.py)字号和位图分辨率，用 R 或 Python 重新导出。 | 只读工具＋流程 |
 | 评审 | [模拟审稿与意见复核](references/research.md#模拟审稿与意见复核) | 独立评审或回查已有意见，标明证据和结论影响。 | 流程＋扩展 |
 
 [返回目录](#功能目录)
@@ -173,6 +175,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 ```sh
 python scripts/science.py gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte --zotero
 python scripts/science.py papers "hematopoietic aging" --limit 2
+python scripts/science.py status 19717156
 ```
 
 例中的 `--zotero` 会直接用查到的论文在本机只读查重，也支持批量基因。不同基因命中同一篇文章时保留各自的关联，判断独立证据时只算一次。未配置本机库可去掉该参数。
@@ -207,6 +210,7 @@ if (-not $env:PROCESSOR_ARCHITECTURE) {
 | 逐细胞指标和汇总 | scuttle 1.18.0、Matrix 1.7-5 |
 | RNA 与蛋白差异 | edgeR 4.6.3、limma 3.64.3 |
 | 分群、整合与点图 | Seurat 5.5.1、SeuratObject 5.4.0 |
+| 拟时序与供者分折 | monocle3 1.4.26、rsample 1.3.2 |
 | 空间邻域 | spatstat.geom 3.8.1，公开例子另用 spatstat.data 3.1.9 |
 
 空液滴、双细胞、注释与空间模型按指南另配相应包。先查所选分支的验证范围。
@@ -225,6 +229,8 @@ uv pip install --python $py -r scripts/requirements-omics.txt
 
 指南示例中的 `python` 指所选环境的解释器，PowerShell 可替换成 `& $py`。文件固定了这套示例直接使用的包版本。CellBender、CellTypist、pertpy、空间建模和深度学习工具按需独立配置，不随这套环境安装。
 
+[投稿图检查](references/research.md#投稿前核对-pdf)另用装有 PyMuPDF 的 Python，本机用 Python 3.12 和 PyMuPDF 1.28.2 试过，不依赖组学环境。
+
 ### 工具与验证
 
 下表列出已落成独立脚本的模块。点击 R 或 Python 看源文件，点任务名看使用方式。实测范围只覆盖写明的数据和环节。
@@ -238,9 +244,11 @@ uv pip install --python $py -r scripts/requirements-omics.txt
 | [pseudobulk](references/single-cell.md#pseudobulk-汇总) | [Matrix](scripts/omics_pseudobulk.R) | [AnnData](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 计数和样本表逐项一致。Python 另核过公开子集 18,926 个基因的 20 列汇总 |
 | [RNA](references/omics-analysis.md#bulk-转录)与[蛋白差异](references/omics-analysis.md#蛋白丰度) | [edgeR、limma](scripts/omics_de.R) | [PyDESeq2、pylimma](scripts/omics_de.py) | 测过两独立组和 8 对完整配对。配对模拟中 80 个预设 RNA 效应方向均正确，600 个蛋白的两端效应最大绝对差小于 10⁻¹⁴。未验证显著性校准 |
 | [切片内邻域](references/spatial.md#切片内邻域) | [spatstat.geom](scripts/omics_spatial.R) | [SciPy](scripts/omics_spatial.py) | [公开视网膜坐标](references/spatial.md#用公开坐标复核两端) 294 个细胞，在 40 µm 内两端与穷举均得 173 条无向边、142 条异型边。另测了三种分区方式 |
+| [拟时序](references/omics-analysis.md#分支内排序比较) | [Monocle 3](scripts/omics_trajectory.R) | [Scanpy DPT](scripts/omics_trajectory.py) | Paul15 小鼠造血子集共 1,262 个细胞。按细胞 ID 对齐后分支内秩相关为 0.925，R 复用了 Scanpy 的 UMAP |
+| [供者分折与排名](references/omics-analysis.md#统计与建模) | [rsample 与排名](scripts/model_eval.R) | [scikit-learn 与排名](scripts/model_eval.py) | ChickWeight 的 50 个个体、578 次观测双向交接五折表。另用[并列例子](references/research.md#固定候选池比较排名)核对两端命中上下界 |
 | [本地富集](references/science.md#候选列表与本地富集) | [phyper](scripts/science_enrichment.R) | [离线 ORA](scripts/science_enrichment.py) | 同一小型 GMT 中三个受检集合，两端 BH 校正一致，零命中集合计入校正 |
 
-[批次整合](references/single-cell.md#批次与整合)另用同一批 320 个模拟细胞分别试跑 RPCA 和 Harmony，计算完成后仍有批次分离。[建模分组](references/omics-analysis.md#统计与建模)用 9 位供者、18 个模拟样本交换分折表后保持同一划分。其余方法的验证范围见各节。按[实践反馈](references/improvement.md#分析任务的实践反馈)分开记录脚本可用性、项目复核和科学结论。
+[批次整合](references/single-cell.md#批次与整合)另用同一批 320 个模拟细胞分别试跑 RPCA 和 Harmony，计算完成后仍有批次分离。其余方法的验证范围见各节。按[实践反馈](references/improvement.md#分析任务的实践反馈)分开记录脚本可用性、项目复核和科学结论。
 
 在仓库根目录按修改范围运行 `python -m unittest discover -s tests` 和对应的 R 测试，例如 `Rscript --vanilla tests/test_omics_cluster.R`。Windows 先参考 [R 环境](#r-环境)。核实所需包均已安装，并检查是否有跳过的测试。
 
