@@ -45,34 +45,34 @@
 
 ### 数据分析
 
-新分析默认用 [Python 环境](#python-环境)。先按问题选任务，再看输入与跳过条件、方法和执行入口。评价图用于决定是否要退回上一步。软件示例、公开数据复算和待验证项见[工具与验证记录](#单细胞与空间组学)。
+先定问题和可用数据，再在每一行选 R 或 Python。可以沿一列做完，也可以从任一步接手。各模块共用一份原则、跳过条件和评估标准。[组装示例](#跨语言组装) · [R 环境](#r-环境) · [Python 环境](#python-环境) · [工具与验证](#工具与验证) · [组学方法库](references/omics-catalog.md)
 
-| 专题 | 任务 | 做到哪一步 | 方式 |
-| --- | --- | --- | --- |
-| 选方法 | [组学方法库](references/omics-catalog.md) | 按问题、输入、平台或软件定位方法与来源。 | 备查 |
-| 单细胞 QC | [读入与质控](references/single-cell.md#接手数据与质控) | 核对样本、数据层和细胞键，按输入确定能做的检测。 | 流程 |
-| | [空液滴与环境 RNA](references/single-cell.md#条码判定与环境-rna) | 区分条码判定和背景校正，未重检明确标出。 | 流程＋扩展 |
-| | [双细胞与异常标记](references/single-cell.md#双细胞与异常标记) | 按实际捕获评估，区分提示、待核与排除。 | 模拟示例 |
-| | [逐组质控与评估图](references/single-cell.md#逐组质控与评估图) | 由 H5AD 算指标，或用[既有逐细胞表](references/single-cell.md#复核已有决定)核对分母、去留与未测项。 | 工具 |
-| 图谱与注释 | [降维与聚类](references/single-cell.md#降维与聚类) | 建未整合对照，检查簇是否由捕获或质量差异主导。 | 模拟示例 |
-| | [批次与整合](references/single-cell.md#批次与整合) | 对照原 PCA 和 Harmony，检查批次效应及生物差异保留。 | 模拟示例 |
-| | [细胞注释与 marker](references/single-cell.md#注释与标记) | 按样本核对簇内外检出率，按需[评估注释](references/single-cell.md#注释方法评估)。 | 工具＋流程 |
-| | [同细胞共检出](references/single-cell.md#同细胞共检出) | 按细胞键统计两个标记的四种检出组合。 | 工具 |
-| | [标记点图](references/single-cell.md#标记点图) | 用 Scanpy 展示检出比例和平均表达，合并亚群后按成员重算。 | 公开示例 |
-| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 从母群按样本计算比例、画图。差异检验另选方法。 | 工具＋流程 |
-| | [pseudobulk 汇总](references/single-cell.md#pseudobulk-汇总) | 按个体、类型和条件汇总原始计数，输出计数表和样本表。 | 工具 |
-| | [表达差异检验](references/single-cell.md#表达差异检验) | 从汇总表选单一类型，核对独立供者后接 PyDESeq2。 | 工具 |
-| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 画[切片覆盖图](references/spatial.md#切片覆盖图)，区分 Visium、HD、[Xenium](references/spatial.md#xenium-标签与点图)和 [CODEX / IMC](references/spatial.md#codex-与-imc)。 | 流程 |
-| | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | 根据观察单位选择映射或反卷积，检查参考覆盖。 | 流程＋扩展 |
-| | [空间域与空间变化](references/spatial.md#空间域与空间变化) | 按问题比较组织分区和空间自相关，核对尺度与边界。 | 流程＋扩展 |
-| | [切片内邻域](references/spatial.md#切片内邻域) | 整片、区内置换或逐区分析，输出[诊断图](references/spatial.md#邻域诊断图)。 | 工具 · 仅模拟 |
-| 下游分析 | [候选基因与富集](references/science.md#候选列表与本地富集) | 本地 GMT 做 ORA，比较实际命中与期望，标出校正范围。 | 工具 |
-| | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | 查连通性和方向依据，区分拟时序与谱系证据。 | 模拟示例 |
-| | [调控与通讯](references/omics-analysis.md#调控与通讯) | 用 decoupler 估计活性，按样本核对通讯证据。 | 流程＋扩展 |
-| 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | 用 muon 分析配对的 RNA 与蛋白或独立 ATAC，见[更多专题](references/omics-catalog.md#多模态与专题)。 | 流程＋扩展 |
-| | [bulk 转录](references/omics-analysis.md#bulk-转录) | 用 PyDESeq2 比较两组原始计数，输出 PCA 和 MA 图。 | 工具 |
-| | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | 核对缺失与量纲，对完整 log2 强度矩阵用 pylimma 比较。 | 工具 |
-| | [统计与建模](references/omics-analysis.md#统计与建模) | 按个体、队列或时间划分，检查泄漏和类别覆盖。 | 流程＋扩展 |
+| 专题 | 任务 | R | Python | 混用时交接 |
+| --- | --- | --- | --- | --- |
+| 单细胞 QC | [接手数据](references/single-cell.md#接手数据与质控) | 计数矩阵、SingleCellExperiment 或 Seurat | AnnData / H5AD | 原始层、基因 ID、捕获与条码 |
+| | [空液滴与环境 RNA](references/single-cell.md#条码判定与环境-rna) | [DropletUtils、SoupX](references/single-cell.md#r-条码判定) | [排名图、CellBender](references/single-cell.md#python-条码判定) | 条码判定、原始与校正层分开 |
+| | [质控指标与图](references/single-cell.md#逐组质控与评估图) | [scuttle](references/single-cell.md#r-逐组质控) | [AnnData](references/single-cell.md#python-逐组质控) | [逐细胞指标表](references/single-cell.md#质控交接) |
+| | [双细胞与标记](references/single-cell.md#双细胞与异常标记) | [scDblFinder](references/single-cell.md#r-双细胞) | [Scrublet](references/single-cell.md#python-双细胞) | 原始评分、方法、标记 |
+| | [复核已有决定](references/single-cell.md#复核已有决定) | [复核表与 PDF](references/single-cell.md#r-复核) | [复核表与 SVG](references/single-cell.md#python-复核) | 去留、提示、检测覆盖 |
+| 图谱 | [降维与聚类](references/single-cell.md#降维与聚类) | Seurat | Scanpy | 细胞键、簇、未整合对照 |
+| | [批次与整合](references/single-cell.md#批次与整合) | RPCA | Harmony | 原表示与校正表示分开 |
+| | [注释与标记](references/single-cell.md#注释与标记) | 分组检出率、SingleR | 标记检出、CellTypist | 注释、未定类型与[评估](references/single-cell.md#注释方法评估) |
+| | [同细胞共检出](references/single-cell.md#同细胞共检出) | 交叉计数 | 双标记脚本 | 四类计数及可测分母 |
+| | [标记点图](references/single-cell.md#标记点图) | Seurat DotPlot | Scanpy DotPlot | 检出比例、颜色定义与分组 |
+| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 分组汇总、propeller | 组成脚本、pertpy | 母群、供者与条件 |
+| | [pseudobulk](references/single-cell.md#pseudobulk-汇总) | [Matrix 汇总](references/single-cell.md#r-汇总) | [AnnData 汇总](references/single-cell.md#python-汇总) | 计数矩阵与样本表 |
+| | [细胞类型内表达](references/single-cell.md#表达差异检验) | [edgeR](references/single-cell.md#r-检验) | [PyDESeq2](references/single-cell.md#python-检验) | 选定类型、供者与方向 |
+| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | Seurat、cytomapper | Squidpy、SpatialData | [覆盖图](references/spatial.md#切片覆盖图)、[Xenium](references/spatial.md#xenium-标签与点图)、[成像掩膜](references/spatial.md#codex-与-imc) |
+| | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | RCTD | cell2location、Stereoscope | 坐标、参考覆盖与估计量 |
+| | [空间域与空间变化](references/spatial.md#空间域与空间变化) | BANKSY | Banksy_py、Squidpy | 点位、域标签与邻域尺度 |
+| | [切片内邻域](references/spatial.md#切片内邻域) | [片内置换](references/spatial.md#r-片内邻域) | [切片与分区置换](references/spatial.md#python-片内邻域) | 边表、置换范围与[诊断图](references/spatial.md#邻域诊断图) |
+| 下游分析 | [候选与富集](references/science.md#候选列表与本地富集) | [phyper](references/science.md#r-本地富集) | [离线 ORA](references/science.md#python-本地富集) | 候选、背景与同一 GMT |
+| | [轨迹与谱系](references/omics-analysis.md#轨迹与谱系) | Monocle 3 | PAGA、DPT | 分支、起点和顺序 |
+| | [调控与通讯](references/omics-analysis.md#调控与通讯) | AUCell、LIANA R | decoupler、LIANA | [集合活性](references/omics-analysis.md#基因集活性)、[按样本通讯](references/omics-analysis.md#细胞间表达关联) |
+| 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | Seurat WNN、Signac | muon、Scirpy | [配对细胞](references/omics-analysis.md#同细胞-rna-与蛋白)、[峰与深度](references/omics-analysis.md#独立-scatac) |
+| | [bulk 转录](references/omics-analysis.md#bulk-转录) | [edgeR](references/omics-analysis.md#r-计数差异) | [PyDESeq2](references/omics-analysis.md#python-计数差异) | [对比方向、过滤与校正](references/omics-analysis.md#计数交接与评估) |
+| | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | [limma](references/omics-analysis.md#r-蛋白差异) | [pylimma](references/omics-analysis.md#python-蛋白差异) | [强度量纲与缺失](references/omics-analysis.md#蛋白交接与评估) |
+| | [统计与建模](references/omics-analysis.md#统计与建模) | rsample | scikit-learn | 按供者固定训练与验证分组 |
 
 [蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
 
@@ -148,7 +148,7 @@
 
 先找相应专题。已有任务补在原指南，独立用途再添一行，链接直接到步骤。跨领域复用同一处做法。新方法先在[方法库](references/omics-catalog.md)登记输入与出处，接入脚本后才标工具，并说明实际验证范围。新来源补到[来源表](#吸纳了哪些项目)。
 
-分析任务按需写清原则与跳过条件、选型依据、可执行步骤、如何评价、诊断图能改变什么决定。优先链接原方法的官方指南、同行评议教程或基准评测。共用的步骤只维护一处。
+分析任务按需写清原则与跳过条件、选型依据、可执行步骤、如何评价、诊断图能改变什么决定。按任务归档，R 与 Python 分列，共享原则和评估，注明交接的字段、单位和验证范围。优先链接原方法的官方指南、同行评议教程或基准评测。共用的步骤只维护一处。
 
 [返回目录](#功能目录)
 
@@ -179,9 +179,27 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 ## 单细胞与空间组学
 
-新组学分析默认 **Python 3.12**。单细胞以 AnnData / Scanpy 为主，多模态用 MuData / muon，绘图优先保留生成代码和可编辑图。RNA 计数、蛋白强度和空间坐标分别按输入选方法。已有课题要求复现、指定工具或没有合适的 Python 实现时，保留原来的 R 入口。改算法要另做对照，不覆盖旧结果。
+[数据分析目录](#数据分析)按任务并排给出 R 和 Python。[方法库](references/omics-catalog.md)另存 146 条上游资料。按用户指定的方法、现有对象、研究设计和已验证代码选择每一步。没有切换需求就沿用已有环境。复现已有结果时保留原算法、参数与输入版本。
 
-[数据分析目录](#数据分析)按任务直达操作。[组学方法库](references/omics-catalog.md)保留 146 条上游资料，按中文用途、软件、平台或输入检索。上游资料中的语言和参数不改变本地默认选择。
+### 跨语言组装
+
+- **R 质控 → Python 聚类**　用 [scuttle](references/single-cell.md#r-逐组质控) 算指标。将 [`cells.tsv` 回填原细胞表](references/single-cell.md#质控交接)，按项目规则确定保留范围，再从同一批细胞的原始计数运行 [Scanpy](references/single-cell.md#降维与聚类)。只有指标表时可以复核，不能重建表达矩阵。
+- **Python 汇总 → R 检验**　用 [AnnData 汇总](references/single-cell.md#python-汇总)，把同一次导出的 `counts.csv` 和 `samples.csv` 直接交给 [edgeR](references/single-cell.md#r-检验)。
+- **R 汇总 → Python 检验**　用 [Matrix 汇总](references/single-cell.md#r-汇总)，两张表原样交给 [PyDESeq2](references/single-cell.md#python-检验)。已有可用汇总表时直接从检验开始。
+
+每次只传下一步需要的对象。质控用捕获与条码共同定位细胞，条件比较用供者识别独立重复。保留细胞到供者的映射。按键核对分组、计数层和方向，不能靠行号拼表。交接成功只说明输入可用，换统计方法须另作评价。
+
+### R 环境
+
+本机试用 R 4.5.2。按用到的步骤加载相应包。在技能根目录 `source("scripts/omics_qc.R")` 或 `source("scripts/omics_pseudobulk.R")` 后用函数。差异分析从命令行运行 `Rscript scripts/omics_de.R` 并传入[相应参数](references/omics-analysis.md#bulk-转录)。若 Rscript 未加入 PATH，在 PowerShell 中用 `& 'R 安装目录\bin\Rscript.exe'` 的实际路径。
+
+| 任务 | 已试用版本 |
+| --- | --- |
+| 逐细胞指标和汇总 | scuttle 1.18.0、Matrix 1.7-5 |
+| RNA 与蛋白差异 | edgeR 4.6.3、limma 3.64.3 |
+| 分群与点图 | Seurat 5.5.1 在本机退出异常，暂未通过完整验证 |
+
+空液滴、双细胞、注释与空间模型按指南另配相应包。先查所选分支的验证范围。
 
 ### Python 环境
 
@@ -199,20 +217,19 @@ uv pip install --python $py -r scripts/requirements-omics.txt
 
 ### 工具与验证
 
-| 工具 | 输入与输出 | 已核对到哪一步 |
-| --- | --- | --- |
-| [分组质控](scripts/omics_qc.py) | H5AD 计数层或已有逐细胞表 → 指标、分组表和诊断图 | [公开教学子集](https://zenodo.org/records/15275834)中 9,118 个细胞的总计数、检出基因数、线粒体百分数与 Scanpy 1.12.6 一致。另用模拟表核对保留、提示与未检测。脚本不执行条码判定或删细胞 |
-| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 分样本的簇内外检出率或同细胞双标记计数 | 同一子集的 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致。另用 9,118 个细胞对照 FCGR3A、CLEC4C，20 组四种检出组合及共检出比例均与逐细胞计算一致 |
-| [pseudobulk](scripts/omics_pseudobulk.py) | H5AD 计数层 → 全基因计数和分组信息 | 同一子集的 9,118 个细胞汇总为 20 列，按分组核对了 18,926 个基因的计数。不能据此认定有 10 位独立供者 |
-| [细胞组成](scripts/omics_composition.py) | 母群细胞表 → 逐样本目标细胞数、分母、比例与图 | 同一子集的 10 个样本编号逐一核对。合计骨髓 pDC 为 742/2,556，外周血为 350/6,562。分母只含两类细胞，不代表组织总体 |
-| [RNA 差异](scripts/omics_de.py) | 独立样本原始计数或单一类型的 pseudobulk → 差异表、样本表、诊断图 | [模拟数据](references/single-cell.md#表达差异检验)中 320 个细胞汇总到 8 位供者，核对了两组方向和反转对比 |
-| [蛋白差异](references/omics-analysis.md#蛋白丰度) | 完整的归一化 log2 强度 → 组间差值、校正后 P 值、诊断图 | 同一组 900 个模拟蛋白与 R limma 的效应和校正后 P 值逐项对照，两项最大绝对差均小于 3 × 10⁻¹⁴ |
-| [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 邻边数、置换结果和诊断图 | [模拟六点环与分区例子](tests/test_omics_spatial.py)核对跨片隔离、分区置换和逐区计算。尚未用真实切片验证 |
-| [本地富集](references/science.md#候选列表与本地富集) | 候选列表、背景和 GMT → ORA 与命中图 | [小型构造数据](tests/test_science.py)核对背景、零命中集合、校正和绘图。实际使用需核对物种、标识和可入选范围 |
+| 核对内容 | 已验证范围 |
+| --- | --- |
+| [R 质控](scripts/omics_qc.R) 与 [Python 质控](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)的 9,118 个细胞逐一核过三项指标，10 组汇总表双向交接一致到导出精度。另用模拟表检查重复条码与未测状态 |
+| [标记检出](scripts/omics_markers.py)与[点图](references/single-cell.md#标记点图) | 同一子集的 10 个样本编号、两类细胞、三个标记共 60 个点与逐细胞计算一致。两个标记的四种检出组合另核对了 20 组 |
+| [细胞组成](scripts/omics_composition.py) | 同一子集的 10 组比例全部核对。骨髓 pDC 合计 742/2,556，外周血合计 350/6,562。分母只含两类细胞 |
+| [R 汇总](scripts/omics_pseudobulk.R) 与 [Python 汇总](scripts/omics_pseudobulk.py) | 320 个模拟细胞的 1,200 × 16 个计数和样本表逐项一致。Python 还核过公开子集的 18,926 个基因和 20 列汇总 |
+| [R 检验](scripts/omics_de.R) 与 [Python 检验](scripts/omics_de.py) | 上述模拟数据双向交接后选 8 位供者的 pDC。两个方法均识别出 80 个预设效应的方向。另用 900 个模拟蛋白对比 limma 与 pylimma，效应和校正后 P 值最大绝对差均小于 3 × 10⁻¹⁴ |
+| [空间邻域](references/spatial.md#切片内邻域)与[建模分组](references/omics-analysis.md#统计与建模) | 六点环两端各得 6 条目标边。9 位供者、18 个模拟样本交换分折表后保持同一划分 |
+| [本地富集](references/science.md#候选列表与本地富集) | 同一小型 GMT 中三个受检集合，两端对命中集合的 BH 校正值一致，零命中集合计入校正 |
 
-[Scanpy 点图](references/single-cell.md#标记点图)用上述公开数据逐点核对。双细胞评分、聚类和整合、拟时序、AUCell、多模态加权邻居、ATAC 降维及切片示例用模拟数据试跑。其余方法按各节注明的条件和范围选用。复现旧课题可查[原 R 示例](https://github.com/meteorrr14/personal-agent/tree/b6357a5225d7f8535eb8fe1584449ff43571bb2c/references)，其中 Seurat 点图和加权邻居在原环境退出异常。
+其他模拟试跑和仅核对过原始指南的方法见各节。工具可用性、项目结果复核和科学解释按[实践反馈](references/improvement.md#分析任务的实践反馈)分别记录。原理与练习进入知识库，具体阈值和结果留在项目中。
 
-在仓库根目录用 `python -m unittest discover -s tests` 检查脚本与目录，缺少相应依赖时会跳过部分测试。用到新数据时，按[实践反馈](references/improvement.md#分析任务的实践反馈)区分数值核对、流程可用性和科学解释。通用代码留在这里，原理与练习写进已有笔记，项目阈值和结果留在项目中。
+在技能根目录按修改范围运行 Python 测试 `python -m unittest discover -s tests`。R 测试用 `Rscript tests/test_omics_qc.R`、`Rscript tests/test_omics_pseudobulk.R` 或 `Rscript tests/test_omics_de.R`。缺包时确认是否跳过了相关示例。
 
 ## Zotero 文献库
 
