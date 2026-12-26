@@ -48,3 +48,42 @@ class Handoff(unittest.TestCase):
         self.assertNotIn("notice", memory.recall("甲", "中文"))
         memory.resolve(entry["id"], "retire")
         self.assertFalse(memory.recall("甲")["confirmed"])
+
+    def test_same_topic_prefers_project_without_hiding_general_decision(self):
+        local = memory.propose("甲", "版式", "保留原稿", "记录一", "A")
+        memory.resolve(local["id"], "confirm")
+        general = memory.propose("通用", "版式", "紧凑排版", "记录二", "B")
+        memory.resolve(general["id"], "confirm")
+        memory.propose("甲", "版式", "新候选", "记录三", "A")
+        self.assertEqual([r["project"] for r in memory.recall("甲")["confirmed"]], ["甲", "通用"])
+        self.assertEqual(memory.recall("乙")["confirmed"], memory.recall()["confirmed"])
+        self.assertEqual(memory.recall("甲", "紧凑")["confirmed"][0]["id"], general["id"])
+
+    def add_alias(self):
+        config = memory.projects()
+        config["甲"]["aliases"].append("旧名")
+        (self.home / "sources.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def test_alias_added_after_confirmation(self):
+        old = memory.propose("旧名", "范围", "原样本", "记录一", "A")
+        memory.resolve(old["id"], "confirm")
+        self.add_alias()
+        self.assertEqual(memory.recall()["projects"], ["甲"])
+        self.assertEqual(memory.recall("甲")["confirmed"][0]["id"], old["id"])
+        self.assertEqual(memory.propose("甲", "范围", "原样本", "记录一", "B")["id"], old["id"])
+        new = memory.propose("甲", "范围", "全部样本", "记录二", "B")
+        self.assertEqual(memory.review()[0]["current_id"], old["id"])
+        current = memory.resolve(new["id"], "confirm")
+        self.assertEqual(current["replaces"], old["id"])
+        self.assertEqual(memory.recall("project a")["confirmed"], [current])
+
+    def test_alias_conflict_preserves_both_decisions(self):
+        for name in ("甲", "旧名"):
+            row = memory.propose(name, "分组", name, name, "A")
+            memory.resolve(row["id"], "confirm")
+        self.add_alias()
+        new = memory.propose("甲", "分组", "待确认", "记录", "B")
+        self.assertEqual({r["current_project"] for r in memory.review()}, {"甲", "旧名"})
+        with self.assertRaisesRegex(ValueError, "多条同主题决定"):
+            memory.resolve(new["id"], "confirm")
+        self.assertEqual({r["project"] for r in memory.recall("甲")["confirmed"]}, {"甲", "旧名"})

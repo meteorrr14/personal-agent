@@ -1,142 +1,142 @@
 # Personal Agent 1.0
 
-个人工作流。用 [`$personal-agent`](SKILL.md) 加任务描述，或在本机总指令中约定每项新任务先看[工作流目录](SKILL.md#工作流目录)。同一任务沿用已读内容，接续时先查项目决定。选中主流程后，只在需要时调用其他模块，最后按实际交付物核对。
+用 [`$personal-agent`](SKILL.md) 加任务描述，或约定每次先看[工作流目录](SKILL.md#工作流目录)。接续时先查项目决定，目标明确就直达做法。
 
 ## 功能目录
 
-点模块看子模块，点子模块到具体做法。也可以搜软件名、输入或想得到的结果，例如 `Zotero`、`H5AD`、`独立验证`。
+按 **领域 → 专题 → 任务** 查找。点任务看步骤，也可以搜输入、软件名或目标，例如 `H5AD`、`Zotero`、`独立验证`。具体方法和脚本随用随查。
 
-| 模块 | 工作流 | 你可以这样问 |
-| --- | --- | --- |
-| [科研思考](#科研思考) | 明确问题 → 比较解释 → 选对照 → 限定结论 | 这个想法和最新预印本差在哪？哪组对照最值得补？ |
-| [科研证据](#科研证据) | 检索 → 核对版本与原文 → 查重或精读 | 查 GATA1 的人鼠同源、调控证据和论文，哪些已在 Zotero？ |
-| [数据分析](#数据分析) | 确认输入 → 选方法 → 质控分析 → 核对分母 | 老年组的变化来自细胞比例，还是同类细胞内部的表达？ |
-| [科研表达](#科研表达) | 定位原图或结果 → 撰写绘制 → 核对图文 | 先译图 2b 图注，再写一段能放进文献报告的结论。 |
-| [知识与记忆](#知识与记忆) | 接续决定 → 找原始材料 → 整理与回读 | 接着上次的课题决定，把这个公开数据练习补进原笔记。 |
-| [协作与进化](#协作与进化) | 分工或独立比较 → 复核分歧 → 交付与复盘 | 两位助手的判断相反，帮我追到原始依据。 |
-| [住宅与建模](#住宅与建模) | 看原图与尺寸 → 选设计工具 → 核对实际场景 | 用这张户型图做一个能拖动家具的网页，保留原来的墙体。 |
-| [工程与更新](#工程与更新) | 定位版本 → 比较变化 → 试用与取舍 | 建模工具更新了，之前的柜子能直接沿用吗？ |
+[科研思考](#科研思考) · [科研证据](#科研证据) · [数据分析](#数据分析) · [科研表达](#科研表达) · [知识与记忆](#知识与记忆) · [协作与进化](#协作与进化) · [住宅与建模](#住宅与建模) · [工程与更新](#工程与更新)
 
-[安装与使用](#使用) · [组学方法目录](references/omics-catalog.md) · [来源与借鉴](#吸纳了哪些项目) · [补充目录](#补充目录)
+**流程**由 Agent 结合材料完成，**工具**有配套脚本或接口，**扩展**需另有应用或专项技能，**备查**保留方法与出处，用前需验证。实测范围见对应任务，定时执行需[单独配置](#使用)。
 
-**怎么看使用方式**　「流程」由 Agent 结合材料完成。「工具」有配套脚本或本机接口，可用范围见对应指南。「扩展」需要相应专项技能或应用。「备查」可以查到方法和输入条件，实际使用前需另行验证。定时执行需单独配置。
+[安装与使用](#使用) · [组学方法库](references/omics-catalog.md) · [来源与借鉴](#吸纳了哪些项目) · [补充目录](#补充目录)
 
 ### 科研思考
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [选题与创新性](references/research.md#选题与追问) | 对照最接近的正式论文和预印本，区分数据、方法与验证上的增量。 | 流程＋扩展 |
-| [问题重构与验证](references/research.md#选题与追问) | 用 Reframe 找到真正要回答的问题，用 Sharpen 明确关键假设、可检验对照和会改变判断的结果。 | 流程 |
-| [方案追问](references/research.md#选题与追问) | 按需逐轮讨论关键取舍，指出哪些新信息会改变建议，收束为已定事项与待验证假设。 | 流程 |
-| [实验设计与统计](references/research.md#比较实验) | 确定独立单位、对照、配对和留出方式，检查混杂、泄漏与不确定性。 | 流程＋扩展 |
-| [模型评测与排名](references/research.md#比较实验) | 对齐候选池、评分方向、调参预算和随机种子，区分全局 Top 与分支内排名。 | 流程＋扩展 |
-| [独立验证与结论边界](references/research.md#比较实验) | 排除重复队列和训练先验，分清关联、预测和因果，选择能区分竞争解释的验证。 | 流程 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 明确问题 | [选题与创新性](references/research.md#选题与创新性) | 对照最接近的正式论文和预印本，找增量与关键对照。 | 流程＋扩展 |
+| | [重构问题与改写任务](references/research.md#问题重构与改写) | 用 Reframe 澄清目标，用 Sharpen 改写提问，停在执行前。 | 流程 |
+| | [方案追问](references/research.md#方案追问) | 逐轮厘清影响设计的取舍，区分已定事项和假设。 | 流程 |
+| 比较实验 | [实验设计与统计](references/research.md#实验设计与统计) | 选独立单位、对照、配对和留出方式，识别混杂与泄漏。 | 流程＋扩展 |
+| | [模型评测与排名](references/research.md#模型评测与排名) | 对齐候选池、预算和种子，区分全局与分支内排名。 | 流程＋扩展 |
+| | [独立验证与结论边界](references/research.md#独立验证与结论边界) | 排除重复队列和训练先验，区分关联、预测与因果。 | 流程 |
 
 [返回目录](#功能目录)
 
 ### 科研证据
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [文献检索](references/science.md#查文献与版本) | 按主题和日期检索 PubMed、Europe PMC、OpenAlex、arXiv、bioRxiv，按标识合并记录。 | 工具 |
-| [每日荐文](references/reading.md#每日推荐) | 从在研问题挑选 1–2 篇新作，附原文和推荐理由。只查重，不自动入库。 | 流程＋工具 |
-| [基因、蛋白与同源](references/science.md#查基因与证据) | 按物种解析符号和 ID，批量注释，核对人鼠同源、蛋白条目和结构预测。 | 工具 |
-| [表达、调控与通路](references/science.md#查基因与证据) | 查组织表达、基序、结合证据、蛋白关联、GO、通路和疾病关联。可联查论文及馆藏。 | 工具 |
-| [Zotero 查重与盘点](references/reading.md#zotero) | 按 DOI、PMID、arXiv、题名或条目键找原文与 PDF，列分类、未分类及疑似重复。 | 工具 · 只读 |
-| [收藏与精读入库](references/reading.md#用户选定后) | 只处理选中的文章，复用或新增题录、归类、补可获取的全文。收藏不触发精读。 | 流程＋扩展 |
-| [预印本追踪与周检](references/reading.md#预印本周检) | 查历史题名和正式发表线索，确认后更新题录。正式全文核验后再换旧 PDF，保护批注和引用。 | 工具＋扩展 |
-| [原图与正文精读](references/reading.md#从图到结论) | 定位原页、图注与结果段，按指定子图解释设计、趋势和局限，复用原文定位。 | 流程＋扩展 |
-| [引用核验](references/reading.md#核对引用) | 交叉核对文献是否存在、所引版本是否正确、原文是否支持引用句。 | 流程＋扩展 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 找论文 | [文献检索](references/science.md#查文献与版本) | 跨五个来源按主题和日期检索，合并重复题录。 | 工具 |
+| | [每日荐文](references/reading.md#每日推荐) | 根据在研问题推荐 1–2 篇新作，只读查重，宁缺毋滥。 | 流程＋工具 |
+| | [预印本发表查询](references/science.md#核对预印本版本) | 核历史题名与正式发表证据，查询到此结束。 | 工具＋流程 |
+| Zotero | [查重与盘点](references/reading.md#zotero) | 查原文、PDF、未分类和疑似重复条目。 | 只读工具 |
+| | [收藏与归类](references/reading.md#用户选定后) | 明确选中后入库并归类，只有选择精读才继续解读。 | 流程＋扩展 |
+| | [补全文](references/reading.md#补全文) | 复用已有附件，缺正文时核对版本后补入。 | 流程＋扩展 |
+| | [预印本周检](references/reading.md#预印本周检) | 发表后更新题录，核实正式全文后再处理旧件，保护批注。 | 工具＋扩展 |
+| 阅读核验 | [原图与正文精读](references/reading.md#从图到结论) | 定位原页、图注与结果段，按指定范围解释。 | 流程＋扩展 |
+| | [引用核验](references/reading.md#核对引用) | 核实文献、所引版本及原文能否支持引用句。 | 流程＋扩展 |
+| 数据库 | [基因、蛋白与同源](references/science.md#查基因与证据) | 按物种解析符号、ID、蛋白条目及跨物种对应。 | 工具 |
+| | [表达、调控与通路](references/science.md#表达与调控通路) | 联查组织表达、结合证据、关联与功能注释。 | 工具 |
 
-[数据库与命令示例](#科研数据库与检索) · [Zotero 写入条件](#zotero-文献库) · [返回目录](#功能目录)
+[数据库与命令](#科研数据库与检索) · [Zotero 写入条件](#zotero-文献库) · [返回目录](#功能目录)
 
 ### 数据分析
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [方法选型](references/omics-catalog.md) | 从研究问题、平台、文件或软件名找备选，比较必需输入、上游示例与验证范围。 | 流程＋备查 |
-| [单细胞读入与质控](references/single-cell.md#接手数据与质控) | 核对 H5AD 数据层、细胞键和文库归属，判断双细胞、异常和缺测如何影响纳入。 | 流程 |
-| [细胞注释与 marker](references/single-cell.md#注释与标记) | 分样本比较簇内外检出率，统计两个标记在同一细胞内的共检出。按成员重算[合并后的点图](references/single-cell.md#标记点图)。 | 工具＋流程 |
-| [细胞组成与差异丰度](references/omics-catalog.md#丰度与表达) | 明确母群分母、独立重复和未捕获的处理，比较 Milo、scCODA 等选项。 | 流程＋备查 |
-| [pseudobulk 汇总](references/single-cell.md#组成与表达) | 按个体、细胞类型和条件汇总原始计数，输出计数表和样本表。差异检验另选模型。 | 工具 |
-| [候选基因与富集](references/science.md#候选列表与本地富集) | 结合候选、实际背景和本地 GMT 做离线 ORA，核对命中成员、覆盖率和多重校正。 | 工具 |
-| [空间平台与映射](references/spatial.md#按观察单位选分析) | 区分 Visium 点位、HD 分箱、Xenium 或 CODEX 分割细胞，区分 [Xenium 实测与插补](references/spatial.md#xenium-标签与点图)，按输入选择反卷积或标签转移。 | 流程＋备查 |
-| [切片内邻域](references/spatial.md#切片内邻域) | 用分割细胞坐标按半径建图，计算指定类型间的邻边数，做整片或分区置换。 | 工具 · 模拟验证 |
-| [轨迹与谱系](references/omics-catalog.md#轨迹与谱系) | 查拟时序、RNA 速度、命运倾向和克隆追踪，区分所需方向证据与谱系信息。 | 备查 |
-| [调控与通讯](references/omics-catalog.md#调控与通讯) | 查转录因子网络、调控活性、配体受体和代谢物相关分析。 | 备查 |
-| [多组学与统计专题](references/omics-catalog.md#多模态与专题) | 查 scATAC、VDJ、多模态与扰动数据分析。另有[蛋白与代谢](references/omics-catalog.md#蛋白与代谢)、[遗传](references/omics-catalog.md#遗传与基因组)、[建模](references/omics-catalog.md#统计与建模)。 | 备查 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 选方法 | [组学方法库](references/omics-catalog.md) | 按问题、输入、平台或软件名找候选，查看上游示例与验证范围。 | 流程＋备查 |
+| 单细胞 | [读入与质控](references/single-cell.md#接手数据与质控) | 核对 H5AD 数据层、细胞键与文库，判断双细胞、异常和缺测。 | 流程 |
+| | [批次与整合](references/single-cell.md#批次与整合) | 判断批次和条件能否分离，按目的选择整合方法。 | 流程＋备查 |
+| | [细胞注释与 marker](references/single-cell.md#注释与标记) | 比较分样本的簇内外检出率，按需[评估注释](references/single-cell.md#注释方法评估)。 | 工具＋流程 |
+| | [同细胞共检出](references/single-cell.md#同细胞共检出) | 按细胞键统计两个标记的四种检出组合。 | 工具 |
+| | [标记点图](references/single-cell.md#标记点图) | 合并亚群后按成员重算点大小与颜色。 | 流程 |
+| | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 确定母群、重复和未捕获的处理，比较 Milo、scCODA 等。 | 流程＋备查 |
+| | [pseudobulk 汇总](references/single-cell.md#pseudobulk-汇总) | 按个体、类型和条件汇总原始计数，输出计数表和样本表。 | 工具 |
+| | [表达差异检验](references/single-cell.md#表达差异检验) | 用样本表核对设计，另选检验模型。 | 流程＋备查 |
+| 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | 区分 Visium、HD、Xenium 和 CODEX，核对[实测与插补](references/spatial.md#xenium-标签与点图)。 | 流程 |
+| | [空间映射与反卷积](references/spatial.md#空间映射与反卷积) | 按输入和目标选择标签转移或反卷积。 | 流程＋备查 |
+| | [切片内邻域](references/spatial.md#切片内邻域) | 分割细胞按半径建图，计算邻边与置换结果。 | 工具 · 仅模拟 |
+| 下游分析 | [候选基因与富集](references/science.md#候选列表与本地富集) | 用实际背景和本地 GMT 做离线 ORA，核对成员、覆盖与校正。 | 工具 |
+| | [轨迹与谱系](references/omics-catalog.md#轨迹与谱系) | 选拟时序、RNA 速度、命运倾向或克隆追踪。 | 备查 |
+| | [调控与通讯](references/omics-catalog.md#调控与通讯) | 查调控网络、活性及配体受体等方法。 | 备查 |
+| | [多组学与统计](references/omics-catalog.md#多模态与专题) | 查 scATAC、VDJ、扰动、[蛋白与代谢](references/omics-catalog.md#蛋白与代谢)、[遗传](references/omics-catalog.md#遗传与基因组)和[建模](references/omics-catalog.md#统计与建模)。 | 备查 |
 
-[三项本机工具的输入与实测范围](#单细胞与空间组学) · [全部组学方法来源](references/omics-catalog.md) · [返回目录](#功能目录)
+[三项本机工具的实测范围](#单细胞与空间组学) · [返回目录](#功能目录)
 
 ### 科研表达
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [文献报告与精读卡](references/reading.md#从论文到课题) | 按周报样例梳理研究流程、逐图结论与项目适用性。明确需要时再做结构化论文卡。 | 流程＋扩展 |
-| [论文结构与论证](references/research.md#稿件与图) | 把贡献逐项对应到方法、对照和图表，找出证据缺口与过强表述。 | 流程＋扩展 |
-| [论文润色与修订](references/research.md#稿件与图) | 按指定范围修改，核实版本、数字、过滤条件与限定语，保留已认可的写法。 | 流程＋扩展 |
-| [科研绘图与展示](references/research.md#稿件与图) | 局部调整可编辑源稿或脚本，检查 PDF 与图片导出，整理适合 PPT 的分类表。 | 流程＋扩展 |
-| [模拟审稿与意见复核](references/research.md#稿件与图) | 按需独立评审，核对数字及图文一致性，回查意见依据，定位应改动的结果或原文。 | 流程＋扩展 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 文献汇报 | [文献报告与精读卡](references/reading.md#从论文到课题) | 按样例写研究流程、逐图结论与启发，按需制卡。 | 流程＋扩展 |
+| 写稿 | [论文结构与论证](references/research.md#论文结构与论证) | 把贡献对应到方法、对照和图表，指出论证缺口。 | 流程＋扩展 |
+| | [论文润色与修订](references/research.md#论文润色与修订) | 只改指定部分，保留原意、事实与限定语。 | 流程＋扩展 |
+| 图表 | [科研绘图与展示](references/research.md#科研绘图与展示) | 局部改源稿、核对导出效果，按需整理 PPT 分类表。 | 流程＋扩展 |
+| 评审 | [模拟审稿与意见复核](references/research.md#模拟审稿与意见复核) | 独立评审或回查已有意见，标明证据和结论影响。 | 流程＋扩展 |
 
 [返回目录](#功能目录)
 
 ### 知识与记忆
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [项目接续与共享记忆](references/knowledge.md#接续与记忆) | 先查完整决定，再按关键词定位原文。复盘时并列新旧出处。确认、停用和替代由用户决定。 | 工具＋流程 |
-| [Obsidian 整理](references/knowledge.md#整理-obsidian) | 维护现有目录、属性、双链、Bases 和 Canvas，检查移动笔记影响的读写入口。 | 流程＋扩展 |
-| [方法沉淀与练习](references/knowledge.md#组学实作与知识库) | 按要求将可复算例子补进原技术章节，保留输入、判断、结果和迁移条件。 | 流程 |
-| [接续教学](references/knowledge.md#接续教学) | 根据已有记录和作答找起点，换情境练习，区分记住结论与掌握判断方法。 | 流程 |
-| [每周工作 Notebook](references/knowledge.md#每周工作-notebook) | 对照上期计划与本周证据，整理进展和下周计划，写回原目录。默认与文献报告分开。 | 流程＋扩展 |
-| [心情记录](references/knowledge.md#心情记录) | 先交流再按意愿简记，区分本人自评、实际事件与对话推断。 | 流程 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 项目记忆 | [接续与查证](references/knowledge.md#接续与记忆) | 先查决定，再按关键词定位原文和日志。 | 工具＋流程 |
+| | [候选与确认](references/knowledge.md#提交与处理候选) | 比对新旧依据，按用户决定确认、替代或停用。 | 工具＋流程 |
+| 笔记 | [整理 Obsidian](references/knowledge.md#整理-obsidian) | 维护属性、双链、Bases 与 Canvas，移动前查读写入口。 | 流程＋扩展 |
+| | [每周工作 Notebook](references/knowledge.md#每周工作-notebook) | 对照上期计划和本周证据写回原目录，文献报告另交。 | 流程＋扩展 |
+| | [心情记录](references/knowledge.md#心情记录) | 先交流，按意愿简记，区分自评、事件与推断。 | 流程 |
+| 学习 | [方法沉淀与练习](references/knowledge.md#组学实作与知识库) | 按要求把可复算的例子补进原技术章节。 | 流程 |
+| | [接续教学](references/knowledge.md#接续教学) | 从已有进度继续，换情境练习，判断能否独立运用。 | 流程 |
 
 [共享记忆配置](#跨-agent-共享记忆) · [返回目录](#功能目录)
 
 ### 协作与进化
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [多 Agent 分工](references/knowledge.md#协作与交接) | 拆开独立问题，明确输入、交回证据和写入范围，按依赖顺序汇总。 | 流程 |
-| [方案独立比较](references/knowledge.md#协作与交接) | 同一问题有多条可行路线时，按相同材料分别提出方案，再根据实际效果取舍。 | 流程 |
-| [分歧复核与交接](references/knowledge.md#协作与交接) | 找出影响判断的版本或口径差异，按需独立复核，交接未完事项和下一步。 | 流程 |
-| [Dot 接续](#和-dot-一起用) | 让 Dot 转交本机 Codex，带上原始要求、材料位置与操作范围，返回依据和结论。 | 扩展 |
-| [任务与后台复盘](references/improvement.md#后台复盘) | 从返工与共享候选中定位可复用的改法，按需汇报，等待用户决定。 | 流程＋工具 |
-| [技能修订与验证](references/improvement.md#修改) | 授权后合并同类规则、保留定制和署名，用原案例和受影响的相邻请求[验证](references/improvement.md#验证)，主观差异难判时再做盲评。 | 流程 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 多 Agent | [并行分工](references/knowledge.md#多-agent-分工) | 分配独立问题和写入范围，汇总原始证据。 | 流程 |
+| | [方案独立比较](references/knowledge.md#方案独立比较) | 同材料分别提案，交换意见后按相同依据取舍。 | 流程 |
+| | [分歧复核](references/knowledge.md#分歧复核) | 从版本、口径和原始材料找出分歧来源。 | 流程 |
+| 接续任务 | [交接未完任务](references/knowledge.md#交接未完任务) | 交代已验证结果、剩余问题与下一步。 | 流程 |
+| | [Dot 接续](#和-dot-一起用) | 将原始要求、材料位置和操作范围转交本机 Codex。 | 扩展 |
+| 改进方法 | [任务复盘](references/improvement.md#复盘) | 从具体返工找最早能避免偏差的步骤。 | 流程 |
+| | [后台复盘](references/improvement.md#后台复盘) | 汇总返工和待审候选，报告可复用的改法。 | 流程＋工具 |
+| | [技能修订与验证](references/improvement.md#修改) | 获准后合并重复做法，按实际影响[验证](references/improvement.md#验证)。 | 流程 |
 
 [本机复盘配置](#本机复盘) · [返回目录](#功能目录)
 
 ### 住宅与建模
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [住宅概念设计](references/design.md#从需求设计住宅) | architectural-concept-design 从地块和生活需求推演平面、立面、楼梯与动线，检查后按需出图。 | 项目扩展 |
-| [户型还原与装修](references/design.md#从户型图还原) | house-plan-designer 从图片、CAD 或 PDF 定标还原，生成可移动家具的 2D/3D 设计器。[动线模拟](references/design.md#住户动线模拟)另核对实际布局。 | 项目扩展 |
-| [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | 按实际连接的工具比对门窗尺寸和净宽，编辑后读回目标版本。 | 项目扩展 · 需连接 |
-| [Blender 原生场景与渲染](references/design.md#blender-原生场景) | 新建模型和渲染默认用 Blender，保存可编辑 .blend，按用途用 bpy、Cycles 或导出网页 GLB。 | 默认 · 需原生程序 |
-| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 维护已有 .sculta 和指定参数件，检查部件尺寸与剖面，通过 GLB 交给 Blender 或 Three.js。 | 项目扩展 |
-| [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时用 fengshui-master 做传统解读，将选定的布局偏好带回设计。 | 项目扩展 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 方案 | [住宅概念设计](references/design.md#从需求设计住宅) | 从地块与生活需求推演平立面、楼梯和动线。 | 项目扩展 |
+| | [户型还原与装修](references/design.md#从户型图还原) | 从图片、CAD 或 PDF 定标还原，制作可移家具的 2D/3D 页面。 | 项目扩展 |
+| | [住户动线模拟](references/design.md#住户动线模拟) | 核对模拟布局与原图，区分活动记录和重建路线。 | 项目扩展 |
+| | [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时做传统解读，只把选定偏好带入设计。 | 项目扩展 |
+| 场景与部件 | [Blender 原生场景](references/design.md#blender-原生场景) | 默认新建与渲染，保留可编辑 .blend，按需导出 GLB。 | 需原生程序 |
+| | [Sculta 参数化建模](references/design.md#家具与网页漫游) | 维护 .sculta 参数件，检查尺寸与剖面，导出 GLB。 | 项目扩展 |
+| | [Three.js 网页漫游](references/design.md#网页漫游) | 替换资产，检查比例、碰撞范围与实际交互。 | 流程＋扩展 |
+| | [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | 比对门窗尺寸和净宽，编辑后读回目标版本。 | 需连接 |
 
-项目扩展由工作区提供。见[住宅指南](references/design.md)和[住宅工具来源](#住宅工具来源)。仓库只提供工作流，不附带这些应用或私人模型。
-
-[返回目录](#功能目录)
+[项目技能位置](references/design.md) · [住宅工具来源](#住宅工具来源) · [返回目录](#功能目录)
 
 ### 工程与更新
 
-| 子模块 | 具体功能 | 使用方式 |
-| --- | --- | --- |
-| [运行与集群排查](references/engineering.md#交付与运行) | 对照本机、打包内容、远端入口和日志，区分提交、启动、完成、回传与正式评价。 | 流程 |
-| [Git 共改与热点](references/engineering.md#git-漏改与回归) | 用提交记录找可能漏改的配套文件，结合复杂度定位反复变化的代码。 | 工具 |
-| [性能与复现](references/engineering.md#性能与复现) | 确认两组完成的工作与产物相当，再比较耗时、内存、体积和重复运行波动。 | 流程 |
-| [GitHub 项目跟踪](references/engineering.md#github-项目跟踪) | 查实际运行版本和上游变化，按需隔离试用，保留定制与可恢复的旧版本。定期检查只读。 | 流程 |
+| 专题 | 任务 | 做到哪一步 | 方式 |
+| --- | --- | --- | --- |
+| 排查 | [运行与集群排查](references/engineering.md#交付与运行) | 对照交付包、远端入口和日志，定位已完成阶段。 | 流程 |
+| | [Git 共改与热点](references/engineering.md#git-漏改与回归) | 从提交历史找容易漏改或反复变化的代码。 | 工具 |
+| | [性能与复现](references/engineering.md#性能与复现) | 同输入、同工作量比较耗时、内存、体积与波动。 | 流程 |
+| 维护 | [上游周检](references/engineering.md#github-项目跟踪) | 对照历史观察，判断上游变化是否影响实际使用。 | 工具＋流程 |
+| | [试用与升级](references/engineering.md#试用与升级) | 隔离试用，获准后升级并核对原项目，保留回退方式。 | 流程 |
 
 [返回目录](#功能目录)
 
 ### 补充目录
 
-新增功能时，先按要解决的问题找现有子模块。同一个判断只在主指南维护，跨模块直接链接。新增独立用途再加一行，写清**子模块、具体功能、使用方式**，子模块名链接到实际指南或工具。
-
-例如以后接入新的轨迹方法，先在[组学方法目录](references/omics-catalog.md#轨迹与谱系)补输入条件和上游出处。实际接入脚本后再标为工具，写明验证到哪一步。借鉴新的外部项目时，同步补充[来源与落点](#吸纳了哪些项目)。
+先找相应专题。已有任务补在原指南，独立用途再添一行，链接直接到步骤。跨领域复用同一处做法。新方法先在[方法库](references/omics-catalog.md)登记输入与出处，接入脚本后才标工具，并说明实际验证范围。新来源补到[来源表](#吸纳了哪些项目)。
 
 [返回目录](#功能目录)
 
@@ -150,7 +150,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 已用 Git 安装时，确认本地改动后用 `git -C "$HOME/.agents/skills/personal-agent" pull --ff-only` 更新。在新会话中使用 [`$personal-agent`](SKILL.md) 加任务描述。
 
-按北京时间，每天 09:00 推荐 1–2 篇与当前课题有关的新文章，宁缺毋滥。文献报告独立交付。每周六 18:00 将工作 Notebook 写回 Obsidian，汇报 PPT 由本人制作。定时任务由本机 Codex 单独启用，装上技能不会自动创建计划。
+本机 Codex 单独安排定时任务，安装技能不会创建计划。北京时间每日 09:00 [荐文](references/reading.md#每日推荐)，周六 17:00 [查预印本](references/reading.md#预印本周检)，18:00 [整理工作 Notebook](references/knowledge.md#每周工作-notebook) 和[复盘](#本机复盘)。文献报告分开交付，PPT 由本人制作。
 
 ## 科研数据库与检索
 
@@ -181,19 +181,15 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 ## Zotero 文献库
 
-每日推荐只查重。明确选择“收藏”或“精读”后，自动复用或新建题录、按已有专题归类，并补齐可合法获取的正文 PDF。缺全文时保留题录并说明。只有选“精读”才进一步解读。
+[查询脚本](scripts/zotero_lookup.py)只读本机库。`--audit` 查未分类与疑似重复，`--preprints` 用 PyMuPDF 读取 PDF 首页筛候选。默认库被锁时用桌面端本地接口。仅查发表可[直接核对版本](references/science.md#核对预印本版本)，无需访问馆藏。
 
-每周六北京时间 17:00 检查已入库的预印本。核实正式发表后立即在原条目上更新题录。暂时拿不到出版版全文就保留原 PDF，下周继续查。新 PDF 入库并验证完整可读后，才将对应的旧预印本附件移入回收站。旧件有批注、笔记或引用依赖时保留两版。
-
-[只读查询脚本](scripts/zotero_lookup.py) 按 DOI、PMID、arXiv 编号和题名查找论文，`--audit` 列出未分类和疑似重复记录，`--preprints` 用 PyMuPDF 结合题录与 PDF 首页列出周检候选。写入使用 [Zotero 本地接口](https://www.zotero.org/support/dev/web_api/v3/local_api)，需要桌面端可用并有写入授权。文献库和授权信息留在本机。
+[选定收藏或精读](references/reading.md#用户选定后)后才入库。[写入与回读](references/reading.md#写入与回读)需桌面端可用且有授权。周检核实发表即可更新题录，取得并验证出版版全文后才替换旧 PDF。旧件有批注、笔记或引用依赖就保留两版。文献库和授权信息留在本机。
 
 ## 跨 Agent 共享记忆
 
-[按问题协作](references/knowledge.md#协作与交接)。例如核对一个候选基因，可分别查原始实验图、模型训练时用过的关系和留出队列结果。汇总时追到同一份材料，先排除重复来源和开发先验，再判断有哪些独立证据。冲突会改变结论时安排独立复核，最终图表和记录由指定的一方更新。
+本机各客户端共用[同一个入口](scripts/shared_memory.py)。[接续项目](references/knowledge.md#接续与记忆)时先看项目决定，再看同主题通用约定。新加别名也能查旧记录，遇冲突保留各自出处。新经验先进入候选，用户确认后才生效。
 
-本机各客户端共用[同一个读写入口](scripts/shared_memory.py)。接手先按项目查已确认决定和原始出处。新的经验先进入候选，用户确认后才生效。同一项目、同一主题只返回当前决定，旧版保留替代关系。周六复盘同时看新候选和返工标记。
-
-命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 [shared_memory.py](scripts/shared_memory.py) 的绝对路径、`serve`。它提供 `recall`、`propose` 和三个公开数据查询工具 `gene_evidence`、`search_papers`、`preprint_history`。确认和停用决定走[本机命令](references/knowledge.md#接续与记忆)。不启动网络监听。
+命令行用 Python 3.12 即可。需要 MCP 的客户端可在独立环境安装 `mcp>=1.12,<2`，把 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 [shared_memory.py](scripts/shared_memory.py) 的绝对路径、`serve`。它提供 `recall`、`propose` 和三个公开数据查询工具 `gene_evidence`、`search_papers`、`preprint_history`。确认和停用决定走[本机命令](references/knowledge.md#提交与处理候选)。不启动网络监听。
 
 Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared.sqlite3`。可在同目录用 `sources.json` 指向已有课题页、工作日志和技能规则，例如 `{"示例课题":{"aliases":["示例"],"files":["D:/Example/WORKLOG.md"]}}`。只有指定项目和关键词后才查对应文件的片段。库、来源配置和私人内容均留在仓库外。
 
@@ -227,14 +223,14 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考 v1.2.0 片段和[按需补证](https://github.com/Hanhan758/talosbrain/blob/cff1ad40ad6739af3b338671ed92976d3a6485f8/docs/sovereign-dual-brain/docs/RFC-001-sovereign-dual-brain.md#L120-L155) | [共享记忆](scripts/shared_memory.py)先取项目决定，再定位原文。关键词过滤有提示，候选可与生效决定的出处对照 | 默认分支 |
 | [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) | 默认分支 |
 | [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、[任务接续](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/session-pickup.md)、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 | `pstack` |
-| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 | 默认分支 |
+| [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#模拟审稿与意见复核)，借鉴方法，未安装整套插件 | 默认分支 |
 | [Harness²](https://github.com/google-research/harness2) | 重现原问题，用[未参与修订的任务](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#task-partitions)检查能否迁移 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 | 默认分支 |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围，本机插件基于 [v5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0) | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 | 正式版 |
 | [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件，保留[原脚本出处](https://github.com/Haaaiawd/ANWS/tree/7adac294712618748be00974c3eca35a7ea7f8aa/.agent/skills/git-forensics/scripts) | [Git 共改与复杂度热点](references/engineering.md#git-漏改与回归)提供两个改编脚本。上游改名后关注 nexus-mapper 和 nexus-query 的 git_detective.py | 默认分支 |
 
 本机 Nature 论文卡预处理已适配 Reader 的 `paper.title`、`blocks[].original_text` 和原图页码。该适配在本机 Nature 扩展，当前仓库只保留[交接规则](references/reading.md#从论文到课题)。更新专项后若出现空正文，先检查上述字段。
 
-本机 Codex 的 [Nature 绘图](https://github.com/Yuan1z0825/nature-skills/tree/f8896bc3cd762aedb1cd5297174574ea9e36da18/skills/nature-figure)已在原版基础上更新[配对热图示例](https://github.com/Yuan1z0825/nature-skills/pull/310)和[期刊图标题间距检测](https://github.com/Yuan1z0825/nature-skills/pull/315)。用 Python 侧的 43 项上游测试核对模板、间距和面板对齐，另检查实际 PDF 中的上下标。仓库保存[绘图与文字衔接规则](references/research.md#稿件与图)，专项在个人电脑单独安装。
+本机 Codex 的 [Nature 绘图](https://github.com/Yuan1z0825/nature-skills/tree/f8896bc3cd762aedb1cd5297174574ea9e36da18/skills/nature-figure)已在原版基础上更新[配对热图示例](https://github.com/Yuan1z0825/nature-skills/pull/310)和[期刊图标题间距检测](https://github.com/Yuan1z0825/nature-skills/pull/315)。用 Python 侧的 43 项上游测试核对模板、间距和面板对齐，另检查实际 PDF 中的上下标。仓库保存[绘图与文字衔接规则](references/research.md#科研绘图与展示)，专项在个人电脑单独安装。
 
 ### 住宅工具来源
 
@@ -251,9 +247,9 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ### 怎样跟进更新
 
-[上游检查](scripts/check_upstreams.py)直接读取以上两张表，按默认分支、指定子目录或正式版检查。首次运行建立观察起点。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
+[上游检查](scripts/check_upstreams.py)直接读取以上两张表，按默认分支、指定子目录或正式版检查。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
 
-在仓库根目录运行 `python -X utf8 scripts/check_upstreams.py` 只显示状态与差异链接。首次建立记录和周检加 `--record` 将查询成功的版本保存在本机 PersonalAgent 目录，失败项保留上次记录。新增来源时在对应表追加一行，首列放 GitHub 链接，末列填“默认分支”“正式版”或用行内代码写 main 分支内的目录。
+在仓库根目录运行 `python -X utf8 scripts/check_upstreams.py` 只显示状态与差异链接。加 `--record` 时只保存成功查询的版本到本机 PersonalAgent 目录，失败项保留上次记录。新增来源时在对应表追加一行，首列放 GitHub 链接，末列填“默认分支”“正式版”或用行内代码写 main 分支内的目录。
 
 ## 外部导航
 

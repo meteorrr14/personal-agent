@@ -18,21 +18,31 @@ PASCAL = "https://registry.npmjs.org/@pascal-app%2fcli/latest"
 
 
 def sources():
-    section = README.read_text(encoding="utf-8").split("## 吸纳了哪些项目\n", 1)[1]
-    for row in section.split("### 怎样跟进更新", 1)[0].splitlines():
-        if not row.startswith("| ["):
+    # Only the two source tables carry a 周检范围 column. Section titles are for readers.
+    in_table = False
+    for row in README.read_text(encoding="utf-8").splitlines():
+        if not row.startswith("|"):
+            in_table = False
             continue
-        first, *_, watch = row.strip("|").split(" | ")
-        repo = re.search(r"github\.com/([^/]+/[^/)]+)", first)[1]
-        watch = watch.strip()
-        if watch not in ("默认分支", "正式版") and not re.fullmatch(r"`[^`]+`", watch):
-            raise ValueError(f"{repo} 缺少有效的周检范围")
-        yield repo, watch.strip("`")
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        first, watch = cells[0], cells[-1]
+        if first == "来源":
+            in_table = watch == "周检范围"
+            continue
+        if not in_table or first.startswith("---"):
+            continue
+        repo = re.search(r"github\.com/([^/]+/[^/)]+)", first)
+        if not repo or (watch not in ("默认分支", "正式版") and not re.fullmatch(r"`[^`]+`", watch)):
+            yield first, None
+            continue
+        yield repo[1], watch.strip("`")
     yield "Blender 5.2 LTS", BLENDER
     yield "@pascal-app/cli", PASCAL
 
 
 def latest(name, watch):
+    if watch is None:
+        raise ValueError("请核对来源表中的 GitHub 链接和周检范围")
     if watch == BLENDER:
         with urlopen(BLENDER, timeout=20) as response:
             builds = re.findall(rb"blender-5\.2\.(\d+)-windows-x64\.zip", response.read())
