@@ -44,17 +44,23 @@ def canonical(name, catalog):
     return name
 
 
-def source_files(project, catalog):
+def source_files(project, catalog, query):
+    """Expand only the workflow's own task guides and their linked SOPs on search."""
     files = list(catalog.get(project, {}).get("files", []))
-    # Follow only this skill's public guide links, never scan a user's project folder.
-    if project == "科研工作流" and SKILL in map(Path, files) and SKILL.is_file():
-        links = re.findall(r"\]\((references/[\w-]+\.md)(?:#|\))", SKILL.read_text(encoding="utf-8"))
-        seen = {Path(f) for f in files}
-        for link in dict.fromkeys(links):
-            path = SKILL.parent / link
-            if path not in seen:
-                files.append(str(path))
-    return files
+    if not query or project != "科研工作流" or SKILL not in map(Path, files) or not SKILL.is_file():
+        return files
+
+    refs = SKILL.parent / "references"
+    guides = dict.fromkeys(re.findall(r"\]\(references/([\w-]+\.md)(?:#|\))",
+                                     SKILL.read_text(encoding="utf-8")))
+    paths = dict.fromkeys(map(Path, files))
+    for name in guides:
+        guide = refs / name
+        paths[guide] = None
+        if guide.is_file():
+            for link in re.findall(r"\]\(([\w-]+\.md)(?:#|\))", guide.read_text(encoding="utf-8")):
+                paths[refs / link] = None
+    return [str(path) for path in paths]
 
 
 def find_passages(path, query):
@@ -102,11 +108,13 @@ def recall(project: str = "通用", query: str = "") -> dict:
         if project == GLOBAL:
             data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
                 "SELECT DISTINCT project_key(project) FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
-    for filename in source_files(project, catalog):
+    for filename in source_files(project, catalog, query):
         path = Path(filename)
         item = {"path": filename, "available": path.is_file()}
         if query and item["available"]:
             item["match_count"], item["matches"] = find_passages(path, query)
+            if not item["match_count"] and project == "科研工作流" and path.parent == SKILL.parent / "references":
+                continue
         data["sources"].append(item)
     return data
 

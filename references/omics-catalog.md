@@ -8,21 +8,21 @@
 
 ## 怎样看状态
 
-先按[任务目录](../README.md#数据分析)选步骤。每步独立选 [R](../README.md#r-环境) 或 [Python](../README.md#python-环境)，也可[跨语言组装](../README.md#跨语言组装)。下表保留上游原有语言与实现，条目顺序不表示优先级。
+先按[任务目录](../README.md#数据分析)选步骤。每步独立选 [R](environment.md#r-环境) 或 [Python](environment.md#python-环境)，也可[跨语言组装](../README.md#跨语言组装)。下表保留上游原有语言与实现，条目顺序不表示优先级。
 
-**执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#单细胞与空间组学)。[切片内邻域](spatial.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
+**执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#工具与验证)。[切片内邻域](imaging.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
 
-本机还支持[数据库联查与本地 ORA](science.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
+本机还支持[数据库联查与本地 ORA](databases.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
 
 **下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。按固定版本的公开目录核对，68 条带脚本，29 条带示例，49 条为指南。入口存在与运行通过分开记录。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
 
-Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](single-cell.md#注释与标记)、[调控分析选型](single-cell.md#按需扩展)与 [Xenium 标签和点图](spatial.md#xenium-标签与点图)。新版上游脚本未在本机实测。
+Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](cell-labels.md#注释与标记)、[调控分析选型](single-cell.md#按需扩展)与 [Xenium 标签和点图](imaging.md#xenium-标签与点图)。新版上游脚本未在本机实测。
 
 “脚本”和“示例”表示该目录的 `scripts/` 或 `examples/` 有代码文件，可能只做输入检查或演示。“指南”也可能包含内嵌代码。未注明本机结果时按待验证处理，使用前查看对应 `SKILL.md`、依赖和验证范围。新增实测证据时记录输入、结果和适用边界。
 
 ## 单细胞读入与质控
 
-[条码与背景](single-cell.md#条码判定与环境-rna) · [判别双细胞](single-cell.md#双细胞与异常标记) · [复核样本损失](single-cell.md#复核已有决定)
+[条码与背景](qc.md#条码判定与环境-rna) · [判别双细胞](qc.md#双细胞与异常标记) · [复核样本损失](qc.md#复核已有决定)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 聚类与注释
 
-[固定近邻图比较分辨率](single-cell.md#分辨率敏感性) · [批次与同类邻居](single-cell.md#同类邻居与跨批次邻居) · [注释方法评估](single-cell.md#注释方法评估)
+[固定近邻图比较分辨率](cell-map.md#分辨率敏感性) · [批次与同类邻居](cell-map.md#同类邻居与跨批次邻居) · [注释方法评估](cell-labels.md#注释方法评估)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 丰度与表达
 
-[组成与单细胞汇总](single-cell.md#组成与表达) · [Milo 邻域差异丰度](single-cell.md#邻域差异丰度) · [bulk 计数差异与诊断图](omics-analysis.md#bulk-转录) · [本地富集](science.md#候选列表与本地富集)
+[组成与单细胞汇总](cell-groups.md#组成与表达) · [Milo 邻域差异丰度](cell-groups.md#邻域差异丰度) · [bulk 计数差异与诊断图](differential.md#bulk-转录) · [本地富集](databases.md#候选列表与本地富集)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 轨迹与谱系
 
-[判断连通性、起点和方向证据](omics-analysis.md#轨迹与谱系) · [比较分支内排序](omics-analysis.md#分支内排序比较)
+[判断连通性、起点和方向证据](signals.md#轨迹与谱系) · [比较分支内排序](signals.md#分支内排序比较)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 调控与通讯
 
-[无符号基因集](omics-analysis.md#基因集活性) · [带方向的调控边](omics-analysis.md#有方向的转录因子活性) · [按样本查通讯候选](omics-analysis.md#细胞间表达关联)
+[无符号基因集](signals.md#基因集活性) · [带方向的调控边](signals.md#有方向的转录因子活性) · [按样本查通讯候选](signals.md#细胞间表达关联)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 多模态与专题
 
-[同细胞与独立测量](omics-analysis.md#多模态与专题) · [ATAC 与深度](omics-analysis.md#独立-scatac) · [免疫受体配对](omics-analysis.md#免疫受体的配对分母) · [同样本的跨组学预测](omics-analysis.md#同一样本的两种组学)
+[同细胞与独立测量](modalities.md#多模态与专题) · [ATAC 与深度](modalities.md#独立-scatac) · [免疫受体配对](modalities.md#免疫受体的配对分母) · [同样本的跨组学预测](modalities.md#同一样本的两种组学)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间读入与分割
 
-[确定观察单位](spatial.md#按观察单位选分析) · [查坐标方向与覆盖](spatial.md#切片覆盖图)
+[确定观察单位](spatial.md#按观察单位选分析) · [查坐标方向与覆盖](mapping.md#切片覆盖图)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间映射与反卷积
 
-[选参考和估计量](spatial.md#空间映射与反卷积) · [核对 RCTD 权重方向](spatial.md#rctd-版本与权重方向)
+[选参考和估计量](mapping.md#空间映射与反卷积) · [核对 RCTD 权重方向](mapping.md#rctd-版本与权重方向)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -151,7 +151,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间域与邻域
 
-[空间域与权重](spatial.md#比较空间权重) · [Moran’s I](spatial.md#单片空间自相关) · [片内邻域置换](spatial.md#切片内邻域)
+[空间域与权重](domains.md#比较空间权重) · [Moran’s I](domains.md#单片空间自相关) · [片内邻域置换](imaging.md#切片内邻域)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -172,7 +172,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间蛋白与图像
 
-[信号与分割标签对齐](spatial.md#codex-与-imc) · [分组点图](spatial.md#xenium-标签与点图)
+[信号与分割标签对齐](imaging.md#codex-与-imc) · [分组点图](imaging.md#xenium-标签与点图)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -209,7 +209,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 蛋白与代谢
 
-[肽段与蛋白丰度](omics-analysis.md#蛋白丰度) · [检出覆盖与配对缺失](omics-analysis.md#检出覆盖与配对缺失)
+[肽段与蛋白丰度](differential.md#蛋白丰度) · [检出覆盖与配对缺失](differential.md#检出覆盖与配对缺失)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -236,7 +236,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 统计与建模
 
-[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模) · [比较同一候选池的排名](research.md#固定候选池比较排名) · [异质图对照](omics-analysis.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
+[按泛化目标划分训练和评估数据](statistics.md#统计与建模) · [比较同一候选池的排名](research.md#固定候选池比较排名) · [异质图对照](statistics.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

@@ -71,6 +71,24 @@ class Handoff(unittest.TestCase):
             config["科研工作流"]["files"].remove(str(skill))
             self.assertEqual(len(memory.recall("工作流")["sources"]), 1)
 
+    def test_workflow_search_reaches_only_linked_procedures(self):
+        skill = self.home / "SKILL.md"
+        guides = self.home / "references"
+        guides.mkdir()
+        skill.write_text("[决策](references/analysis.md)", encoding="utf-8")
+        (guides / "analysis.md").write_text(
+            "[按样本](paired.md#配对) [同一步](paired.md) [库外](../project.md)", encoding="utf-8")
+        paired = guides / "paired.md"
+        paired.write_text("## 配对\n--paired", encoding="utf-8")
+        (guides / "unlinked.md").write_text("--paired", encoding="utf-8")
+        (self.home / "project.md").write_text("--paired", encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            self.assertEqual(len(memory.recall("科研工作流")["sources"]), 1)
+            hits = memory.recall("科研工作流", "--paired")["sources"]
+            self.assertEqual([s["path"] for s in hits], [str(skill), str(paired)])
+            self.assertEqual(hits[1]["matches"][0]["section"], "配对")
+
     def test_same_topic_prefers_project_without_hiding_general_decision(self):
         local = memory.propose("甲", "版式", "保留原稿", "记录一", "A")
         memory.resolve(local["id"], "confirm")
