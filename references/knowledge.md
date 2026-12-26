@@ -12,6 +12,8 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" 
 
 需定位原文时用 `recall(project, query)` 或在命令末尾加关键词，查看 `sources`。关键词也会过滤决定，未命中不能断定没有历史。无法查库时说明缺口。进度与数字查当前产物和日志，教学页与交接摘要只作线索。记录冲突时列出日期、版本和依据。
 
+已在“科研工作流”登记本技能入口时，检索也会包含入口链接的本包指南。例如在技能根运行 `py -3.12 -X utf8 scripts/shared_memory.py recall 科研工作流 block_predictions`，在 `sources` 里找“同一样本的两种组学”。每个来源给出总命中数和最后六处片段。用 `path`、`line` 和可用的 `section` 回看原段，核对输入条件。搜索命中只是原文线索。
+
 ## 提交与处理候选
 
 只把用户明确要保留的决定或本技能中有证据、可复用的改法提交为候选。临时要求随任务结束，项目惯例留在该项目，只有跨项目习惯才归“通用”。用 `propose(project, topic, summary, source, author)` 提交一句话，注明原始出处或用户决定日期和实际提交者。不复制对话、私人笔记、凭证或原始科研数据。
@@ -46,6 +48,8 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" 
 
 交出原始目标、授权范围、已核实结果及位置、剩余问题和下一步。接手方[查项目决定](#接续与记忆)，对照当前产物和日志，从未完成处继续。材料不足时指出哪项事实影响判断，交接方只补必要内容和出处。复用研究结论前核对[实验依据](research.md#比较实验)。
 
+按 [W3C PROV](https://www.w3.org/TR/prov-primer/) 的来源关系区分输入、处理和产物。例如两位同事都拿同一张汇总表重画，结论一样只说明作图一致。复核样本数要让接手方从样本表按筛选条件重算，指出首先不同的样本。如果只有图没有原表，就把复核范围限于图文一致性。交接只给获准的出处和必要片段。
+
 Dot 通过本机 Codex 交接，交回结论及依据即可。共享库独立于 Dot 私人笔记、Codex 原生记忆和 Obsidian 正文，修改这些内容须用户明确要求。
 
 ## 每周工作 Notebook
@@ -56,6 +60,8 @@ Dot 通过本机 Codex 交接，交回结论及依据即可。共享库独立于
 
 只设二级标题“1. 本周进展”“2. 下周计划”，不加其他标题或属性。各节按课题写短段，如“**造血分化模型。** 本周……”。下周只列已定任务。同期已有原稿就保留手改，只补新进展，保存后重读。
 
+**漏跑或重跑**　按上次实际覆盖到的时间与目标周六的截止时间划分，补写时间不改变期次。遇到边界事件，先看上期是否已写。按同一任务和产物合并多次转述。例如周五提交、周六 17:40 结束、周日才核完结果，本期有完成日志可写“运行结束，效果待核”，效果留到下期。若只有提交记录，保留“已提交”。重跑前比对同一文件，发现手改与记录有分歧先核实，没新增就不写。
+
 ## 心情记录
 
 先交流，再按用户意愿简记。保留本人自评，分开事实与推断，记不清的留空。
@@ -64,7 +70,33 @@ Dot 通过本机 Codex 交接，交回结论及依据即可。共享库独立于
 
 沿用当前库的入口、命名与日期约定，保留稳定路径、有用属性和正文。相同标签只帮助发现候选，建立关联要说明共享的证据、方法或冲突。日记改期保留目标日内容。迁移位置同步核对首页、详情与读写脚本，保存后重读落点。
 
-按需用 `obsidian-markdown` 维护笔记、`obsidian-bases` 处理数据库视图、`json-canvas` 编辑画布。依赖运行中客户端的操作才用 `obsidian-cli`。
+若当前库已加载 [Obsidian 专项工具](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills)，按需用 `obsidian-markdown`、`obsidian-bases`、`json-canvas` 或 `obsidian-cli`。缺少扩展时按下方原生格式工作。
+
+### 移动笔记与核对视图
+
+先抽一篇有反链的笔记试改。[内部链接](https://obsidian.md/help/links)中 `[[方法/QC#配对|质控]]` 的路径、标题和显示文字各有用途，移动只改路径。保留块 ID、嵌入和原显示文字，重名用库内完整路径。[属性类型](https://obsidian.md/help/properties)由同名属性共享，避免把日期改成混合说明、把列表拼成字符串。[Canvas 文件节点](https://jsoncanvas.org/spec/1.0/)分别保存 `file` 和 `subpath`，保留节点 ID 和连线。
+
+如 [Obsidian CLI](https://obsidian.md/help/cli) 已启用且客户端正在运行，可替换下例库名和路径，移动前后分别查。比较原来的引用者、目标标题和视图里的实际笔记。已有坏链与本次新增分开看。
+
+```powershell
+obsidian vault="示例" backlinks path="方法/QC.md" format=json
+obsidian vault="示例" base:query path="导航/方法.base" view="常用" format=paths
+```
+
+反链正常但笔记从视图消失，查 [Bases](https://obsidian.md/help/bases/syntax) 的 `file.inFolder()`、属性值和视图过滤条件。整库与当前视图的筛选同时生效。离线先在获准检查的库目录查画布和含路径的笔记、视图，再对照实际读写脚本。下例为 Windows PowerShell，最后一行用 ripgrep 找路径字面量。替换示例路径和文件夹。
+
+```powershell
+$old = '方法/QC.md'
+Get-ChildItem -LiteralPath . -File -Recurse -Filter *.canvas | ForEach-Object {
+    $canvas = $_.FullName
+    $nodes = (Get-Content -LiteralPath $canvas -Encoding utf8 -Raw | ConvertFrom-Json).nodes
+    $nodes | Where-Object { $_.type -eq 'file' -and $_.file -eq $old } |
+        Select-Object @{N='canvas';E={$canvas}}, id, file, subpath
+}
+rg -n -F -g '*.base' -g '*.md' -e '方法/QC' -e 'file.inFolder("方法")' .
+```
+
+同名文件按完整路径区分。此处能定位直接路径和对应标题，短链接、别名及公式运算结果仍需回到库中核对。未实际查看视图就只说明静态检查结果。
 
 ## 组学实作与知识库
 
@@ -77,3 +109,5 @@ Dot 通过本机 Codex 交接，交回结论及依据即可。共享库独立于
 ## 接续教学
 
 普通提问直接解释。请求教学或练习时，用已有记录和实际作答确定起点。找原课看[课程与教材](../README.md#课程与教材)，找本机例题从「资源库 MOC → 从公开课到研究练习」进入。新知识先示范一个判断，续课先换个条件让用户试做。根据答案指出哪步成立、哪步需要调整，再选下一题。例如讲过技术重复后，给出两名供者各测三次的情境，请用户判断独立单位。用能否独立迁移判断掌握程度。
+
+按[间隔练习与主动提取](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)续课时先不提示上次答案。上例下一次可改成“两名供者各有治疗前后两个样本、每个样本测三次”，请用户画出配对关系并说明独立单位。能认出两对、说清技术重复如何归并，再换成缺失一个时间点的情况。答错只回到混淆的那一步。

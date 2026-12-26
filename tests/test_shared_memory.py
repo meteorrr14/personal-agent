@@ -49,6 +49,28 @@ class Handoff(unittest.TestCase):
         memory.resolve(entry["id"], "retire")
         self.assertFalse(memory.recall("甲")["confirmed"])
 
+    def test_only_linked_workflow_guides_are_added(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("[方法](references/stats.md#例题) [重复](references/stats.md)", encoding="utf-8")
+        guides = self.home / "references"
+        guides.mkdir()
+        (guides / "private.md").write_text("统计", encoding="utf-8")
+        stats = guides / "stats.md"
+        stats.write_text("## 例题\n```r\n# 注释\n统计\n```\n" + "统计\n" * 6, encoding="utf-8")
+        config = {"科研工作流": {"aliases": ["工作流"], "files": [str(skill)]},
+                  "其他": {"files": [str(skill)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            self.assertEqual(len(memory.recall("其他")["sources"]), 1)
+            sources = memory.recall("工作流", "统计")["sources"]
+            self.assertEqual([s["path"] for s in sources], [str(skill), str(stats)])
+            self.assertEqual(sources[1]["match_count"], 7)
+            self.assertEqual(len(sources[1]["matches"]), 6)
+            self.assertEqual(sources[1]["matches"][0], {"section": "例题", "line": 6, "text": "统计"})
+            config["科研工作流"]["files"].append(str(stats))
+            self.assertEqual(len(memory.recall("工作流")["sources"]), 2)
+            config["科研工作流"]["files"].remove(str(skill))
+            self.assertEqual(len(memory.recall("工作流")["sources"]), 1)
+
     def test_same_topic_prefers_project_without_hiding_general_decision(self):
         local = memory.propose("甲", "版式", "保留原稿", "记录一", "A")
         memory.resolve(local["id"], "confirm")

@@ -51,6 +51,13 @@ def resolve(symbol, species):
     gene = {"symbol": official, "species": species, "taxon": taxon, "ensembl": gid,
             "assembly": record["assembly_name"], "biotype": record.get("biotype"),
             "uniprot": None, "sources": {"ensembl": url}}
+    if record.get("version") is not None:
+        gene["ensembl_version"] = record["version"]
+    if by_id and "." in symbol:
+        gene["requested_id"] = symbol
+        current = gene.get("ensembl_version")
+        if current is None or str(current) != symbol.split(".")[1]:
+            gene["version_note"] = "当前查询未复现输入的注释版本，请对照原始 GTF 或 Ensembl 存档"
     try:
         matches = _reviewed_accessions(gene)
     except RuntimeError as exc:

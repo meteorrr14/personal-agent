@@ -15,3 +15,12 @@ stopifnot(identical(colnames(r), colnames(x)), identical(rownames(r), rownames(x
 stopifnot(inherits(try(cluster_cells(x, meta[-1, ]), silent = TRUE), "try-error"),
           inherits(try(cluster_cells(log1p(x), meta), silent = TRUE), "try-error"))
 cat("R clustering and cell alignment passed.\n")
+
+m <- data.frame(batch=c("x","y","x","z"), cell_type=c("B","B","T",NA), row.names=letters[1:4])
+nn <- matrix(c("b","a","a","a","d","c","b","b"),4,dimnames=list(letters[1:4],NULL))
+z <- neighbor_support(nn, m[4:1,])
+stopifnot(identical(z$comparable,c(1,2,2,0)), z$fraction_same[1]==1,
+          z$fraction_cross_in_type[1]==1, is.na(z$fraction_cross_in_type[3]),
+          is.na(z$fraction_same[4]))
+nn[1,1] <- "a"
+stopifnot(inherits(try(neighbor_support(nn,m),silent=TRUE),"try-error"))

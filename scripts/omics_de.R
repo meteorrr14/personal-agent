@@ -39,8 +39,37 @@ read_contrast <- function(matrix_file, sample_file, reference, test, cell_type =
     mat <- as.matrix(x[meta[[1]]])
     rownames(mat) <- x[[1]]
     mat[mat %in% c("", "NA", "NaN")] <- NA_character_
+    missing <- is.na(mat)
     storage.mode(mat) <- "double"
+    if (any(is.na(mat) & !missing)) stop("Found nonnumeric measurements; resolve these before counting missing values")
     list(x = mat, meta = meta, feature_id = names(x)[1])
+}
+
+# For read_contrast output. Count observed log2 intensities before any imputation.
+protein_coverage <- function(input, paired = FALSE) {
+    x <- input$x
+    meta <- input$meta
+    if (!identical(colnames(x), meta[[1]]) || any(is.infinite(x)))
+        stop("Align samples and resolve infinite intensities first")
+    meta$missing_fraction <- colMeans(is.na(x))
+    meta$median_log2 <- apply(x, 2, median, na.rm = TRUE)
+    observed <- function(role) {
+        i <- which(meta$contrast_role == role)
+        i <- i[order(meta$donor[i])]
+        v <- !is.na(x[, i, drop = FALSE])
+        colnames(v) <- meta$donor[i]
+        v
+    }
+    a <- observed("reference")
+    b <- observed("test")
+    coverage <- data.frame(reference_total = ncol(a), reference_observed = rowSums(a),
+                           test_total = ncol(b), test_observed = rowSums(b), row.names = rownames(x))
+    if (paired) {
+        if (anyDuplicated(colnames(a)) || !identical(colnames(a), colnames(b)))
+            stop("Expected one matched sample per donor and condition")
+        coverage$complete_pairs <- rowSums(a & b)
+    }
+    list(samples = meta, coverage = coverage)
 }
 
 compare_groups <- function(assay, matrix_file, sample_file, reference, test, outdir,

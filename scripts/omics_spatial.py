@@ -144,6 +144,47 @@ def plot(table, path, pair, radius_um, permutations, seed, within_region=False):
         out.write("\n".join(svg + ["</svg>"]))
 
 
+def moran_section(points, radius, permutations=999, seed=42):
+    """One slice, one continuous feature; upper-tail permutations, row-normalized weights."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    if (points.empty or not points.cell_id.is_unique or points.cell_id.isna().any()
+            or points[["donor", "section"]].isna().any().any()
+            or len(points[["donor", "section"]].drop_duplicates()) != 1):
+        raise ValueError("Supply unique IDs for one donor and one section")
+    xy = points[["x", "y"]].to_numpy(float)
+    z = points["value"].to_numpy(float)
+    if (not np.isfinite(xy).all() or not np.isfinite(z).all()
+            or not np.isfinite(radius) or radius <= 0 or permutations < 1):
+        raise ValueError("Need finite data, a positive radius and permutations")
+    u, v = cKDTree(xy).query_pairs(radius, output_type="ndarray").T
+    # Trim isolates before centering. Keep the original coordinates and radius unit.
+    keep = np.zeros(len(z), bool)
+    keep[u] = keep[v] = True
+    n = int(keep.sum())
+    if n < 3 or len(u) == n * (n - 1) // 2:
+        raise ValueError("Radius gives too few connected points or a complete graph")
+    ix = np.cumsum(keep) - 1
+    i, j = ix[np.r_[u, v]], ix[np.r_[v, u]]
+    w = csr_matrix((1 / np.bincount(i)[i], (i, j)), shape=(n, n))
+    parts = connected_components(w, directed=False, return_labels=False)
+    z = z[keep] - z[keep].mean()
+    ss = z @ z
+    if ss == 0:
+        raise ValueError("No variation on the connected points")
+    observed = z @ (w @ z) / ss
+    rng = np.random.default_rng(seed)
+    ge = 0
+    for _ in range(permutations):
+        shuffled = rng.permutation(z)
+        ge += int(shuffled @ (w @ shuffled) / ss >= observed)
+    return dict(n=n, isolated=len(keep)-n, edges=len(u), components=int(parts), moran_i=float(observed),
+                p_upper=(1+ge)/(1+permutations), radius=radius, permutations=permutations, seed=seed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)

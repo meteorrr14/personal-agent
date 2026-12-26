@@ -21,8 +21,13 @@ def title_key(value):
     return "".join(x for x in unicodedata.normalize("NFKC", value).casefold() if x.isalnum())
 
 
+# Older bioRxiv IDs may be numeric without a date. Other 10.1101 journal DOIs exist.
+RXIV_DOI = r"(?:10\.(?:1101|64898)/(?:20\d\d\.\d\d\.\d\d\.\d+|\d{5,7}))"
+
+
 def doi_key(value):
-    return re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", value.strip().lower())
+    key = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", value.strip().lower())
+    return re.sub(rf"^({RXIV_DOI})v\d+$", r"\1", key)
 
 
 def field(pattern, text):
@@ -131,10 +136,13 @@ def library(db):
 
 def identifiers(papers):
     for p in papers.values():
-        text = "\n".join([p.pop("extra", ""), p.pop("archiveID", ""), p.get("url", "")])
+        archive = p.pop("archiveID", "").strip()
+        text = "\n".join([p.pop("extra", ""), archive, p.get("url", "")])
         p["doi"] = doi_key(p.pop("DOI", "") or field(r"^(?:DOI:\s*|https?://(?:dx\.)?doi\.org/)(\S+)", text))
         p["pmid"] = p.pop("PMID", "") or field(r"(?:^PMID:\s*|pubmed\.ncbi\.nlm\.nih\.gov/)(\d+)", text)
         p["arxiv"] = field(r"(?:arxiv:\s*|arxiv\.org/(?:abs|pdf|html)/|10\.48550/arxiv\.)(\d{4}\.\d{4,5})", text + "\n" + p["doi"])
+        if not p["arxiv"]:
+            p["arxiv"] = field(r"^(\d{4}\.\d{4,5})(?:v\d+)?$", archive)
         p["select"] = "zotero://select/library/items/" + p["key"]
 
 
@@ -164,7 +172,7 @@ def preprints(papers):
     """Return candidates only. A preprint on file does not establish the citation's status."""
     import pymupdf
 
-    doi = r"10\.(?:(?:1101|64898)/20\d\d\.\d\d\.\d\d\.\d+|21203/rs-\d+|48550/arxiv\.\d{4}\.\d{4,5})"
+    doi = rf"(?:{RXIV_DOI}(?![\d.]\d)|10\.21203/rs-\d+|10\.48550/arxiv\.\d{{4}}\.\d{{4,5}})"
     marker = rf"({doi}|arxiv:\s*\d{{4}}\.\d{{4,5}}|(?:bio|med)rxiv preprint)"
     result = {"check_publication": [], "check_pdf": [], "missing_pdf": [], "unreadable": []}
     for p in papers.values():
@@ -187,7 +195,7 @@ def preprints(papers):
         link = re.search(r"(?:bio|med)rxiv\.org/|arxiv\.org/(?:abs|pdf|html)/|researchsquare\.com/article/",
                          p.get("url", ""), re.I)
         unverified = p["type"] == "journalArticle" and not p["doi"] and (old or p["arxiv"])
-        if p["type"] == "preprint" or re.match(doi, p["doi"]) or link or unverified:
+        if p["type"] == "preprint" or re.fullmatch(doi + r"(?:/v\d+|v\d+)?", p["doi"]) or link or unverified:
             group = "check_publication"
         elif old:
             group = "check_pdf"

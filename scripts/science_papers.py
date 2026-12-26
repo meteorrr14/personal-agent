@@ -95,14 +95,26 @@ def _merge(papers, source, hit):
         row["arxiv"] = row["doi"].split("arxiv.", 1)[1]
         row["preprint"] = True
     row["sources"] = {source: row.pop("url")}
+    if row.get("date"):
+        row["source_dates"] = {source: row["date"]}
     keys = ("doi", "pmid", "arxiv")
     matches = [p for p in papers if any(row.get(k) and row[k] == p.get(k) for k in keys)]
     if not matches:
         papers.append(row)
         return
+    # A shared identifier with a second conflicting one needs human review.
+    # Keep both sources and their original identifiers instead of guessing.
+    conflicts = [k for k in keys if len({p[k] for p in [*matches, row] if p.get(k)}) > 1]
+    if conflicts:
+        for record in [*matches, row]:
+            record["conflicting_ids"] = sorted(set(record.get("conflicting_ids", [])) | set(conflicts))
+        papers.append(row)
+        return
     first = matches[0]
     for other in [*matches[1:], row]:
         first["sources"].update(other["sources"])
+        if other.get("source_dates"):
+            first.setdefault("source_dates", {}).update(other["source_dates"])
         for k, v in other.items():
             first.setdefault(k, v)
     for duplicate in matches[1:]:
@@ -115,7 +127,8 @@ def search_papers(query: str, sources: str = ",".join(SOURCES), limit: int = 3, 
     if not query.strip() or not 1 <= limit <= 100:
         raise ValueError("请指定公开检索词和 1 至 100 的每源上限")
     since = date.fromisoformat(since) if since else None
-    result = dict(query=query, counts={}, errors={}, papers=[])
+    result = dict(query=query, retrieved=date.today().isoformat(), since=since.isoformat() if since else "",
+                  per_source_limit=limit, counts={}, errors={}, papers=[])
     if "biorxiv" in sources:
         result["biorxiv_via"] = "Europe PMC (SRC:PPR, PUBLISHER:bioRxiv)"
     with ThreadPoolExecutor(max_workers=len(sources)) as pool:
@@ -163,6 +176,21 @@ def preprint_history(doi: str, server: str = "biorxiv") -> dict:
                                      title=x.get("published_title"))
         except (RuntimeError, KeyError, IndexError, TypeError, ValueError) as exc:
             errors[endpoint] = str(exc)
+    try:
+        metadata = get("https://api.crossref.org/works/" + doi)["message"]
+        if _doi(metadata["DOI"]) != doi:
+            raise RuntimeError("Crossref returned a different preprint DOI")
+        # Only follow a DOI pointing from this preprint to its publication.
+        for relation in metadata.get("relation", {}).get("is-preprint-of", []):
+            if relation.get("id-type") != "doi":
+                continue
+            candidate = _doi(relation.get("id"))
+            if candidate.startswith("10.") and candidate != doi:
+                paper = publications.setdefault(candidate, dict(doi=candidate, sources=[]))
+                if "crossref" not in paper["sources"]:
+                    paper["sources"].append("crossref")
+    except (RuntimeError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        errors["crossref"] = str(exc)
     versions.sort(key=lambda x: x["version"])
     return dict(server=server, doi=doi, url="https://doi.org/" + doi, versions=versions,
                 publication_candidates=list(publications.values()), errors=errors)

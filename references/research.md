@@ -8,6 +8,8 @@
 
 用一句话写出拟主张的贡献，找最接近的[正式论文和预印本](science.md#查文献与版本)，对照数据、方法与验证。指出已有工作覆盖了什么、还剩哪项增量，以及最强的竞争解释。借用外领域方法时核对原文的成立条件。深入推演可用 `idea-evaluator`。
 
+找到相似工作时先看数据来自哪里、作者真正预测或测量了什么、用什么证据排除了已有解释。记录影响创新性判断的原文位置与检索截止日。只搜到标题或摘要时把“尚未查到”保留为检索结论。按[同一研究的多份报告](reading.md#研究与版本去重)排重。
+
 给出一项最能区分两种解释的对照，说明什么结果会改变建议。只讨论就停在建议。明确要求验证时才按[实验设计](#实验设计与统计)执行。
 
 ### 问题重构与改写
@@ -29,6 +31,34 @@
 从想支持的结论确定比较组、独立单位、配对关系和效应方向。检查分组是否与批次、来源等重合，能否分开估计。技术重复不增加独立样本数。按目标划分留出集，拟合和选参只用允许看到的数据。若对照不能区分解释，指出缺少的比较。
 
 结合设计选择统计方法，列出有效样本、缺失处理、效应量和不确定性，多重比较注明校正范围。按需用 `nature-statistics`。涉及[个体内表达](single-cell.md#组成与表达)或[切片内邻域](spatial.md#切片内邻域)时沿用各自分母。
+
+### 配对差值与不确定性
+
+只比较一个连续读数时，先按 ID 连线画两组原值，再看每个独立单位的差值。假设各对之间独立、差值适于均值推断。表 `d` 只有 `id`、`group`（A、B）、`value` 三列，完整配对且数值有限。缺对先查原因，不按位置强配。RNA 计数或大量蛋白改走[对应差异模型](omics-analysis.md#bulk-转录)。
+
+```r
+stopifnot(!anyNA(d), !anyDuplicated(d[c("id", "group")]),
+          setequal(d$group, c("A", "B")))
+w <- reshape(d, timevar = "group", idvar = "id", direction = "wide")
+stopifnot(!anyNA(w))
+delta <- w$value.B - w$value.A
+print(c(n=length(delta), mean=mean(delta), stats::t.test(delta)$conf.int))
+print(range((sum(delta) - delta)/(length(delta) - 1)))
+```
+
+```python
+from scipy import stats
+w = d.pivot(index="id", columns="group", values="value")
+assert set(w.columns) == {"A", "B"} and not w.index.hasnans and not w.isna().any().any()
+delta = w.B - w.A
+print(len(w), delta.mean(), stats.ttest_rel(w.B, w.A).confidence_interval())
+loo = (delta.sum() - delta) / (len(delta) - 1)
+print(loo.min(), loo.max())
+```
+
+[R t.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html) 用差值的一样本检验，[SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_rel.html) 直接传入 B、A。最后一行逐个留出一对，看结论是否由个别样本主导。这个范围只描述敏感性。样本很少、有明显离群或差值严重偏斜时，先展示所有差值，再按设计决定估计量和区间。
+
+**公开例子**　[R 内置 sleep](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/sleep.html) 中按 ID 配对，以组 1 为 A、组 2 为 B、`extra` 为读数。打乱行序后两端均有 10 对，平均差 1.58 小时，95% 置信区间 0.70–2.46，逐对留出均值范围 1.24–1.76。若问题是两群体的变化是否不同，直接比较两组差值或检验交互项。[一组显著、另一组未显著](https://sites.stat.columbia.edu/gelman/research/published/signif4.pdf)不能回答组间差异。
 
 ### 批次与分组
 
@@ -86,6 +116,8 @@ print(compare_topk(a, b, ["B", "C", "X"], k=3))
 
 按研究和队列追溯来源。合看同一研究的多库记录、预印本与正式版。不同论文复用同一队列也不增加独立人群。标出用于选基因、建图、调权或选参的材料。例如用 STRING 建图后查到同一条边只算开发证据。
 
+**怎样核对独立性**　从候选或结论追到最初的队列编号、供者、样本和测量平台，再查它何时进入模型。若一个外部队列已用于挑选评分方式，保留它作开发比较，另找未用队列评估。样本不同但来自同一人，只能检验该人的重复测量。交集无法确定时报告已核对范围。共享预训练语料的模型还要追溯外部测试资料是否可能被预训练见过。
+
 对照目标结论，说明独立证据能支持关联、预测还是机制，指出仍需哪项对照。仅 RNA 支持时不能写多模态互证，蛋白未检出不能断言生物学缺失。跨物种注明来源与[同源映射](science.md#查基因与证据)，功能一致性另证。
 
 ## 稿件与图
@@ -110,6 +142,8 @@ print(compare_topk(a, b, ["B", "C", "X"], k=3))
 ### 论文润色与修订
 
 以用户认可的稿本和批注为准，只改指定段落，跳过明确保留的内容。语言修改按需用 `nature-polishing`。新增版本、数字或过滤条件先查原文、代码或日志。对照改前改后的方向、限定语和图号，未经证实的补充单独说明。按要求交回改文或修订稿。
+
+**逐句复核**　方法段把过滤方向和阈值对回实际代码，结果段核对分母与配对方向，讨论段保留“提示”“相关”等限定。若无法确定删改会否改变结论，保留原句并指出缺哪张表。例如“老年组中比例更高”来自横断面组间比较，不可润色为“每个人随年龄增长而升高”。处理审稿回复时把答复、稿内改动位置、相应证据放在一起，未做的分析明确写成限制或计划。
 
 ### 科研绘图与展示
 
@@ -150,6 +184,16 @@ with plt.rc_context({"pdf.fonttype": 42, "savefig.bbox": None}):
 ```
 
 再读导出件并看实际排版，尤其是图例、上下标、裁切和面板间距。两份示例实测宽度分别为 88.9 和 89.0 mm，均能提取文字。
+
+### 核对改图前后
+
+要求保留外观、清理 PDF 或只改局部时，原件留存，对副本和原稿在同一台机器按[相同分辨率渲染](https://pymupdf.readthedocs.io/en/latest/recipes-images.html)，用 [Pillow 像素差](https://pillow.readthedocs.io/en/stable/reference/ImageChops.html) 定位。此模式需要 PyMuPDF 和 Pillow。
+
+```powershell
+py -3.12 -X utf8 scripts/figure_pdf.py original.pdf --compare revised.pdf --dpi 300
+```
+
+先看页数和可见页框，再看同序同尺寸页面的 `changed_pages`。`bbox_mm` 是白底含批注的差异总包围框，从页面左上角量起。页数变化先对齐页码，多处修改落在同一外框内时仍要看图。局部改字却整页变化，回查页面裁切、字体替换和导出设置。`same_render` 只说明这个渲染器在该 DPI 下的外观，不能证明文字、图层、透明度或 Illustrator 编辑数据保留。需要可编辑时另查源结构。
 
 ### 模拟审稿与意见复核
 

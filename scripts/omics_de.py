@@ -74,6 +74,35 @@ def count_test(x, meta, reference, test, paired=False):
     return result
 
 
+def protein_coverage(x, meta, reference, test, paired=False):
+    """For load_contrast output, count observed log2 intensities before any imputation."""
+    import numpy as np
+    import pandas as pd
+
+    x = x.astype(float)
+    if not x.columns.equals(meta.index) or np.isinf(x.to_numpy()).any():
+        raise ValueError("Align samples and resolve infinite intensities first")
+    if set(meta.condition) != {reference, test}:
+        raise ValueError("Use the same contrast as load_contrast")
+    samples = meta[["donor", "condition"]].copy()
+    samples["missing_fraction"] = x.isna().mean()
+    samples["median_log2"] = x.median()
+    coverage = pd.DataFrame(index=x.index)
+    observed = []
+    for role, group in [("reference", reference), ("test", test)]:
+        rows = meta.loc[meta.condition == group].sort_values("donor")
+        mask = x.loc[:, rows.index].notna()
+        coverage[role + "_total"] = len(rows)
+        coverage[role + "_observed"] = mask.sum(axis=1)
+        observed.append(mask.set_axis(rows.donor, axis=1))
+    if paired:
+        a, b = observed
+        if not a.columns.is_unique or not a.columns.equals(b.columns):
+            raise ValueError("Expected one matched sample per donor and condition")
+        coverage["complete_pairs"] = (a & b).sum(axis=1)
+    return samples, coverage
+
+
 def protein_test(x, meta, test, paired=False):
     import numpy as np
     import pandas as pd

@@ -1,0 +1,15 @@
+source("scripts/model_eval.R")
+source("scripts/omics_blocks.R")
+set.seed(21)
+ids <- paste0("s",1:12)
+f <- data.frame(sample_id = ids, donor = ids, fold = 0:2)
+x <- matrix(rnorm(72),12,dimnames=list(ids,letters[1:6]))
+y <- matrix(rnorm(24),12,dimnames=list(ids,c("p","q")))
+pred <- block_predictions(x, y[12:1,], f, f)
+stopifnot(nrow(pred)==24,nrow(block_errors(pred))==2)
+y[f$fold==0,] <- y[f$fold==0,] + 100
+again <- block_predictions(x, y, f, f)
+cols <- c("predicted","baseline")
+stopifnot(isTRUE(all.equal(pred[pred$fold==0,cols],again[again$fold==0,cols])),
+          inherits(try(block_predictions(x,y[-1,],f,f),silent=TRUE),"try-error"))
+cat("Held-out block predictions passed.\n")

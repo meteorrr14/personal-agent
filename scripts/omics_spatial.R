@@ -81,3 +81,35 @@ spatial_pairs <- function(path, pair, radius_um, permutations = 999L, seed = 42L
                                    row.names = FALSE, fileEncoding = "UTF-8")
     result
 }
+
+# One section, one continuous feature. Coordinates and radius must use the same units.
+moran_section <- function(points, radius, permutations = 999L, seed = 42L) {
+    fields <- c("donor", "section", "cell_id", "x", "y", "value")
+    d <- as.data.frame(points)[fields]
+    if (!nrow(d) || anyNA(d) || anyDuplicated(d$cell_id) || nrow(unique(d[c("donor","section")])) != 1)
+        stop("Supply complete data with unique IDs for one donor and one section")
+    xy <- as.matrix(d[c("x","y")])
+    if (any(!is.finite(xy)) || any(!is.finite(d$value)) ||
+        !is.finite(radius) || radius <= 0 || permutations < 1)
+        stop("Need finite data, a positive radius and permutations")
+    graph <- spdep::dnearneigh(xy, 0, radius, longlat = FALSE)
+    degree <- spdep::card(graph)
+    keep <- degree > 0
+    n <- sum(keep)
+    if (n < 3 || all(degree[keep] == n - 1))
+        stop("Radius gives too few connected points or a complete graph")
+    if (!all(keep)) graph <- subset(graph, keep)
+    w <- spdep::nb2listw(graph, style = "W")
+    z <- d$value[keep]
+    if (stats::sd(z) == 0) stop("No variation on the connected points")
+    z <- z - mean(z)
+    ss <- sum(z^2)
+    # With row-standardized weights and no isolates, n / sum(W) is one.
+    statistic <- function(v) sum(v * spdep::lag.listw(w, v)) / ss
+    stat <- statistic(z)
+    set.seed(seed)
+    ge <- sum(replicate(permutations, statistic(sample(z)) >= stat))
+    data.frame(n = n, isolated = sum(!keep), edges = sum(degree)/2,
+               components = spdep::n.comp.nb(graph)$nc, moran_i = stat,
+               p_upper = (1+ge)/(1+permutations), radius, permutations, seed)
+}

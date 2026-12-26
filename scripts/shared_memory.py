@@ -2,7 +2,9 @@
 import argparse
 import json
 import os
+import re
 import sqlite3
+from collections import deque
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from pathlib import Path
 LOCAL = Path.home() / ("AppData/Local" if os.name == "nt" else ".local/share")
 HOME = Path(os.environ.get("LOCALAPPDATA", LOCAL)) / "PersonalAgent"
 GLOBAL = "通用"
+SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 
 
 @contextmanager
@@ -41,6 +44,45 @@ def canonical(name, catalog):
     return name
 
 
+def source_files(project, catalog):
+    files = list(catalog.get(project, {}).get("files", []))
+    # Follow only this skill's public guide links, never scan a user's project folder.
+    if project == "科研工作流" and SKILL in map(Path, files) and SKILL.is_file():
+        links = re.findall(r"\]\((references/[\w-]+\.md)(?:#|\))", SKILL.read_text(encoding="utf-8"))
+        seen = {Path(f) for f in files}
+        for link in dict.fromkeys(links):
+            path = SKILL.parent / link
+            if path not in seen:
+                files.append(str(path))
+    return files
+
+
+def find_passages(path, query):
+    matches = deque(maxlen=6)
+    count = 0
+    section = None
+    markdown = path.suffix.lower() == ".md"
+    fenced = False
+    with path.open(encoding="utf-8-sig") as document:
+        for n, line in enumerate(document, 1):
+            line = line.rstrip("\n")
+            if markdown:
+                if line.startswith(("```", "~~~")):
+                    fenced = not fenced
+                if not fenced and (title := re.match(r"^#{1,6}\s+(.+)", line)):
+                    section = title[1].strip()
+            pos = line.casefold().find(query)
+            if pos < 0:
+                continue
+            count += 1
+            start = max(0, pos - 100)
+            hit = {"line": n, "text": line[start:start + 320]}
+            if section:
+                hit["section"] = section
+            matches.append(hit)
+    return count, list(matches)
+
+
 def recall(project: str = "通用", query: str = "") -> dict:
     """先按项目查完整决定。传关键词会筛选已确认决定，同时查项目原文片段。空项目列出项目名。"""
     catalog = projects()
@@ -60,17 +102,11 @@ def recall(project: str = "通用", query: str = "") -> dict:
         if project == GLOBAL:
             data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
                 "SELECT DISTINCT project_key(project) FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
-    for filename in catalog.get(project, {}).get("files", []):
+    for filename in source_files(project, catalog):
         path = Path(filename)
         item = {"path": filename, "available": path.is_file()}
         if query and item["available"]:
-            lines = path.read_text(encoding="utf-8-sig").splitlines()
-            hits = [(n, line) for n, line in enumerate(lines, 1) if query in line.casefold()]
-            item["match_count"] = len(hits)
-            item["matches"] = []
-            for n, line in hits[-6:]:
-                start = max(0, line.casefold().index(query) - 100)
-                item["matches"].append({"line": n, "text": line[start:start + 320]})
+            item["match_count"], item["matches"] = find_passages(path, query)
         data["sources"].append(item)
     return data
 

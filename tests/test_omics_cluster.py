@@ -42,3 +42,17 @@ class ClusterTest(unittest.TestCase):
         x.data[:x.indptr[1]] = 0
         with self.assertRaisesRegex(ValueError, "Zero-count"):
             cluster_cells(self.a)
+
+    def test_missing_is_not_matching_and_graph_has_no_self_edges(self):
+        import pandas as pd
+        from scripts.omics_cluster import neighbor_support
+        meta = pd.DataFrame(dict(batch=list("xyxz"), cell_type=["B","B","T",None]), index=list("abcd"))
+        nn = pd.DataFrame({0:list("baaa"), 1:list("dcbb")}, index=meta.index)
+        z = neighbor_support(nn, meta.iloc[::-1])
+        self.assertEqual(z.comparable.tolist(), [1, 2, 2, 0])
+        self.assertEqual(z.at["a", "fraction_cross_in_type"], 1)
+        self.assertTrue(pd.isna(z.at["c", "fraction_cross_in_type"]))
+        self.assertTrue(pd.isna(z.at["d", "fraction_same"]))
+        nn.iloc[0, 0] = "a"
+        with self.assertRaises(ValueError):
+            neighbor_support(nn, meta)

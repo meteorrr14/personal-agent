@@ -43,3 +43,9 @@ stopifnot(identical(z$status, c("ok", "no_edges", "missing_type", "missing_input
 duplicate <- rbind(d, transform(d[1, ], region = "b"))
 z <- spatial_pairs(tab(duplicate), pair, 1, mode = "by_region")
 stopifnot(all(z$status == "duplicate_cell_id"))
+
+pts <- data.frame(donor="d",section="s",cell_id=letters[1:5],x=c(0,1,2,3,10),y=0,value=c(-1,-1,1,1,99))
+z <- moran_section(pts,1,39)
+stopifnot(z$n==4,z$isolated==1,z$edges==3,z$components==1,abs(z$moran_i-.5)<1e-10,
+          inherits(try(moran_section(transform(pts,value=1),1),silent=TRUE),"try-error"),
+          inherits(try(moran_section(transform(pts,section=c("s","s","s","s","t")),1),silent=TRUE),"try-error"))

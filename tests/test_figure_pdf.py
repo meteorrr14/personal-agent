@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from scripts.figure_pdf import inspect_pdf
+from scripts.figure_pdf import compare_pdf, inspect_pdf
 
 
 @unittest.skipUnless(find_spec("pymupdf"), "requires PyMuPDF")
@@ -41,6 +41,39 @@ class FigurePDF(unittest.TestCase):
         self.assertEqual(second["placed_mm"], [50.8, 101.6])
         self.assertIsNone(second["text_pt"])
         self.assertEqual(second["images"], [])
+
+    @unittest.skipUnless(find_spec("PIL"), "requires Pillow")
+    def test_compare_locates_visible_edits_and_ignores_metadata(self):
+        import pymupdf as pdf
+
+        changed = self.path.with_name("changed.pdf")
+        saved = self.path.with_name("saved.pdf")
+        with pdf.open(self.path) as doc:
+            doc.set_metadata({"title": "Renamed"})
+            doc.save(saved)
+            doc[0].draw_rect((200, 30, 240, 60), color=None, fill=(1, 0, 1))
+            doc.save(changed)
+        self.assertTrue(compare_pdf(self.path, saved)["same_render"])
+        delta = compare_pdf(saved, changed, dpi=72)
+        self.assertFalse(delta["same_render"])
+        self.assertEqual(delta["changed_pages"], [
+            {"page": 1, "reason": "pixels", "bbox_mm": [70.556, 10.583, 84.667, 21.167]}])
+
+    @unittest.skipUnless(find_spec("PIL"), "requires Pillow")
+    def test_size_and_page_count_are_compared_before_pixels(self):
+        import pymupdf as pdf
+
+        after = self.path.with_name("other.pdf")
+        with pdf.open(self.path) as doc:
+            doc[1].set_rotation(0)
+            doc.new_page()
+            doc.save(after)
+        delta = compare_pdf(self.path, after)
+        self.assertFalse(delta["same_render"])
+        self.assertEqual((delta["pages_before"], delta["pages_after"]), (2, 3))
+        self.assertEqual(delta["changed_pages"][0]["reason"], "size")
+        with self.assertRaisesRegex(ValueError, "DPI"):
+            compare_pdf(self.path, after, dpi=0)
 
     def test_original_width_and_invalid_target(self):
         page = inspect_pdf(self.path)[0]

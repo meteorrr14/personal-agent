@@ -45,3 +45,31 @@ def cluster_cells(adata, *, layer="counts", n_features=2000, n_pcs=20,
     if umap:
         sc.tl.umap(b, random_state=seed)
     return b
+
+
+def neighbor_support(neighbors, meta):
+    """Per cell, measure label retention and cross-batch neighbors of the same type.
+
+    neighbors is a cell-indexed DataFrame containing k other cell IDs per row.
+    Missing type labels never count as agreement. No change to the supplied graph.
+    """
+    import pandas as pd
+
+    if (not neighbors.index.is_unique or not meta.index.is_unique or
+            set(neighbors.index) != set(meta.index) or meta["batch"].isna().any()):
+        raise ValueError("Align unique cell IDs and complete batch labels")
+    meta = meta.loc[neighbors.index]
+    idx = meta.index.get_indexer(neighbors.to_numpy().ravel()).reshape(neighbors.shape)
+    if (not idx.size or (idx < 0).any() or (idx == np.arange(len(meta))[:, None]).any()
+            or (np.diff(np.sort(idx, axis=1), axis=1) == 0).any()):
+        raise ValueError("Use k distinct other cells from the same object")
+    kind = pd.factorize(meta.cell_type)[0]
+    batch = pd.factorize(meta.batch)[0]
+    known = (kind[:, None] >= 0) & (kind[idx] >= 0)
+    same = known & (kind[idx] == kind[:, None])
+    cross = same & (batch[idx] != batch[:, None])
+    n, hits = known.sum(axis=1), same.sum(axis=1)
+    return meta[["batch", "cell_type"]].assign(
+        k=idx.shape[1], comparable=n, same_type=hits, cross_batch_same=cross.sum(axis=1),
+        fraction_same=hits / np.where(n, n, np.nan),
+        fraction_cross_in_type=cross.sum(axis=1) / np.where(hits, hits, np.nan))

@@ -26,6 +26,8 @@ class GeneMapping(unittest.TestCase):
         with patch.object(gene, "get", side_effect=[HUMAN, {"results": records}]) as get:
             result = gene.resolve(HUMAN["id"] + ".17", "human")
         self.assertIn("/lookup/id/ENSG00000102145?", get.call_args_list[0].args[0])
+        self.assertEqual(result["requested_id"], HUMAN["id"] + ".17")
+        self.assertIn("version_note", result)
         self.assertEqual(result["uniprot"], "P15976")
         self.assertEqual(result["symbol"], "GATA1")
 

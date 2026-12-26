@@ -24,6 +24,16 @@ class GroupComparison(unittest.TestCase):
         self.x = pd.DataFrame([range(16)], index=["0012"], columns=self.meta.index)
         self.x.to_csv(self.matrix)
 
+    def test_protein_coverage_pairs_by_donor_not_column_position(self):
+        import pandas as pd
+        from scripts.omics_de import protein_coverage
+        meta = pd.DataFrame({"donor": ["1", "2", "2", "1"], "condition": list("AABB")})
+        x = pd.DataFrame([[0., None, 2., None], [0., None, None, 3.]])
+        samples, coverage = protein_coverage(x, meta, "A", "B", paired=True)
+        self.assertEqual(coverage.complete_pairs.tolist(), [0, 1])
+        self.assertEqual(coverage.reference_observed.tolist(), [1, 1])
+        self.assertEqual(samples.missing_fraction.tolist(), [0, 1, .5, .5])
+
     def select(self, paired=False):
         return load_contrast(self.matrix, self.samples, "A", "B", "pDC", paired)
 

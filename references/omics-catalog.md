@@ -4,7 +4,7 @@
 
 [单细胞读入与质控](#单细胞读入与质控) · [聚类与注释](#聚类与注释) · [丰度与表达](#丰度与表达) · [轨迹与谱系](#轨迹与谱系) · [调控与通讯](#调控与通讯) · [多模态与专题](#多模态与专题) · [空间读入与分割](#空间读入与分割) · [空间映射与反卷积](#空间映射与反卷积) · [空间域与邻域](#空间域与邻域) · [空间蛋白与图像](#空间蛋白与图像)
 
-[遗传与基因组](#遗传与基因组) · [蛋白与代谢](#蛋白与代谢) · [其他数据与网络](#其他数据与网络) · [统计与建模](#统计与建模) · [数据管理](#数据管理) · [环境与辅助](#环境与辅助)
+[遗传与基因组](#遗传与基因组) · [蛋白与代谢](#蛋白与代谢) · [其他数据与网络](#其他数据与网络) · [统计与建模](#统计与建模) · [数据管理](#数据管理) · [环境与辅助](#环境与辅助) · [其他专题](#其他专题)
 
 ## 怎样看状态
 
@@ -14,13 +14,15 @@
 
 本机还支持[数据库联查与本地 ORA](science.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
 
-**下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
+**下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。按固定版本的公开目录核对，68 条带脚本，29 条带示例，49 条为指南。入口存在与运行通过分开记录。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
 
 Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](single-cell.md#注释与标记)、[调控分析选型](single-cell.md#按需扩展)与 [Xenium 标签和点图](spatial.md#xenium-标签与点图)。新版上游脚本未在本机实测。
 
 “脚本”和“示例”表示该目录的 `scripts/` 或 `examples/` 有代码文件，可能只做输入检查或演示。“指南”也可能包含内嵌代码。未注明本机结果时按待验证处理，使用前查看对应 `SKILL.md`、依赖和验证范围。新增实测证据时记录输入、结果和适用边界。
 
 ## 单细胞读入与质控
+
+[条码与背景](single-cell.md#条码判定与环境-rna) · [判别双细胞](single-cell.md#双细胞与异常标记) · [复核样本损失](single-cell.md#复核已有决定)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -37,7 +39,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 聚类与注释
 
-[固定近邻图比较分辨率](single-cell.md#分辨率敏感性) · [注释方法评估](single-cell.md#注释方法评估)
+[固定近邻图比较分辨率](single-cell.md#分辨率敏感性) · [批次与同类邻居](single-cell.md#同类邻居与跨批次邻居) · [注释方法评估](single-cell.md#注释方法评估)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -86,7 +88,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 调控与通讯
 
-[复核基因集活性和分样本通讯结果](omics-analysis.md#调控与通讯)
+[无符号基因集](omics-analysis.md#基因集活性) · [带方向的调控边](omics-analysis.md#有方向的转录因子活性) · [按样本查通讯候选](omics-analysis.md#细胞间表达关联)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -99,7 +101,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 多模态与专题
 
-[按同细胞配对、部分配对和独立测量选流程](omics-analysis.md#多模态与专题)
+[同细胞与独立测量](omics-analysis.md#多模态与专题) · [ATAC 与深度](omics-analysis.md#独立-scatac) · [免疫受体配对](omics-analysis.md#免疫受体的配对分母) · [同样本的跨组学预测](omics-analysis.md#同一样本的两种组学)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -111,6 +113,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 功能基因组 | 用 MAGeCK 评估已有 CRISPR 筛选数据的重复一致性和基因效应 | 已有向导计数矩阵及样本对比设计 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/mageck) |
 
 ## 空间读入与分割
+
+[确定观察单位](spatial.md#按观察单位选分析) · [查坐标方向与覆盖](spatial.md#切片覆盖图)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -131,6 +135,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 空间映射与反卷积
 
+[选参考和估计量](spatial.md#空间映射与反卷积) · [核对 RCTD 权重方向](spatial.md#rctd-版本与权重方向)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 空间反卷积 | 用 cell2location 或 RCTD 估计混合测点的细胞组成 | 需混合测点计数及覆盖目标类型的参考 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-deconvolution) |
@@ -144,6 +150,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 空间多组学整合 | 用 WNN 联合同位测量，或用 PASTE 对齐相邻切片 | 须区分同点测量和相邻切片，核对配准 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-multiomics) |
 
 ## 空间域与邻域
+
+[空间域与权重](spatial.md#比较空间权重) · [Moran’s I](spatial.md#单片空间自相关) · [片内邻域置换](spatial.md#切片内邻域)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -163,6 +171,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 空间通讯 | 用 COMMOT 评估有距离约束的配体受体通讯候选 | 实测表达、物理坐标及匹配的分子对 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/shared/algorithm-commot) |
 
 ## 空间蛋白与图像
+
+[信号与分割标签对齐](spatial.md#codex-与-imc) · [分组点图](spatial.md#xenium-标签与点图)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -199,7 +209,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 蛋白与代谢
 
-[区分肽段与蛋白矩阵，评估缺失与丰度差异](omics-analysis.md#蛋白丰度)
+[肽段与蛋白丰度](omics-analysis.md#蛋白丰度) · [检出覆盖与配对缺失](omics-analysis.md#检出覆盖与配对缺失)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

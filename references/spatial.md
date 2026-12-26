@@ -1,6 +1,6 @@
 # 空间组学分析
 
-[平台与观察单位](#按观察单位选分析) · [覆盖图](#切片覆盖图) · [映射与反卷积](#空间映射与反卷积) · [空间域与空间变化](#空间域与空间变化) · [Xenium](#xenium-标签与点图) · [CODEX 与 IMC](#codex-与-imc) · [切片内邻域](#切片内邻域) · [邻域诊断图](#邻域诊断图) · [其他方法](#按需扩展) · [复现](#复现既有分析)
+[平台与观察单位](#按观察单位选分析) · [覆盖图](#切片覆盖图) · [映射与反卷积](#空间映射与反卷积) · [空间域与空间变化](#空间域与空间变化) · [单片空间自相关](#单片空间自相关) · [Xenium](#xenium-标签与点图) · [CODEX 与 IMC](#codex-与-imc) · [切片内邻域](#切片内邻域) · [邻域诊断图](#邻域诊断图) · [其他方法](#按需扩展) · [复现](#复现既有分析)
 
 ## 按观察单位选分析
 
@@ -65,6 +65,45 @@ display$second_type[display$spot_class != "doublet_certain"] <- NA
 
 **混用与评估**　传切片、点位、类型、估计值及其定义。RCTD 权重、丰度后验分位数与比例不能直接拼成同一列比较。先用已知组成的混合例子核对单位和偏差，再将估计图与独立组织标注、覆盖图对照。
 
+### RCTD 版本与权重方向
+
+同名 `spacexr` 有两种接口。上面的 GitHub 版读 `@results`。[Bioconductor 版](https://bioconductor.org/packages/release/bioc/vignettes/spacexr/inst/doc/rctd-tutorial.html)用 `createRctd` 和 `runRctd`，输出的权重为**细胞类型 × 点位**。先核对安装来源和导出函数。下面用自带的已知混合物对照两种假设。首次运行需取得官方 Q 矩阵，缓存不全应先补齐。本机 [R 扩展包](../README.md#r-环境)配有单独缓存，在专用会话加载 spacexr 前执行 `BiocFileCache::setBFCOption("CACHE", file.path(Sys.getenv("LOCALAPPDATA"), "PersonalAgent", "rctd-cache"))` 即可复用。其他机器沿用包的默认缓存。
+
+```r
+library(spacexr)
+library(SpatialExperiment)
+data("rctdSim")
+ref <- SummarizedExperiment(assays = list(counts = rctdSim$reference_counts),
+                            colData = rctdSim$reference_cell_types)
+spots <- SpatialExperiment(assays = list(counts = rctdSim$spatial_rna_counts),
+                           spatialCoords = rctdSim$spatial_rna_coords)
+set.seed(42)
+prep <- createRctd(spots, ref)
+truth <- as.matrix(assay(rctdSim$proportions_spe))
+for (mode in c("doublet", "full")) {
+    fit <- runRctd(prep, rctd_mode = mode, max_cores = 1)
+    if (mode == "doublet") print(table(fit$spot_class))
+    w <- as.matrix(assay(fit, "weights"))
+    stopifnot(setequal(colnames(w), colnames(truth)), setequal(rownames(w), rownames(truth)))
+    print(range(colSums(w)))
+    print(mean(abs(w - truth[rownames(w), colnames(w)])))
+    write.csv(t(w), paste0(mode, "_weights.csv"))
+}
+write.csv(t(truth), "truth.csv")
+```
+
+**Python 复核**　上一步已转为点位 × 类型。核对分母后才考虑是否另外展示按行归一化的比例，保留原值和拒判状态。
+
+```python
+import pandas as pd
+t = pd.read_csv("truth.csv", index_col=0)
+for mode in ("doublet", "full"):
+    w = pd.read_csv(f"{mode}_weights.csv", index_col=0).loc[t.index, t.columns]
+    print(mode, w.sum(axis=1).agg(["min", "max"]), (w-t).abs().to_numpy().mean())
+```
+
+**实测**　Bioconductor spacexr 1.0.0 的 75 个参考细胞、12 个模拟点中有 6 个点含三种类型。`doublet` 仅能容纳两种，原始权重对已知比例的逐元素平均绝对差为 0.1000，`full` 为 0.0296。后者每点权重和为 0.9293–1.0460，不能直接标百分比。两端读取结果一致。此例说明如何发现模型假设不符，真实切片要另查参考缺失和平台差异。
+
 ## 空间域与空间变化
 
 找组织分区时，按 [BANKSY 原文](https://pubmed.ncbi.nlm.nih.gov/38413725/)从已有表达与坐标计算邻域特征，再聚类。保留只用自身表达的对照。调整空间权重和邻域尺度后，在相同视野叠加域边界，检查组织学边界、低覆盖带及跨切片一致性。空间平滑本身不足以验证分区。
@@ -74,6 +113,75 @@ display$second_type[display$spot_class != "doublet_certain"] <- NA
 **Python**　分区看 [Banksy_py](https://github.com/prabhakarlab/Banksy_py)。空间自相关按切片和平台建图，用 [Squidpy](https://squidpy.scverse.org/en/stable/api/squidpy.gr.spatial_autocorr.html) 计算 Moran’s I 或 Geary’s C。
 
 **混用与评估**　点位键随域标签一起传。需要复核统计量时，连同边表、归一化权重和孤立点处理一起传，保存检验方式与校正范围。结合表达图和计数深度图判断。若只在拼接边界出现，先复查配准和覆盖。两类细胞是否邻近另用[邻域检验](#切片内邻域)。
+
+### 比较空间权重
+
+用 [Banksy 的 rings](https://prabhakarlab.github.io/Banksy/reference/rings.html) 做参数练习。它是单样本模拟数据，已知 4 组。仅本例按已知组数跑 K-means。真实数据先按切片划开，再依据组织结构和独立标注评估，不能借用模拟数据的组数。
+
+**R**　[分区教程](https://prabhakarlab.github.io/Banksy/articles/domain-segment.html)中的邻居数和空间权重依赖平台。先保留 λ 为 0 的表达对照。按 [SpatialExperiment](https://bioconductor.org/packages/release/bioc/vignettes/SpatialExperiment/inst/doc/SpatialExperiment.html) 的列顺序取坐标。此对象自带坐标行名与细胞名不同，导出时用同一对象的细胞名标识坐标行。独立传入的坐标表必须按 ID 对齐，不能直接改行名。
+
+```r
+library(Banksy)
+library(SpatialExperiment)
+data("rings", package = "Banksy")
+s <- scuttle::logNormCounts(rings)
+xy <- spatialCoords(s)
+rownames(xy) <- colnames(s)
+s <- computeBanksy(s, assay_name = "logcounts", k_geom = 10, compute_agf = FALSE)
+s <- runBanksyPCA(s, lambda = c(0, 0.8), npcs = 10, seed = 42)
+s <- clusterBanksy(s, lambda = c(0, 0.8), npcs = 10, algo = "kmeans",
+                   kmeans.centers = 4, seed = 42)
+for (key in grep("^clust_", colnames(colData(s)), value = TRUE)) {
+    print(mclust::adjustedRandIndex(s$cluster, s[[key]]))
+    plot(xy, asp = 1, col = as.integer(factor(s[[key]])), pch = 16, main = key)
+}
+```
+
+**Python**　用 [pybanksy](https://github.com/prabhakarlab/Banksy_py) 分别组装两种权重的输入。将上例 `logcounts` 转为细胞 × 基因的 `AnnData`，坐标在 `a.obsm["spatial"]` 及 `a.obs` 的 `x, y`，已知模拟标签放在 `reference` 列。
+
+```python
+from banksy.initialize_banksy import initialize_banksy
+from banksy.embed_banksy import generate_banksy_matrix
+from sklearn.decomposition import PCA
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+bank = initialize_banksy(a, coord_keys=("x", "y", "spatial"), num_neighbours=10,
+    nbr_weight_decay="scaled_gaussian", max_m=0, plt_edge_hist=False,
+    plt_nbr_weights=False, plt_theta=False)
+bank, _ = generate_banksy_matrix(a, bank, lambda_list=[0, 0.8], max_m=0,
+    plot_std=False, save_matrix=False, verbose=False)
+for lam in (0, 0.8):
+    b = bank["scaled_gaussian"][lam]["adata"]
+    assert b.obs_names.equals(a.obs_names)
+    z = PCA(n_components=10, svd_solver="full").fit_transform(b.X)
+    group = KMeans(n_clusters=4, n_init=20, random_state=42).fit_predict(z)
+    print(lam, adjusted_rand_score(a.obs["reference"], group))
+```
+
+**实测**　用 308 个点、50 个基因和 10 个空间邻居。λ 为 0 时两端对模拟标签的调整兰德指数（ARI）均为 1。λ 为 0.8 时 Banksy 1.4.0 为 0.529，pybanksy 1.3.5 为 0.694。两端邻居权重、降维与聚类细节未完全统一，只看各自加入邻域前后的变化。真实切片应对照边界两侧的表达、覆盖与独立组织信息，不能只按空间平滑程度选择权重。
+
+### 单片空间自相关
+
+要判断单个连续读数是否聚集，先画原信号、测量深度和图连边，确定分析区域内的点是否可交换。以下小例只做单片全局 Moran’s I。表 `d` 含 `donor, section, cell_id, x, y, value`。点位 ID 唯一，坐标和半径同单位。没有物理定标时保留像素或原坐标单位。每张切片单独调用，不能让不同切片共享邻居。
+
+```r
+source("scripts/omics_spatial.R")
+print(moran_section(d, radius = 200, permutations = 999, seed = 42))
+plot(d$x, d$y, asp = 1, pch = 16, col = hcl.colors(50)[cut(d$value, 50, labels = FALSE)])
+```
+
+```python
+from scripts.omics_spatial import moran_section
+print(moran_section(d, radius=200, permutations=999, seed=42))
+ax = d.plot.scatter("x", "y", c="value", colormap="viridis")
+ax.set_aspect("equal")
+```
+
+沿用 [spdep 邻接半径](https://r-spatial.github.io/spdep/reference/dnearneigh.html)和[行标准化权重](https://r-spatial.github.io/spdep/reference/nb2listw.html)。不连自身，移除孤立点后再中心化。按[置换原理](https://r-spatial.github.io/spdep/reference/moran.mc.html)固定图、随机重排点值。两端上尾概率均为“达到或超过观测的次数加 1”除以“置换数加 1”，只回答正聚集问题。随机数不同，置换结果允许波动。多基因或多个供选尺度要预先划清校正范围。
+
+先看 `isolated` 和保留点上的 `components`。若孤立点多，检查单位、坐标、缺失区域和半径。分离组织或明显分区不宜全片置换，按问题重定区域。若信号图和深度图同步，先复核技术偏差。不要按最小 P 值选半径。
+
+**公开数据实测**　用 [spacexr 的小脑 Slide-seq 子集](https://github.com/dmcable/spacexr/tree/master/inst/extdata/SpatialRNA/Vignette)按条码连接 100 个坐标和 378 个基因。对示例矩阵列和取 log1p。以原坐标单位取半径 200，两端得到 102 条边、14 个孤立点，Moran’s I 为 −0.1514。改用 300 得到 189 条边、无孤立点，I 为 −0.0259。较大半径仍有 12 个连通分量。这里只检验图构建和统计量，不能据此判断组织分区。
 
 ## Xenium 标签与点图
 

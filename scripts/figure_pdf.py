@@ -1,4 +1,4 @@
-"""Measure figure PDFs at a chosen final page width, without modifying the file."""
+"""Measure a figure PDF at print width or compare two native-size renders, read only."""
 import argparse
 import json
 import math
@@ -56,13 +56,52 @@ def inspect_pdf(path, width_mm=None):
     return pages
 
 
+def compare_pdf(before, after, dpi=150):
+    """Compare visible pages in order, including annotations, against a white background."""
+    import pymupdf as pdf
+    from PIL import ImageChops
+
+    if dpi <= 0:
+        raise ValueError("DPI must be positive")
+
+    def render(page):
+        return page.get_pixmap(dpi=dpi, colorspace=pdf.csRGB, alpha=False, annots=True).pil_image()
+
+    changes = []
+    with pdf.open(before) as old, pdf.open(after) as new:
+        if any(not doc.is_pdf or doc.needs_pass for doc in (old, new)):
+            raise ValueError("Provide readable, unlocked PDFs")
+        for i in range(min(len(old), len(new))):
+            left, right = old[i], new[i]
+            if left.rect != right.rect:
+                changes.append(dict(page=i + 1, reason="size", before_pt=list(left.rect),
+                                    after_pt=list(right.rect)))
+                continue
+            bbox = ImageChops.difference(render(left), render(right)).getbbox()
+            if bbox:
+                changes.append(dict(page=i + 1, reason="pixels",
+                                    bbox_mm=[round(x * 25.4 / dpi, 3) for x in bbox]))
+        return dict(dpi=dpi, pages_before=len(old), pages_after=len(new),
+                    same_render=len(old) == len(new) and not changes, changed_pages=changes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf")
-    parser.add_argument("--width-mm", type=float, help="Scale each whole page to this width in mm")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--width-mm", type=float, help="Scale each whole page to this width in mm")
+    mode.add_argument("--compare", metavar="AFTER", help="Compare visible pages to a second PDF")
+    parser.add_argument("--dpi", type=int, help="Render resolution for --compare (default 150)")
     args = parser.parse_args()
     try:
-        data = inspect_pdf(args.pdf, args.width_mm)
+        if args.compare:
+            data = compare_pdf(args.pdf, args.compare, args.dpi if args.dpi is not None else 150)
+        else:
+            if args.dpi is not None:
+                parser.error("--dpi requires --compare")
+            data = inspect_pdf(args.pdf, args.width_mm)
+    except ImportError as exc:
+        parser.error(f"Install PyMuPDF and, for --compare, Pillow ({exc})")
     except (OSError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
     print(json.dumps(data, ensure_ascii=False, indent=2))

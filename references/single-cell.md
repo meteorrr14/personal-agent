@@ -1,6 +1,6 @@
 # 单细胞分析
 
-[质控](#接手数据与质控) · [聚类](#降维与聚类) · [整合](#批次与整合) · [注释](#注释与标记) · [双标记](#同细胞共检出) · [点图](#标记点图) · [组成与表达](#组成与表达) · [方法评估](#注释方法评估) · [扩展](#按需扩展)
+[质控](#接手数据与质控) · [聚类](#降维与聚类) · [整合](#批次与整合) · [注释](#注释与标记) · [双标记](#同细胞共检出) · [点图](#标记点图) · [组成与表达](#组成与表达) · [邻域丰度](#邻域差异丰度) · [方法评估](#注释方法评估) · [扩展](#按需扩展)
 
 同一项任务可单用 R、单用 Python，也可在需要时换语言。已有正式分析需要复现时，保留原软件、数据层和参数。只有 bulk 矩阵时从[样本设计](omics-analysis.md#bulk-转录)开始。蛋白丰度和低维表示不进 RNA 计数工具。只讲方法或补课时走[实作教学](knowledge.md#组学实作与知识库)。
 
@@ -34,7 +34,22 @@ e <- DropletUtils::emptyDrops(m)
 table(has_fdr = !is.na(e$FDR), limited = e$Limited, useNA = "ifany")
 ```
 
-逐条码保留 FDR、`Limited` 和高计数规则，分清未检验、按统计证据通过和因高计数保留。背景校正有全条码和已筛矩阵可评估 [SoupX](https://pmc.ncbi.nlm.nih.gov/articles/PMC7763177/)，只有已筛细胞可参考 [DecontX](https://bioconductor.org/packages/release/bioc/vignettes/decontX/inst/doc/decontX.html)。此处为官方接口，尚未本机试跑。
+`S4Vectors::metadata(e)$retain` 给出高计数保留界线。先区分高计数保留和依靠检验通过，再看未检验项。`Limited` 提示模拟精度受限，若影响判定就提高置换次数，不能把它当作细胞身份。计数档位太少时拐点可能无法估计，先查是否误拿了筛后矩阵或被分箱的读数，不能随意指定一个拐点。DropletUtils 1.28.1 试跑 3,020 个模拟条码，2,500 个低计数条码未给 FDR，470 个位于两条界线之间，50 个超过保留界线。模拟的上下限只用于核对各分支。
+
+**环境 RNA**　按 [SoupX 官方示例](https://cran.r-project.org/web/packages/SoupX/vignettes/pbmcTutorial.html) 对同次捕获准备全条码矩阵 `m`、入选细胞计数 `cells` 和按条码命名的粗分群 `cl`。先确保基因与列键一致。若群体过于均一、缺少可靠的阴性群或估计贴近搜索边界，回查标记及污染分布，暂缓采用。只有筛后矩阵时可参考 [DecontX](https://bioconductor.org/packages/release/bioc/vignettes/decontX/inst/doc/decontX.html)。
+
+```r
+stopifnot(identical(rownames(m), rownames(cells)), all(colnames(cells) %in% colnames(m)),
+          !anyDuplicated(names(cl)), !anyNA(cl[colnames(cells)]))
+sc <- SoupX::SoupChannel(m, cells)
+sc <- SoupX::setClusters(sc, cl[colnames(cells)])
+set.seed(42)
+sc <- SoupX::autoEstCont(sc)
+adjusted <- SoupX::adjustCounts(sc, roundToInt = TRUE)
+stopifnot(identical(dimnames(adjusted), dimnames(cells)))
+```
+
+在原始和校正矩阵并排看非目标群的背景信号、目标群标记及总量。保存估计值、随机种子和原始层。用 SoupX 1.6.2 的 `PBMC_sc` 从已有背景模型开始，以 `PBMC_metaData$Cluster` 按条码回填 12 群，2,170 个细胞的键均保留，估计污染比例为 0.062。该比例不能移用到其他文库。
 
 #### Python 条码判定
 
@@ -93,14 +108,17 @@ python scripts/omics_qc.py cells.h5ad --unit capture --layer counts --outdir qc-
 
 #### R 双细胞
 
-`sce` 为 SingleCellExperiment，`colData` 的 `capture` 标明实际捕获。按 [scDblFinder 官方示例](https://plger.github.io/scDblFinder/articles/scDblFinder.html)分捕获检测，接口尚未在本机试跑。
+`sce` 为 SingleCellExperiment，`colData` 的 `capture` 标明实际捕获。按 [scDblFinder 官方示例](https://plger.github.io/scDblFinder/articles/scDblFinder.html)分捕获检测。
 
 ```r
 set.seed(42)
-q <- scDblFinder::scDblFinder(sce, samples = "capture")
+q <- scDblFinder::scDblFinder(sce, samples = "capture",
+    BPPARAM = BiocParallel::SerialParam(RNGseed = 42))
 table(q$capture, q$scDblFinder.class, useNA = "ifany")
 boxplot(q$scDblFinder.score ~ q$capture, ylab = "Doublet score")
 ```
+
+**版本与实测**　用两次 `mockDoubletSCE(dbl.rate=0.1, ngenes=300)` 模拟独立捕获后合并。在 xgboost 3.2.1.1 下，scDblFinder 1.21.2 出现已移除 `label` 等参数的警告。隔离试用 [scDblFinder](https://bioconductor.org/packages/release/bioc/html/scDblFinder.html) 1.24.10 后未再出现。1,035 个条码均按原键返回，两个捕获分别标记 15 和 11 个双细胞。运行日志遇到参数被忽略时先检查包的依赖版本，不能只看是否生成分数。
 
 #### Python 双细胞
 
@@ -142,6 +160,8 @@ python scripts/omics_qc.py qc-r/cells.tsv --metrics --unit unit --outdir audit-p
 **共同评估**　保留率是 `kept / decided`，同时报告未判数。保留者中提示率的分母是已保留且评过标记的 `flag_assessed`。空液滴未检测时 `droplet_assessed = 0`，失败数留空。仅有保留后细胞不能还原损失，多个原因可以重叠，不能相加当成总损失。
 
 ### 质控交接
+
+下一步要从计数重算时，传原对象或[稀疏计数和两轴 ID](omics-analysis.md#跨语言传稀疏矩阵)，质控指标另按细胞键对齐。
 
 按任务传必要数据。换语言复核只传指标表，接着做聚类仍需原始计数。用 `unit + cell_id` 两列一起匹配。导入工具改写过条码时，先查原始映射。下面给原细胞表 `meta` 回填质控指标，两张表须覆盖相同细胞，键都按字符串读取以保留前导零。
 
@@ -236,6 +256,35 @@ for obj in (b, h):
 
 **小样本实测**　两端用相同 320 个模拟细胞、8 位供者做两批测试，每批各 80 个 pDC 和 80 个 NK。Seurat 默认权重邻居数超过可用锚点细胞，核对两批确有可比类型后，本例在 `IntegrateLayers` 里设置 `k.weight = 30` 后跑通。对缺少共同类型的数据，先改比较范围。Harmony 能收敛，但近邻图仍不连通。两端重建图和绘图均完成，原始计数未变，两端各 8 个簇仍分别只见一个批次。此例只能证明接口可用，不能认定批次影响已经消除。
 
+### 同类邻居与跨批次邻居
+
+参考[单细胞整合指南](https://www.sc-best-practices.org/cellular-structure/integration/)，将类型保留与批次混合分开看。下例对未整合和校正后的高维表示各做一次。同一批细胞、同一邻居数，`x` 的行名和 `meta` 的行名均为唯一细胞 ID，`meta` 含 `batch` 与 `cell_type`。未知类型先标为缺失。用未参与建图的标签评测。标签来自本图时只能描述。
+
+```r
+source("scripts/omics_cluster.R")
+i <- BiocNeighbors::findKNN(as.matrix(x), k = 15)$index
+nn <- matrix(rownames(x)[i], nrow(x), dimnames = list(rownames(x), NULL))
+z <- neighbor_support(nn, meta)
+print(aggregate(z[c("fraction_same", "fraction_cross_in_type")],
+                z[c("batch", "cell_type")], mean, na.rm = TRUE))
+```
+
+```python
+import pandas as pd
+from sklearn.neighbors import NearestNeighbors
+from scripts.omics_cluster import neighbor_support
+i = NearestNeighbors(n_neighbors=15).fit(x).kneighbors(return_distance=False)
+nn = pd.DataFrame(x.index.to_numpy()[i], index=x.index)
+z = neighbor_support(nn, meta)
+print(z.groupby(["batch", "cell_type"], observed=True)[["fraction_same", "fraction_cross_in_type"]].mean())
+```
+
+[BiocNeighbors](https://bioconductor.org/packages/release/bioc/vignettes/BiocNeighbors/inst/doc/userguide.html) 和 [scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.NearestNeighbors.html) 在上述用法中排除自身。已有 WNN 等实际邻居时直接传同形状的邻居 ID 表，保留建图时的度量。遇到边界距离并列，两端要逐行复算时共享同一张邻居表。
+
+`fraction_same` 在已知标签的邻居中算同类比例，`fraction_cross_in_type` 只在同类邻居中算跨批比例。分母为零保留缺失，核对 `comparable` 和 `same_type`。按细胞类型和批次画校正前后散点，结合每群样本数与技术批次占比判断。某类只来自一批时无法评价该类的混合。混合改善但稀有群同类比例下降时，回到未校正表示和原标记复核。
+
+**实测**　取[下节](#注释与标记)两个教学批次共 509 个细胞，原始计数归一到 10,000 后 log1p，以同一份 20 维 PCA 各找 15 个邻居。打乱元数据行序后，两端逐细胞计数一致。这里验证邻居统计，不据此断言两个批次应当合并。
+
 ## 注释与标记
 
 用未整合表达先定谱系，再分亚型。复用标记表前核对簇成员、比较对象、表达层和可测基因。子聚类后按当前成员重判。分开记录作者标签、参考预测、身份、状态和待核原因。
@@ -251,7 +300,16 @@ markers <- marker_detection(counts, meta, "donor", "cluster",
 subset(markers, cluster == "T")
 ```
 
-有适配的注释参考 `ref` 和列标签 `ref$label.main` 时，可用 [SingleR](https://bioconductor.org/books/release/SingleRBook/classic-mode.html) 对基因 × 细胞矩阵运行 `pred <- SingleR::SingleR(test = counts, ref = ref, labels = ref$label.main)`。参考需有已归一化的 `logcounts`。[查看得分](https://bioconductor.org/books/release/SingleRBook/annotation-diagnostics.html)用 `SingleR::plotScoreHeatmap(pred)`，保留 `pruned.labels` 的待定项。SingleR 未在本机试跑。
+**参考注释**　按 [SingleR 的单细胞参考流程](https://bioconductor.org/books/release/SingleRBook/sc-mode.html)，`test` 和 `ref` 是有 `logcounts` 的 SingleCellExperiment，`ref$annotated` 是参考类型。若参考为汇总样本，按[经典模式](https://bioconductor.org/books/release/SingleRBook/classic-mode.html)选择对应标记策略。
+
+```r
+pred <- SingleR::SingleR(test = test, ref = ref, labels = ref$annotated, de.method = "wilcox")
+stopifnot(identical(rownames(pred), colnames(test)))
+print(table(test$annotated, pred$pruned.labels, useNA = "ifany"))  # 测试集有原注释时
+SingleR::plotScoreHeatmap(pred)
+```
+
+保留原预测、`pruned.labels` 和 `delta.next`。[自动拒判](https://bioconductor.org/books/release/SingleRBook/annotation-diagnostics.html)可能漏掉整群系统性误分。用[教学子集](https://zenodo.org/records/15275834)的原始计数做 `scuttle::logNormCounts`，以 `pbmcscorofour` 的 387 个细胞为参考，`bmcoro` 的 122 个细胞测试。SingleR 2.10.0 没有拒判，但有 26 个标签与原注释不同。先检查这 26 个细胞的正向和竞争标记，再按[注释方法评估](#注释方法评估)追溯参考覆盖。原注释不是独立真值。
 
 **Python**　在技能根目录用 [AnnData 环境](../README.md#单细胞与空间组学)运行[标记脚本](../scripts/omics_markers.py)，按 `var_names` 精确匹配，输出到新文件。
 
@@ -261,7 +319,7 @@ python scripts/omics_markers.py cells.h5ad --unit donor --cluster cluster --laye
 
 两端按 `unit`、`cluster`、`gene` 对表。`fraction_in/out` 比较同单位簇内外检出率，分母为 `measured_in/out`。无对照或缺测时相应比例为 NA。结合表达强度比较支持与竞争标记，冲突时区分混群、[同细胞共检出](#同细胞共检出)与环境背景。证据只支持上级类型时就停在该级。脚本不自动注释、检验或删细胞。
 
-用[点图](#标记点图)看模式，逐样本核对是否由单个样本驱动。需要参考预测时，用覆盖目标组织和类型的本地 [CellTypist 模型](https://github.com/Teichlab/celltypist)。先核对基因名、物种和模型覆盖，另取质控后的全基因计数，按该工具要求归一化。以下接口未在本机运行。
+用[点图](#标记点图)看模式，逐样本核对是否由单个样本驱动。需要参考预测时，用覆盖目标组织和类型的本地 [CellTypist 模型](https://github.com/Teichlab/celltypist)。先核对基因名、物种和模型覆盖，另取质控后的全基因计数，按该工具要求归一化。使用可信本地模型时写成带正斜杠的路径，如 `./reference.pkl`，Windows 绝对路径可用 `Path(...).resolve().as_posix()`。在 [CellTypist 1.7.1](https://celltypist.readthedocs.io/en/latest/_modules/celltypist/models.html) 中，裸文件名会先查内建目录，空缓存实测触发批量下载。使用下例本地路径，在空缓存下读回自己训练的模型并复现 122 个标签，全程没有请求模型目录。
 
 ```python
 import celltypist
@@ -271,11 +329,24 @@ q = adata.copy()
 q.X = q.layers["counts"].copy()
 sc.pp.normalize_total(q, target_sum=10000)
 sc.pp.log1p(q)
-pred = celltypist.annotate(q, model="reference.pkl", mode="prob match")
+pred = celltypist.annotate(q, model="./reference.pkl", mode="prob match")
 print(pred.predicted_labels["predicted_labels"].value_counts())
 ```
 
 [多标签模式](https://celltypist.readthedocs.io/en/latest/celltypist.annotate.html)可返回零个、一个或多个标签。结合 `pred.probability_matrix` 与标记证据复核冲突，不强制把缺乏参考的类型分到最近类。跨端传标签时保留每个细胞的原预测与待定状态。两套模型的分数和阈值分别解释。
+
+**同一批次划分的对照**　有标注参考时也可按 [CellTypist 的训练接口](https://celltypist.readthedocs.io/en/latest/celltypist.train.html)用独立参考建模。参考 `ref` 与查询 `q` 均按上例处理，只用参考标签训练。下面的 `q.obs["annotated"]` 是留给核对的既有注释，没有既有标签时改看标记与分数分布。
+
+```python
+import celltypist
+import pandas as pd
+model = celltypist.train(ref, labels="annotated", n_jobs=1, max_iter=1000)
+pred = celltypist.annotate(q, model=model, mode="prob match", p_thres=0.5)
+labels = pred.predicted_labels["predicted_labels"].reindex(q.obs_names)
+print(pd.crosstab(q.obs["annotated"], labels, dropna=False))
+```
+
+沿用上面 387 个参考、122 个测试细胞的划分，CellTypist 1.7.1 的训练在 scikit-learn 1.10.0 下因 [multi_class 参数移除](https://scikit-learn.org/1.7/modules/generated/sklearn.linear_model.LogisticRegression.html)中断。单独环境用 1.7.2 完成，原注释的 92 个单核细胞中 1 个预测为 pDC，30 个 pDC 中 2 个预测为单核细胞。该小例只有两类、一个测试批次，原注释也可能有误。不能据此排名模型。
 
 ## 同细胞共检出
 
@@ -370,15 +441,65 @@ python scripts/omics_composition.py cells.tsv --by donor condition --type cell_t
 
 [公开教学子集](https://zenodo.org/records/15275834)中，9,118 个细胞按 `batch` 和 `tissue` 分组，R 与 Python 对 10 组 pDC 比例及两种类型共 20 行计数、分母逐项核对一致。`batch` 是教学样本编号，不能据此认定独立供者。两种统计检验未在本机试跑。
 
+**离散类型的演示**　用[下例](#邻域差异丰度)的 `meta` 把 `Block` 当作类别。各样本先求比例，不能合并两组的所有细胞直接比较。只用在独立样本上，存在重复测量时另建配对设计。
+
+```r
+fractions <- prop.table(table(meta$Sample, meta$Block), margin = 1)
+p <- speckle::propeller(clusters = meta$Block, sample = meta$Sample,
+                        group = factor(meta$Condition, levels = c("A", "B")),
+                        transform = "asin")
+print(p[, c("PropMean.A", "PropMean.B", "PropRatio", "FDR")])
+```
+
+speckle 1.8.0 在六个模拟样本上，B1 的 A 组和 B 组样本均值分别为 0.5385 和 0.0756，`PropRatio` 为 A 除以 B，约 7.12。换成 B 相对 A 时要改方向，不能直接沿用该比值。
+
 ### 邻域差异丰度
 
-先沿[剑桥 Milo 课程](https://bioinformatics-core-shared-training.github.io/SingleCell_RNAseq_Apr26/SingleCell_Seurat_Base/Markdowns/11_Differential_Abundance.html)核对可比母群、样本编号和建图表示。邻域允许重叠，每个邻域按样本计数，设计表每个样本一行。缺生物重复时只展示分布。以下两条路线均未在本机试跑。
+先沿[剑桥 Milo 课程](https://bioinformatics-core-shared-training.github.io/SingleCell_RNAseq_Apr26/SingleCell_Seurat_Base/Markdowns/11_Differential_Abundance.html)核对可比母群、样本编号和建图表示。细胞可以进入多个邻域，按邻域统计各样本细胞数。设计表每个样本一行，缺生物重复时只展示分布。下例两组独立样本，配对或有协变量时先调整设计。
 
-**R**　按 [miloR](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html) 用 `buildGraph`、`makeNhoods`、`countCells` 得到邻域 × 样本表。按 `colnames(nhoodCounts(milo))` 排列设计表，`calcNhoodDistance` 沿用建图的表示和维数，再调用 `testNhoods`。
+**R**　用 [miloR](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html) 的 `sim_discrete` 练习。实际项目的 `sce` 已含 PCA，`meta` 以细胞键作行名。下面以 A 为参照。
 
-**Python**　按 [pertpy Milo](https://pertpy.scverse.org/en/stable/tutorials/notebooks/milo.html) 在已有近邻图上用 `make_nhoods`，`count_nhoods` 的 `sample_col` 传样本编号。核对 `mdata["milo"].obs` 的样本与设计，纯 Python 路线在 `da_nhoods` 指定 `solver="pydeseq2"`。
+```r
+library(miloR)
+library(SingleCellExperiment)
+data("sim_discrete", package = "miloR")
+sce <- sim_discrete$SCE
+meta <- sim_discrete$meta
+stopifnot(identical(rownames(meta), colnames(sce)))
+colData(sce) <- S4Vectors::DataFrame(meta)
+set.seed(42)
+m <- buildGraph(Milo(sce), k = 20, d = 20)
+m <- makeNhoods(m, k = 20, d = 20, prop = 0.1, refined = TRUE)
+m <- countCells(m, meta.data = meta, samples = "Sample")
+d <- unique(meta[c("Sample", "Condition")])
+rownames(d) <- d$Sample
+d$Condition <- factor(d$Condition, levels = c("A","B"))
+d <- d[colnames(nhoodCounts(m)), , drop = FALSE]
+stopifnot(identical(rownames(d), colnames(nhoodCounts(m))), !anyNA(d))
+m <- calcNhoodDistance(m, d = 20)
+da <- testNhoods(m, design = ~ Condition, design.df = d)
+```
 
-**评估**　明确参照组，结合 `logFC` 与 `SpatialFDR` 定位变化区域，画每个样本的贡献，检查是否由单一样本主导。相邻显著邻域可能共享细胞，不能把邻域数当成独立发现数。要解释表达变化，另做同一状态内的比较。
+**Python**　按 [pertpy Milo](https://pertpy.scverse.org/en/stable/tutorials/notebooks/milo.html) 将上例同样的细胞表和前 20 维 PCA 传入 `adata.obs` 和 `adata.obsm["X_pca"]`。已有审定近邻图时用原图，跳过重建。
+
+```python
+import pertpy as pt
+import scanpy as sc
+sc.pp.neighbors(adata, n_neighbors=20, use_rep="X_pca", random_state=42)
+milo = pt.tl.Milo()
+md = milo.load(adata)
+milo.make_nhoods(md["rna"], prop=0.1, seed=42)
+milo.count_nhoods(md, sample_col="Sample")
+print(md["milo"].obs_names)
+milo.da_nhoods(md, design="~Condition", solver="pydeseq2")
+da = md["milo"].var[["index_cell", "logFC", "SpatialFDR"]]
+```
+
+**交接与实测**　按细胞键带出细胞 × 邻域成员矩阵和样本分组，乘以样本指示矩阵复算。R 的 `nhoodCounts(m)` 为邻域 × 样本，Python 的 `md["milo"].X` 为样本 × 邻域。各自生成的邻域不能按序号合并。
+
+用 900 个模拟细胞、6 个样本，每组 3 个重复。miloR 2.4.1 生成 40 个邻域，共计 3,061 次成员归属。pertpy 1.4.0 生成 47 个，共计 3,515 次。各自的成员表交给另一端重算均逐项相同。Python 用 PyDESeq2 0.7.0 时在似然比检验处缺少 `pydeseq2.utils`，隔离使用 0.5.4 可以完成。示例中离散度趋势改用均值拟合，报告模型时保留该提示。基础环境的 bulk 分析继续用原版本。
+
+**评估**　核对条件编码和效应方向，结合 `logFC` 与 `SpatialFDR` 定位变化区域，画每个样本的贡献，检查是否由单一样本主导。相邻显著邻域可能共享细胞，不能把邻域数当成独立发现数。要解释表达变化，另做同一状态内的比较。
 
 ### pseudobulk 汇总
 

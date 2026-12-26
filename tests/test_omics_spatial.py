@@ -96,3 +96,16 @@ class SpatialPair(unittest.TestCase):
             self.assertIn("D&1 / A / zone 1", labels)
             self.assertIn("未估计 · 置换无变化", labels)
             self.assertEqual(labels.count("0"), 2)  # axis and observed edge count
+
+    def test_row_standardized_moran_excludes_isolates_before_centering(self):
+        import pandas as pd
+        from scripts.omics_spatial import moran_section
+        d = pd.DataFrame(dict(donor="d", section="s", cell_id=list("abcde"),
+                              x=[0,1,2,3,10], y=0, value=[-1,-1,1,1,99]))
+        z = moran_section(d, 1, permutations=39)
+        self.assertEqual((z["n"],z["isolated"],z["edges"],z["components"]), (4,1,3,1))
+        self.assertAlmostEqual(z["moran_i"], .5)
+        with self.assertRaises(ValueError):
+            moran_section(d.assign(value=1), 1)
+        with self.assertRaises(ValueError):
+            moran_section(d.assign(section=list("sssst")), 1)

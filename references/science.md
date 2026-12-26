@@ -17,6 +17,8 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" papers
 
 `--sources pubmed,europepmc,openalex,arxiv,biorxiv` 可取所需来源。bioRxiv 主题经 Europe PMC 索引，两者有重叠且可能延迟。按 DOI、PMID、arXiv ID 合并，查原文核实首发与正式发表日期。核对各源错误和 `version_errors`。`zotero_candidates` 中的 `title_v1` 等仅表示旧题名命中，须核作者与内容。
 
+**时效与复现**　输出保留查询日期、起始日期、每源上限、各库命中数和同一条目的 `source_dates`。日期冲突时查出版方首发记录。[PubMed 的发表日期与建档日期](https://pubmed.ncbi.nlm.nih.gov/help/)涵义不同，补查延迟收录时可在 PubMed 单独用 `[crdt]` 查建档，再核首发。某源刚好达到上限时可能有遗漏，完整检索要拆分时间窗或到原库翻页。综述按 [PRISMA-S](https://www.prisma-statement.org/prisma-search)保留来源、实际检索式、日期、筛选、导出和去重过程。日常荐文只取适用部分。
+
 ## 核对预印本版本
 
 用预印本 DOI 查 bioRxiv 历次题名与正式发表线索，medRxiv 加 `--server medrxiv`。周检加 `--zotero` 在本机同时匹配旧题名和正式记录。arXiv 直接看期刊引用与正式 DOI。
@@ -25,7 +27,7 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" papers
 py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" preprint '10.1101/2024.01.25.577152'
 ```
 
-用各版公开题名和作者交叉查 Crossref、出版社、PubMed 或正式论文集，平台无关联也查。凭明确的版本链接或一致的作者、研究内容与数据核实同一工作。仅同名、录用消息、会议摘要或预印本新版不足以认定转正。返回正式出处或未确认的原因，查重失败单独注明。仅查询时到此为止。
+脚本交叉看 [bioRxiv 的版本和出版接口](https://api.biorxiv.org/)及 [Crossref 的预印本关联](https://www.crossref.org/blog/discovering-relationships-between-preprints-and-journal-articles/)。只沿 `is-preprint-of` 取正式 DOI 候选。实查 `10.1101/380089`，三个来源均指向 `10.1016/j.neuroimage.2019.01.011`。同一条出版线索可能被多库同步。再用各版公开题名和作者交叉查出版社、PubMed 或正式论文集，平台无关联也查。凭明确的版本链接或一致的作者、研究内容与数据核实同一工作。仅同名、录用消息、会议摘要或预印本新版不足以认定转正。返回正式出处或未确认的原因，查重失败单独注明。仅查询时到此为止。
 
 ## 撤稿与更正核查
 
@@ -52,6 +54,8 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene G
 
 `ids` 查身份，`orthologs` 保留一对多及多对多同源。`string` 区分功能关联、实验支持与文本挖掘，`afdb` 返回预测模型目录。按物种列 ID 和来源，不把首条当唯一同源。
 
+输入带版本的基因 ID 时保留 `requested_id`，`ensembl_version` 来自[当前查询](https://rest.ensembl.org/documentation/info/lookup)。收到 `version_note` 时回到建矩阵时的 GTF 或对应的[注释版本](https://www.ensembl.org/info/genome/stable_ids/index.html)。实查 `ENSG00000102145.1` 返回 GATA1、GRCh38 和版本 17，不能据此把旧版边界当成已复现。
+
 批量时将符号换为 `--file public_genes.txt`。文件无表头，每行一个可公开查询的符号或 ID。按输入顺序去重，逐条联网，返回 JSON 行。大列表先在本机按物种和分支整理，再选必要候选补查。
 
 ## 表达与调控通路
@@ -69,6 +73,8 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene G
 | 转录调控 | `jaspar,unibind,encode` | 依次查基序档案、结合数据集、已发布的 TF ChIP-seq 实验目录。位点、靶基因和方向另核 |
 | 通路与功能 | `reactome,quickgo` | 标明推断通路，保留 GO 限定词、证据代码和文献。单基因通路归属不作富集 |
 | 人类疾病 | `opentargets` | 聚合关联分值不代表因果效应或个人风险 |
+
+**证据边界**　QuickGO 先读[限定词](https://geneontology.org/docs/go-annotations/)和[证据代码](https://geneontology.org/docs/guide-go-evidence-codes/)。带 NOT 的注释不得当阳性，IEA 与实验注释分列。同一篇文章贡献的多个 GO 项目只算一个文献来源。[STRING](https://string-db.org/help/faq/) 的不同证据通道可能复用同一资料，不能把综合分当直接物理结合。核对条件和对象后再决定是否进入[独立验证](research.md#独立验证与结论边界)。
 
 `papers` 在 PubMed 与 Europe PMC 查符号、物种和可选的 `--context`。联查馆藏时加 `--zotero`，批量仅扫描一次。按基因保留 `evidence.papers.papers` 中各文献的来源和 `zotero_candidates`。复核文献源错误和查重状态，逐篇核实研究对象，区分[独立证据与开发先验](research.md#独立验证与结论边界)。
 

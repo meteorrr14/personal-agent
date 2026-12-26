@@ -88,4 +88,12 @@ write.csv(meta[1:3], sample_file, row.names = FALSE)
 x[1, 2] <- NA_real_
 write.csv(x, matrix_file, row.names = FALSE)
 reject(run("log2-protein", "missing"), "Incomplete")
+m <- data.frame(id = letters[1:4], donor = c("1","2","2","1"),
+                contrast_role = rep(c("reference","test"), each = 2))
+v <- rbind(c(0,NA,2,NA), c(0,NA,NA,3))
+colnames(v) <- m$id
+rownames(v) <- c("one","two")
+q <- protein_coverage(list(x=v, meta=m), paired=TRUE)
+stopifnot(all(q$coverage$complete_pairs == c(0,1)), all(q$coverage$reference_observed == 1),
+          all(q$samples$missing_fraction == c(0,1,.5,.5)))
 cat("R count and protein contrasts passed.\n")

@@ -37,3 +37,28 @@ cluster_cells <- function(counts, meta, n_features = 2000L, n_pcs = 20L,
         r <- Seurat::RunUMAP(r, dims = seq_len(n_pcs), n.neighbors = k, seed.use = seed, verbose = FALSE)
     r
 }
+
+# neighbors is a matrix of k other cell IDs per row. Label NAs remain unscored.
+neighbor_support <- function(neighbors, meta) {
+    neighbors <- as.matrix(neighbors)
+    meta <- as.data.frame(meta)
+    ids <- rownames(neighbors)
+    if (is.null(ids) || anyDuplicated(ids) || !setequal(ids, rownames(meta)) ||
+        !all(c("batch","cell_type") %in% names(meta)) || anyNA(meta$batch))
+        stop("Align unique cell IDs and complete batch labels")
+    meta <- meta[ids, c("batch","cell_type"), drop = FALSE]
+    i <- matrix(match(neighbors, ids), nrow = length(ids))
+    if (!length(i) || anyNA(i) || any(i == row(i)) || any(apply(i,1,anyDuplicated) != 0))
+        stop("Use k distinct other cells from the same object")
+    kind <- as.character(meta$cell_type)
+    batch <- as.character(meta$batch)
+    labels <- matrix(kind[i], nrow(i))
+    same <- labels == kind
+    cross <- same & matrix(batch[i], nrow(i)) != batch
+    n <- rowSums(!is.na(same))
+    hits <- rowSums(same, na.rm = TRUE)
+    matched <- rowSums(cross, na.rm = TRUE)
+    data.frame(meta, k=ncol(i), comparable=n, same_type=hits, cross_batch_same=matched,
+               fraction_same=ifelse(n > 0, hits/n, NA_real_),
+               fraction_cross_in_type=ifelse(hits > 0, matched/hits, NA_real_))
+}

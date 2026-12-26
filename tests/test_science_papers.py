@@ -70,9 +70,31 @@ class Literature(unittest.TestCase):
         pubs = {"messages": [{"status": "ok"}], "collection": [
             dict(preprint_doi=doi, published_doi="10.1234/abc"),
             dict(preprint_doi="10.1101/999999", published_doi="10.1234/other")]}
-        with patch.object(papers, "get", side_effect=[details, pubs]):
+        crossref = {"message": {"DOI": doi, "relation": {
+            "is-preprint-of": [{"id-type": "doi", "id": "10.1234/ABC"}],
+            "has-preprint": [{"id-type": "doi", "id": "10.1234/other"}]}}}
+        with patch.object(papers, "get", side_effect=[details, pubs, crossref]):
             data = run("preprint", f"https://doi.org/{doi}v1")
         self.assertEqual(data["doi"], doi)
         self.assertEqual([x["version"] for x in data["versions"]], [1, 2])
         self.assertEqual(len(data["publication_candidates"]), 1)
-        self.assertEqual(data["publication_candidates"][0]["sources"], ["details", "pubs"])
+        self.assertEqual(data["publication_candidates"][0]["sources"], ["details", "pubs", "crossref"])
+
+    def test_keep_dates_and_conflicts_visible(self):
+        rows = []
+        for src, date, doi in [("a", "2025-10", "10.1/p"), ("b", "2025-09-01", "10.1/p"),
+                               ("c", "2026-01", "10.1/different")]:
+            papers._merge(rows, src, dict(pmid="42", doi=doi, date=date, url=src))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["source_dates"], {"a": "2025-10", "b": "2025-09-01"})
+        self.assertTrue(all("doi" in row["conflicting_ids"] for row in rows))
+
+    def test_crossref_only_lead_with_partial_coverage(self):
+        doi = "10.1101/380089"
+        result = {"message": {"DOI": doi, "relation": {
+            "is-preprint-of": [{"id-type":"doi", "id":"10.1016/j.neuroimage.2019.01.011"}]}}}
+        with patch.object(papers, "get", side_effect=[RuntimeError("unavailable"),
+                          {"messages":[{"status":"ok"}], "collection":[]}, result]):
+            x = papers.preprint_history(doi)
+        self.assertIn("details", x["errors"])
+        self.assertEqual(x["publication_candidates"][0]["sources"], ["crossref"])
