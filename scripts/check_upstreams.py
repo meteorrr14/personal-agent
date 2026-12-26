@@ -18,7 +18,7 @@ PASCAL = "https://registry.npmjs.org/@pascal-app%2fcli/latest"
 
 
 def sources():
-    # Only the two source tables carry a 周检范围 column. Section titles are for readers.
+    # The 周检范围 column identifies source tables independently of section titles.
     in_table = False
     for row in README.read_text(encoding="utf-8").splitlines():
         if not row.startswith("|"):

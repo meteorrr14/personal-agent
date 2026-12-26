@@ -10,7 +10,7 @@
 
 **流程**由 Agent 结合材料完成，**工具**有配套脚本或接口，**扩展**需另有应用或专项技能，**备查**保留方法与出处，用前需验证。实测范围见对应任务，定时执行需[单独配置](#使用)。
 
-[安装与使用](#使用) · [组学方法库](references/omics-catalog.md) · [来源与借鉴](#吸纳了哪些项目) · [补充目录](#补充目录)
+[安装与使用](#使用) · [组学方法库](references/omics-catalog.md) · [来源与借鉴](#吸纳了哪些项目) · [课程与教材](#课程与教材) · [补充目录](#补充目录) · [MITNC-1.1](#许可范围)
 
 ### 科研思考
 
@@ -54,12 +54,12 @@
 | | [质控指标与图](references/single-cell.md#逐组质控与评估图) | [scuttle](references/single-cell.md#r-逐组质控) | [AnnData](references/single-cell.md#python-逐组质控) | [逐细胞指标表](references/single-cell.md#质控交接) |
 | | [双细胞与标记](references/single-cell.md#双细胞与异常标记) | [scDblFinder](references/single-cell.md#r-双细胞) | [Scrublet](references/single-cell.md#python-双细胞) | 原始评分、方法、标记 |
 | | [复核已有决定](references/single-cell.md#复核已有决定) | [复核表与 PDF](references/single-cell.md#r-复核) | [复核表与 SVG](references/single-cell.md#python-复核) | 去留、提示、检测覆盖 |
-| 图谱 | [降维与聚类](references/single-cell.md#降维与聚类) | Seurat | Scanpy | 细胞键、簇、未整合对照 |
+| 图谱 | [降维与聚类](references/single-cell.md#降维与聚类) | Seurat | Scanpy | 细胞键、未整合对照、[分辨率敏感性](references/single-cell.md#分辨率敏感性) |
 | | [批次与整合](references/single-cell.md#批次与整合) | RPCA | Harmony | 原表示与校正表示分开 |
 | | [注释与标记](references/single-cell.md#注释与标记) | 分组检出率、SingleR | 标记检出、CellTypist | 注释、未定类型与[评估](references/single-cell.md#注释方法评估) |
 | | [同细胞共检出](references/single-cell.md#同细胞共检出) | 交叉计数 | 双标记脚本 | 四类计数及可测分母 |
 | | [标记点图](references/single-cell.md#标记点图) | Seurat DotPlot | Scanpy DotPlot | 检出比例、颜色定义与分组 |
-| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | 分组汇总、propeller | 组成脚本、pertpy | 母群、供者与条件 |
+| 条件比较 | [细胞组成与差异丰度](references/single-cell.md#细胞组成与差异丰度) | propeller、[Milo](references/single-cell.md#邻域差异丰度) | 组成脚本、pertpy | 母群、供者与条件 |
 | | [pseudobulk](references/single-cell.md#pseudobulk-汇总) | [Matrix 汇总](references/single-cell.md#r-汇总) | [AnnData 汇总](references/single-cell.md#python-汇总) | 计数矩阵与样本表 |
 | | [细胞类型内表达](references/single-cell.md#表达差异检验) | [edgeR](references/single-cell.md#r-检验) | [PyDESeq2](references/single-cell.md#python-检验) | 选定类型、供者与方向 |
 | 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) | Seurat、cytomapper | Squidpy、SpatialData | [覆盖图](references/spatial.md#切片覆盖图)、[Xenium](references/spatial.md#xenium-标签与点图)、[成像掩膜](references/spatial.md#codex-与-imc) |
@@ -72,7 +72,7 @@
 | 其他组学 | [多模态与专题](references/omics-analysis.md#多模态与专题) | Seurat WNN、Signac | muon、Scirpy | [配对细胞](references/omics-analysis.md#同细胞-rna-与蛋白)、[峰与深度](references/omics-analysis.md#独立-scatac) |
 | | [bulk 转录](references/omics-analysis.md#bulk-转录) | [edgeR](references/omics-analysis.md#r-计数差异) | [PyDESeq2](references/omics-analysis.md#python-计数差异) | [对比方向、过滤与校正](references/omics-analysis.md#计数交接与评估) |
 | | [蛋白丰度](references/omics-analysis.md#蛋白丰度) | [limma](references/omics-analysis.md#r-蛋白差异) | [pylimma](references/omics-analysis.md#python-蛋白差异) | [强度量纲与缺失](references/omics-analysis.md#蛋白交接与评估) |
-| | [统计与建模](references/omics-analysis.md#统计与建模) | rsample | scikit-learn | 按供者固定训练与验证分组 |
+| | [统计与建模](references/omics-analysis.md#统计与建模) | rsample | scikit-learn | 按供者划分、[异质图对照](references/omics-analysis.md#异质图对照) |
 
 [蛋白与代谢](references/omics-catalog.md#蛋白与代谢) · [遗传](references/omics-catalog.md#遗传与基因组) · [更多建模方法](references/omics-catalog.md#统计与建模) · [返回目录](#功能目录)
 
@@ -259,7 +259,7 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ## 吸纳了哪些项目
 
-**方法与技能共 14 个来源，另有 6 个住宅相关仓库。** 来源列的固定版本指向当时参考的材料。只借鉴过方法且没有保留准确提交号时，链接指向项目或子目录。周检记录的是最近看过的上游版本，实际采用范围看第三列。
+周检覆盖 **14 个方法与技能仓库、7 个[课程与教材](#课程与教材)仓库、6 个住宅相关仓库**。 来源列的固定版本指向当时参考的材料。只借鉴过方法且没有保留准确提交号时，链接指向项目或子目录。周检记录的是最近看过的上游版本，实际采用范围看第三列。
 
 ### 科研、知识与协作
 
@@ -284,6 +284,22 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 本机 Codex 的 [Nature 绘图](https://github.com/Yuan1z0825/nature-skills/tree/f8896bc3cd762aedb1cd5297174574ea9e36da18/skills/nature-figure)已在原版基础上更新[配对热图示例](https://github.com/Yuan1z0825/nature-skills/pull/310)和[期刊图标题间距检测](https://github.com/Yuan1z0825/nature-skills/pull/315)。用 Python 侧的 43 项上游测试核对模板、间距和面板对齐，另检查实际 PDF 中的上下标。仓库保存[绘图与文字衔接规则](references/research.md#科研绘图与展示)，专项在个人电脑单独安装。
 
+### 课程与教材
+
+按问题进入对应步骤。课程提供练习思路，实际分析的输入、代码与验证范围见各模块。周检跟踪讲义来源，课堂数据和作业答案不随本库分发。
+
+| 来源 | 适用问题 | 在本项目中的落点 | 周检范围 |
+| --- | --- | --- | --- |
+| [Stanford CS146S](https://github.com/mihail911/modern-software-dev-assignments) | [第 3 周](https://github.com/mihail911/modern-software-dev-assignments/blob/master/week3/assignment.md)的技能在什么情况下容易误触发？ | [复盘](references/improvement.md#复盘)定位第一次偏离，改动入口后用正例、近似反例和完整任务[验证](references/improvement.md#验证) | 默认分支 |
+| [MIT Missing Semester](https://github.com/missing-semester/missing-semester) | [智能体分工](https://missing.csail.mit.edu/2026/agentic-coding/)与[程序排障](https://missing.csail.mit.edu/2026/debugging-profiling/)各从哪一步开始？ | [修改](references/improvement.md#修改)时选对规则位置，[性能比较](references/engineering.md#性能与复现)先核对输出再定位耗时 | 默认分支 |
+| [Harvard Chan · 单细胞](https://github.com/hbctraining/Intro-to-scRNAseq) | [聚类](https://hbctraining.github.io/Intro-to-scRNAseq/lessons/10_clustering.html)簇数一样，成员也一样吗？ | [分辨率敏感性](references/single-cell.md#分辨率敏感性)固定近邻图，追踪细胞去向 | 默认分支 |
+| [Harvard Chan · pseudobulk](https://github.com/hbctraining/Pseudobulk-for-scRNAseq-Quarto) | [细胞与样本两种检验](https://hbctraining.github.io/Pseudobulk-for-scRNAseq-Quarto/lessons/09_DE_comparisons.html)为何给出不同结果？ | [表达差异检验](references/single-cell.md#表达差异检验)核对独立重复和供者间方向 | `lessons` |
+| [Cambridge · 单细胞讲义](https://github.com/bioinformatics-core-shared-training/SingleCell_Seurat_Base) | [2026 年 4 月课程](https://github.com/bioinformatics-core-shared-training/SingleCell_RNAseq_Apr26)里连续状态的变化会被大类比例掩盖吗？ | [Milo 邻域差异丰度](references/single-cell.md#邻域差异丰度)按样本比较局部计数 | `Markdowns` |
+| [Theis Lab · Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices) | 怎样核实计数层和骨髓细胞顺序？ | [R 与 Python 交接](references/single-cell.md#质控交接)对齐细胞和基因，[轨迹与谱系](references/omics-analysis.md#轨迹与谱系)核对起点及分支内排序 | `jupyter-book` |
+| [Satija Lab · Seurat](https://github.com/satijalab/seurat) | [WNN](https://satijalab.org/seurat/articles/weighted_nearest_neighbor_analysis) 和 [RCTD](https://satijalab.org/seurat/articles/spatial_vignette) 的权重各指什么？ | [同细胞 RNA 与蛋白](references/omics-analysis.md#同细胞-rna-与蛋白)看模态贡献，[空间反卷积](references/spatial.md#空间映射与反卷积)看点位混合及参考覆盖 | `vignettes` |
+
+[Stanford CS224W](https://web.stanford.edu/class/cs224w/) 按课表找异质图和知识图谱课程。做[异质图对照](references/omics-analysis.md#异质图对照)时，固定数据划分与候选集，再比较保留或合并关系类型的结果。课程页按需查阅。
+
 ### 住宅工具来源
 
 | 来源 | 用途 | 实际接入 | 周检范围 |
@@ -299,13 +315,21 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 
 ### 怎样跟进更新
 
-[上游检查](scripts/check_upstreams.py)直接读取以上两张表，按默认分支、指定子目录或正式版检查。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
+[上游检查](scripts/check_upstreams.py)读取上方带有「周检范围」的来源表，按默认分支、指定子目录或正式版检查。周六先看上次以来的变化，再按第三列找到可能受影响的实际用法。[比较与取舍](references/engineering.md#github-项目跟踪)通过后，按授权合并相关部分，保留定制、出处和原有验证范围。
 
 在仓库根目录运行 `python -X utf8 scripts/check_upstreams.py` 只显示状态与差异链接。加 `--record` 时只保存成功查询的版本到本机 PersonalAgent 目录，失败项保留上次记录。新增来源时在对应表追加一行，首列放 GitHub 链接，末列填“默认分支”“正式版”或用行内代码写 main 分支内的目录。
 
 ## 外部导航
 
 [Awesome](https://github.com/sindresorhus/awesome) 仅作资源导航。已有 [Trellis](https://github.com/mindfold-ai/Trellis) 的项目沿用项目约定。Biomni 的下载包未纳入，Antigravity 全库未引入。Dot 负责转交本机任务，Zotero 负责文献管理，均不计入上表。
+
+## 许可范围
+
+本仓库的原创代码和文档采用 [MIT + No Capture License 1.1](LICENSE)（`LicenseRef-MITNC-1.1`）。源码公开。未被条款排除的使用者可以修改、分发和商用，复制或分发时须保留版权声明、完整许可及相关标识。该许可不属于 OSI 认可的开源许可。
+
+NC 指 No Capture。第 2 条根据公开作品训练、科研能力限制和模型访问条件等行为界定被排除方，并规定例外与恢复条件。具体范围以[仓库许可原文](LICENSE)为准。[上游版本说明](https://github.com/the-shop/mitnc/blob/v1.1/README.md)
+
+下列三个改编脚本沿用各自的上游许可声明。课程、外部项目、数据及单独安装的工具由各自权利人授权。
 
 ## 脚本许可
 

@@ -154,7 +154,9 @@ joined = meta.join(qc.set_index(keys), on=keys, validate="one_to_one")
 assert len(joined) == len(qc) and joined["n_counts"].notna().all()
 ```
 
-保留原细胞表中全局唯一的细胞标识、供者、条件和类型。多文库属于同一供者时，汇总仍按供者。混样文库按细胞级拆分结果找供者，无法拆分的只做池级分析。确认入组后再接[汇总](#pseudobulk-汇总)。完整矩阵跨工具时另核原始层、方向、细胞与基因顺序及总量。
+保留原细胞表中全局唯一的细胞标识、供者、条件和类型。多文库属于同一供者时，汇总仍按供者。混样文库按细胞级拆分结果找供者，无法拆分的只做池级分析。确认入组后再接[汇总](#pseudobulk-汇总)。
+
+传完整对象参考 [Theis Lab 互操作课](https://www.sc-best-practices.org/introduction/interoperability/)。用 `sce <- zellkonverter::readH5AD("cells.h5ad")` 后查 `SummarizedExperiment::assayNames(sce)`。将 AnnData 的 `obs`、`var` 对到 SCE 的 `colData`、`rowData`，按原始层名取 assay。计数由细胞 × 基因转为基因 × 细胞，按唯一键重排后比对逐细胞总量和同一样本同一类型的逐基因和。若不符，先查层名、转置与基因筛选，再继续建模。
 
 [公开教学子集](https://zenodo.org/records/15275834)的 9,118 个细胞按 10 个样本编号核对过两种实现。总计数、检出基因数逐细胞一致，线粒体百分数差异小于 0.00000001 个百分点。两端互读后各组分位数一致到导出精度。样本编号不能据此视为独立供者。
 
@@ -196,6 +198,37 @@ sc.pl.umap(b, color=["capture", "leiden", "pct_mt"])
 **评估**　两条路线均用未经批次校正的 PCA 建图。将 `capture` 和簇交叉计数，看孤立簇在其他捕获是否也有相应标记。若只见于一个捕获且质量指标异常，先回查该组的背景和双细胞。相邻分辨率下稀有群归属改变时，结合[标记与重复](#注释与标记)再定标签。UMAP 上分开本身不足以定义新类型。
 
 Scanpy 1.12.6 和 igraph 在 360 个模拟细胞上跑通建图、分群和绘图。跨端交接分群时只需传唯一细胞键和簇标签，按键重排。不同算法生成的同号簇不能直接配对。
+
+### 分辨率敏感性
+
+当细分会改变注释或后续比较时，参考 [Harvard Chan 聚类课](https://hbctraining.github.io/Intro-to-scRNAseq/lessons/10_clustering.html)，固定细胞、近邻图、算法和种子，只调分辨率。下例接上文各自的图，用五档演示。两端算法不同，档位无需一一对应。
+
+**R**　上文 Seurat 的默认算法为 Louvain。用单独的表保存每档标签，避免 [FindClusters](https://satijalab.org/seurat/reference/findclusters) 覆写上一次的 `seurat_clusters`。
+
+```r
+parts <- sapply(c(4, 6, 8, 10, 12), function(i) {
+  fit <- FindClusters(r, graph.name = "RNA_snn", resolution = i/10,
+                      algorithm = 1, random.seed = 0, verbose = FALSE)
+  as.character(fit$seurat_clusters)
+})
+rownames(parts) <- colnames(r)
+colnames(parts) <- c("r04", "r06", "r08", "r10", "r12")
+table(parts[, "r08"], parts[, "r10"])
+```
+
+**Python**　复用 `b` 的图做 Leiden。每档另存一列，无需重画 UMAP。
+
+```python
+import pandas as pd
+for i in [4, 6, 8, 10, 12]:
+    sc.tl.leiden(b, resolution=i/10, key_added=f"r{i:02}", flavor="igraph",
+                 directed=False, n_iterations=2, random_state=0)
+print(pd.crosstab(b.obs["r08"], b.obs["r10"]))
+```
+
+**读交叉表**　沿行看拆分，沿列看合并。即使两档簇数相同，也要定位目标细胞落在哪些簇。新分支若缺乏跨样本的标记支持，沿用上级标签。若关注连续状态的局部变化，可接[邻域差异丰度](#邻域差异丰度)。
+
+在 [GSM4494902](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902) 两只 WT 小鼠的 1,832 个细胞上实测了 Python 片段。该例总量归一化至 10,000 后取 log1p，全体选 2,000 个高变基因、30 个主成分和 15 个邻居。五档分别得到 4、6、10、10、13 簇。0.8 档有一簇 94 个细胞，1.0 档时分到三簇，各占 91、2、1 个。数值只用于这个子集。
 
 ## 批次与整合
 
@@ -348,7 +381,7 @@ p$fraction <- p$n_target / p$n_parent
 stripchart(fraction ~ condition, data = p, vertical = TRUE, method = "stack")
 ```
 
-离散类型的样本比例检验可参考 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html)，图上邻域丰度可参考 [MiloR](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html)。
+离散类型的样本比例检验可参考 [propeller](https://bioconductor.org/packages/release/bioc/vignettes/speckle/inst/doc/speckle.html)。
 
 **Python**　在技能根目录用标准库运行[组成脚本](../scripts/omics_composition.py)，按需加 `--plot`。
 
@@ -358,7 +391,17 @@ python scripts/omics_composition.py cells.tsv --by donor condition --type cell_t
 
 核对每个实际观测组的 `n_target / n_parent` 和图中分母。整表无目标先核名称和输入范围。有母群但没见目标时比例为零，该类型表达仍缺测。完全缺组不补零，需和样本表对照。图中每行是一个供者在一个条件下的观测，同一供者多次出现需保留配对。
 
-只问比例就停。有独立重复再按问题选检验。多类型相对组成用完整的样本 × 类型计数表，参考 [pertpy 的 scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html)。局部丰度用带样本编号的邻居图，按 [Milo 教程](https://pertpy.scverse.org/en/stable/tutorials/notebooks/milo.html)构建邻域并按样本计数，纯 Python 路线在 `da_nhoods` 显式指定 `solver="pydeseq2"`。两者均未在本机试跑，单一目标比例表不能直接作输入。跨端只作图时传 `n_target`、`n_parent` 和 `fraction`，保留供者与条件两列。
+只问比例就停。跨端只作图时传 `n_target`、`n_parent` 和 `fraction`，保留供者与条件两列。有独立重复再按问题选检验。多类型相对组成用完整的样本 × 类型计数表，参考 [pertpy 的 scCODA](https://pertpy.scverse.org/en/stable/tutorials/notebooks/sccoda.html)（本机未试跑）。连续状态选下面的邻域分析。单一目标比例表不足以做这两项分析。
+
+### 邻域差异丰度
+
+先沿[剑桥 Milo 课程](https://bioinformatics-core-shared-training.github.io/SingleCell_RNAseq_Apr26/SingleCell_Seurat_Base/Markdowns/11_Differential_Abundance.html)核对可比母群、样本编号和建图表示。邻域允许重叠，每个邻域按样本计数，设计表每个样本一行。缺生物重复时只展示分布。以下两条路线均未在本机试跑。
+
+**R**　按 [miloR](https://bioconductor.org/packages/release/bioc/vignettes/miloR/inst/doc/milo_demo.html) 用 `buildGraph`、`makeNhoods`、`countCells` 得到邻域 × 样本表。按 `colnames(nhoodCounts(milo))` 排列设计表，`calcNhoodDistance` 沿用建图的表示和维数，再调用 `testNhoods`。
+
+**Python**　按 [pertpy Milo](https://pertpy.scverse.org/en/stable/tutorials/notebooks/milo.html) 在已有近邻图上用 `make_nhoods`，`count_nhoods` 的 `sample_col` 传样本编号。核对 `mdata["milo"].obs` 的样本与设计，纯 Python 路线在 `da_nhoods` 指定 `solver="pydeseq2"`。
+
+**评估**　明确参照组，结合 `logFC` 与 `SpatialFDR` 定位变化区域，画每个样本的贡献，检查是否由单一样本主导。相邻显著邻域可能共享细胞，不能把邻域数当成独立发现数。要解释表达变化，另做同一状态内的比较。
 
 ### pseudobulk 汇总
 
@@ -407,6 +450,8 @@ python scripts/omics_de.py counts pb/counts.csv pb/samples.csv --cell-type pDC -
 ```
 
 **评估**　正效应表示 old 高于 young。结合[结果表和诊断图](omics-analysis.md#bulk-转录)回看各供者。每次只校正当前比较内的检验。两法的过滤、归一化和统计检验不同。大类变化可能来自亚型组成，必要时在相同阶段内重比。多物种分开分析后按[同源映射](science.md#查基因与证据)对照方向。
+
+若同时有细胞级和样本级的条件比较，参考 [Harvard Chan 差异分析课](https://hbctraining.github.io/Pseudobulk-for-scRNAseq-Quarto/lessons/09_DE_comparisons.html)。先对齐类型、对比方向和受检基因，单列未检验项。对仅细胞级显著的候选，画各供者的标准化表达并标出细胞数，检查是否集中在一个高回收样本。跨供者结论看能处理重复结构的模型，避免把同一批细胞的两种分析算作独立验证。
 
 **混用实测**　320 个模拟细胞、8 位供者、两种类型。打乱元数据顺序后，R 的稀疏和稠密输入与 Python 汇总得到相同的 1,200 × 16 个计数及样本表。两端分别汇总再交给同一 PyDESeq2，pDC 的 1,199 个非零基因结果一致，80 个预设效应方向均正确。这项比较验证汇总与交接，不代表不同检验等价。
 

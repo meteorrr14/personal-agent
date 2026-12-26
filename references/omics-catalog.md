@@ -37,6 +37,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 聚类与注释
 
+[固定近邻图比较分辨率](single-cell.md#分辨率敏感性) · [注释方法评估](single-cell.md#注释方法评估)
+
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
 | 单细胞聚类 | 选高变基因、评估整合效果，做 Leiden 聚类和 UMAP | 质控后计数、批次信息和未整合对照 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-integration-clustering) |
@@ -56,7 +58,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 丰度与表达
 
-[组成与单细胞汇总](single-cell.md#组成与表达) · [bulk 计数差异与诊断图](omics-analysis.md#bulk-转录) · [本地富集](science.md#候选列表与本地富集)
+[组成与单细胞汇总](single-cell.md#组成与表达) · [Milo 邻域差异丰度](single-cell.md#邻域差异丰度) · [bulk 计数差异与诊断图](omics-analysis.md#bulk-转录) · [本地富集](science.md#候选列表与本地富集)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -224,7 +226,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 统计与建模
 
-[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模)
+[按泛化目标划分训练和评估数据](omics-analysis.md#统计与建模) · [异质图对照](omics-analysis.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

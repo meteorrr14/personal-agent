@@ -49,6 +49,15 @@ fig.savefig("coverage.png", dpi=180, bbox_inches="tight")
 
 **R**　按 [RCTD 示例](https://satijalab.org/seurat/articles/spatial_vignette.html)用带细胞类型的参考原始计数建 `Reference`，用单片坐标和原始计数建 `SpatialRNA`。结合点位可能容纳的类型数选择模式，核对权重、分类和未确定的点。
 
+教程的 RCTD 部分用 Slide-seq。参考 [spacexr 输出说明](https://github.com/dmcable/spacexr/blob/master/vignettes/spatial-transcriptomics.Rmd)，仅在每点至多两种类型的假设合理时用 `doublet`。先看置信分类再画类型图，保留原始结果。下面从教程的 `RCTD` 对象取展示表，按点位键接回坐标。常规 Visium 若可能混有更多类型，改评估 `full` 的权重，不能沿用下面的分类列。
+
+```r
+display <- RCTD@results$results_df
+print(table(display$spot_class, useNA = "ifany"))
+display$first_type[display$spot_class == "reject"] <- NA
+display$second_type[display$spot_class != "doublet_certain"] <- NA
+```
+
 **Python**
 
 - 要估计类型丰度，按 [cell2location 教程](https://cell2location.readthedocs.io/en/latest/notebooks/cell2location_tutorial.html)从已注释参考估计表达特征，再拟合未归一化空间计数。图例标明后验统计量，`q05_cell_abundance_w_sf` 是丰度的后验第 5 百分位，不能当作百分比。

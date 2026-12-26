@@ -1,6 +1,8 @@
 # 工程追溯
 
-先明确可观察的异常和最后一次正常结果。沿实际输入、代码、运行环境和交付物追到最早产生差异的地方。先试能区分原因的一项检查，再改来源，用同一输入核对结果。已有定位证据就直接修正，按[验证范围](improvement.md#验证)判断是否需要再测相邻用法。沿用项目的 AGENTS.md 和已有 Trellis 约定。
+先明确可观察的异常和最后一次正常结果。沿实际输入、代码、运行环境和交付物追到最早产生差异的地方。先试能区分原因的一项检查，再改来源，用同一输入核对结果。已有定位证据就直接修正，按[验证范围](improvement.md#验证)判断是否需要再测相邻用法。
+
+接手陌生仓库时沿用项目的 AGENTS.md 和已有 Trellis 约定。从一次典型任务找到实际入口、可运行的最小示例和预期输出。[评估仓库是否方便接手](https://github.com/mihail911/modern-software-dev-assignments/blob/master/week5/assignment.md)时，指出哪一步需要猜、缺什么信息、怎样从产物确认补齐。
 
 ## 交付与运行
 
@@ -8,9 +10,15 @@
 
 报告证据能确认的最新阶段，区分本地测试、远端提交、启动、完成、结果回传与正式评价。只审查时不提交作业。
 
+设计或修订 [MCP 工具](https://github.com/mihail911/modern-software-dev-assignments/blob/master/week2/assignment.md)时，用一次真实衔接来检验接口。例如查找结果给出的编号应能直接用于读取。编号无效就指出需更正的字段，临时限流才按服务提示稍后重试。检验查询时止于读取。
+
 ## 性能与复现
 
 先确认关心的是耗时、吞吐、内存、体积还是输出质量。用同一代表输入复现当前做法，核对输出是否完整、工作量是否一致，再比较耗时。固定设备、版本以外的配置和并发，区分首次启动、缓存命中与稳定运行。差异接近波动时复测，并给出波动范围。记录能重跑的入口和条件，单次局部加速不推断全流程收益。模型效果按[模型评测与排名](research.md#模型评测与排名)判断。
+
+找不到瓶颈时先分段计时。若耗时集中在 Python 计算，可用 [`python -m cProfile -s cumulative script.py`](https://docs.python.org/3/library/profile.html) 定位。累计耗时高而自身耗时低就追下游，调用次数异常多就查重复工作。改后关闭分析器再计时。其他环境按 [MIT 性能分析讲义](https://missing.csail.mit.edu/2026/debugging-profiling/)选工具。
+
+要[降低 Agent 成本](https://github.com/mihail911/modern-software-dev-assignments/blob/master/week6/assignment.md)时，先看消耗集中在反复读材料、工具返回还是重试。只改对应环节，在未用于调试的同类任务上比较两版。两版都交付正确且完整才比总成本，包含子任务和重试。缺少计费数据时只报实测用量或耗时。
 
 ## GitHub 项目跟踪
 

@@ -1,4 +1,4 @@
-"""Exercise the local links and the two README tables used by the weekly check."""
+"""Exercise the local links and the README tables used by the weekly check."""
 from pathlib import Path
 import re
 import sys
@@ -32,6 +32,7 @@ class Workflows(unittest.TestCase):
         before = dict(upstreams.sources())
         self.assertEqual(before["cursor/plugins"], "pstack")
         self.assertEqual(before["wrong-nebula/sculta"], "正式版")
+        self.assertEqual(before["satijalab/seurat"], "vignettes")
         renamed = re.sub(r"^#+ .+$", "## New heading", upstreams.README.read_text(encoding="utf-8"), flags=re.M)
         with patch.object(upstreams, "README") as readme:
             readme.read_text.return_value = renamed
