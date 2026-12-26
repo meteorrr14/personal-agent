@@ -14,7 +14,7 @@
 
 **下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
 
-Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) 的链接和说明。从 [8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 补录 15 项，含绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。新版另有 6 个原目录更新，涉及技能分类、单细胞标记注释与子聚类的证据要求、pySCENIC 运行方式，以及 scRNA 和 Xenium 两种点图的导出检查。新版内容均未在本机实测。
+Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](single-cell.md#注释与标记)、[调控分析选型](single-cell.md#按需扩展)与 [Xenium 标签和点图](spatial.md#xenium-标签与点图)。新版上游脚本未在本机实测。
 
 “脚本”和“示例”表示该目录的 `scripts/` 或 `examples/` 有代码文件，可能只做输入检查或演示。“指南”也可能包含内嵌代码。未注明本机结果时按待验证处理，使用前查看对应 `SKILL.md`、依赖和验证范围。新增实测证据时记录输入、结果和适用边界。
 
@@ -40,12 +40,12 @@ Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skill
 | 单细胞聚类 | 选高变基因、评估整合效果，做 Leiden 聚类和 UMAP | 质控后计数、批次信息和未整合对照 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-integration-clustering) |
 | 单细胞批次整合 | 比较 Harmony、scVI 与 BBKNN 的去批次效果及生物信号保留 | 需批次与分组信息，先排查完全混杂 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/batch-integration) |
 | 单细胞聚类 | 用 Leiden 或 Louvain 比较近邻图分群及分辨率稳定性 | 需质控后的表达矩阵或低维表示 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/clustering) |
-| 单细胞聚类 | 按保留细胞重新聚类，逐轮复核标记和剔除依据 | 原始计数、目标亚群及保留细胞索引 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-subcluster-analysis) |
-| 细胞注释与 marker | 用正反标记和跨供者证据区分细胞身份、亚型与状态 | 未整合表达、簇标签及样本归属 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-marker-annotation) |
+| 单细胞子聚类 | 重新聚类后逐轮复核谱系、混合信号与细胞去留依据 | 原始计数、各轮保留的细胞与簇成员、供者归属 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/python/sc-subcluster-analysis) |
+| 细胞注释与 marker | 比较同细胞共表达、竞争标记与跨供者支持，区分身份、亚型和状态 | 未整合表达、实测基因、簇成员及样本归属 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/python/sc-marker-annotation) |
 | 细胞注释 | 复核 CD4、CD8 和 γδ T 细胞的身份、亚型与功能状态 | 单细胞或细胞分辨率空间表达、实测面板及簇标签 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/t-cell-annotation) |
 | 单细胞参考注释 | 用 CellTypist、SingleR 或 Azimuth 转移标签并评估置信度 | 需匹配的参考图谱或模型，允许未知类型 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/cell-annotation) |
 | 单细胞标记注释 | 用 Scanpy 或 Seurat 排序簇标记，辅助人工判读细胞类型 | 需表达与簇标签，簇标记不代表组间效应 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/single-cell/markers-annotation) |
-| 单细胞绘图 | 用 Seurat DotPlot 绘制标记基因表达与检出率 PNG | H5AD 计数、分组映射和标记清单 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/render-scrna-dotplot) |
+| 单细胞绘图 | 用 Seurat DotPlot 画表达和检出率，合并亚群后按细胞重算 | H5AD 计数、分组映射和实测标记清单 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-scrna-dotplot) |
 | 单细胞绘图 | 按分类标签与指定配色绘制 UMAP 散点图 | 已有二维坐标和对应细胞标签 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-umap) |
 | 标记绘图 | 按基因与亚群分块绘制标记气泡图 | 已按相应平台计算的缩放表达值与阳性百分比 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-marker-dotplot) |
 | 表达绘图 | 按基因程序与亚群顺序绘制表达热图 | 已完成转换的表达汇总长表与分组顺序 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-expression-heatmap) |
@@ -80,7 +80,7 @@ Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skill
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
-| 单细胞调控 | 用 pySCENIC 推断调控网络，AUCell 评估 regulon 活性 | 表达矩阵、物种匹配的转录因子和基序库 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-pyscenic-regulon-analysis) |
+| 单细胞调控 | 用 pySCENIC 推断 regulon 或复核已有 AUCell 活性，区分抽样试跑和全量推断 | 新推断需计数、物种匹配的转录因子和基序库，复核需细胞键和结果来源 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/python/sc-pyscenic-regulon-analysis) |
 | 单细胞虚拟敲除 | 用 scTenifoldKnk 预测指定细胞群内单基因敲除的网络效应 | H5AD 计数层、样本和细胞选择、单个目标基因及标识映射 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/single-cell/r/sc-sctenifoldknk) |
 | 调控网络 arboreto | 用 GRNBoost2 或 GENIE3 排序候选转录因子与靶基因关联 | 表达矩阵与转录因子列表 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/arboreto) |
 | 单细胞通讯 | 用 CellChat、CellPhoneDB、LIANA 或 NicheNet 评估通讯候选 | 表达、细胞类型及物种匹配的配体受体库 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/single-cell/python/sc-cell-communication) |
@@ -162,7 +162,7 @@ Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skill
 | 空间组学 | 用 DeepSpot-M 从 H&E 病理图像预测空间表达分布 | 匹配倍率的组织图像，结果为预测值 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/deepspot-m) |
 | 空间可视化 | 用 Squidpy 或 Scanpy 叠加表达、分群及组织图像 | 需坐标、比例尺和匹配图像，核实配准 | [GPTomics · 指南＋示例](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a/spatial-transcriptomics/spatial-visualization) |
 | 空间绘图 | 将 Visium HD 的 CellCharter 分区叠加到 H&E 图像 | 分箱标签、组织图像及坐标变换 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/spatial/high-resolution/visium-hd/visiumhd-cellcharter-visualization) |
-| 空间绘图 | 用 Seurat DotPlot 绘制 Xenium 面板表达和检出率 PNG | 已测基因面板、细胞分组与计数层 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/render-xenium-dotplot) |
+| 空间绘图 | 用 Seurat DotPlot 显示 Xenium 标记表达和检出率，区分候选分组与正式注释 | 实测面板、计数层及按唯一细胞键对齐的标签 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/render-xenium-dotplot) |
 | 空间组学 cellprofiler | 分割显微图像中的细胞核，统计细胞数和荧光强度 | 二维显微图像及通道对应关系 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/cellprofiler) |
 | 空间组学 histolab | 提取全切片组织区域并做图块采样和染色标准化 | 全切片 WSI 及倍率信息 | [K-Dense · 指南](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/histolab) |
 | 空间组学 pathml | 做多重组织成像定量、细胞分割和空间邻接图分析 | 切片图像、通道定义及空间尺度 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/pathml) |
@@ -238,7 +238,7 @@ Ning 原有 44 项保留 [b3d886b](https://github.com/ning2978/codex-omics-skill
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
-| 环境与路由 | 按数据平台、分析目标和当前进度选择所需技能 | 平台、输入文件与目标产物 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/_meta/skills-taxonomy) |
+| 环境与路由 | 按平台和当前进度选择分析、注释、空间数据导出或绘图方法 | 平台、已有数据或分析结果与目标产物 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills/_meta/skills-taxonomy) |
 | 环境与路由 | 指导 conda、pip 环境变更和安装工具选择 | 先确认目标环境与本机安装约定 | [Ning · 指南](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/_meta/environment-installation-policy) |
 | 环境与路由 | 规划、创建和验证 Scanpy 或 R/Seurat 基础环境 | Linux 或苹果芯片 Mac，Windows 走 WSL2 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/_meta/omics-environment-setup) |
 | 环境与路由 | 核查 H5AD、Python、CUDA 和 GPU 运行环境 | 目标解释器、待分析文件与预期后端 | [Ning · 指南＋脚本](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills/_meta/omics-analysis-runtime-preflight) |

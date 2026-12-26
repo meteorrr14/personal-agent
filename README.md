@@ -56,11 +56,11 @@
 | --- | --- | --- |
 | [方法选型](references/omics-catalog.md) | 从研究问题、平台、文件或软件名找备选，比较必需输入、上游示例与验证范围。 | 流程＋备查 |
 | [单细胞读入与质控](references/single-cell.md#接手数据与质控) | 核对 H5AD 数据层、细胞键和文库归属，判断双细胞、异常和缺测如何影响纳入。 | 流程 |
-| [细胞注释与 marker](references/single-cell.md#注释与标记) | 按供者或样本计算簇内外标记检出率，复核身份、亚型和状态。标签由证据判断。 | 工具＋流程 |
+| [细胞注释与 marker](references/single-cell.md#注释与标记) | 分样本比较簇内外检出率，统计两个标记在同一细胞内的共检出。按成员重算[合并后的点图](references/single-cell.md#标记点图)。 | 工具＋流程 |
 | [细胞组成与差异丰度](references/omics-catalog.md#丰度与表达) | 明确母群分母、独立重复和未捕获的处理，比较 Milo、scCODA 等选项。 | 流程＋备查 |
 | [pseudobulk 汇总](references/single-cell.md#组成与表达) | 按个体、细胞类型和条件汇总原始计数，输出计数表和样本表。差异检验另选模型。 | 工具 |
 | [候选基因与富集](references/science.md#候选列表与本地富集) | 结合候选、实际背景和本地 GMT 做离线 ORA，核对命中成员、覆盖率和多重校正。 | 工具 |
-| [空间平台与映射](references/spatial.md#按观察单位选分析) | 区分 Visium 点位、HD 分箱、Xenium 或 CODEX 分割细胞，按输入选择反卷积或标签转移。 | 流程＋备查 |
+| [空间平台与映射](references/spatial.md#按观察单位选分析) | 区分 Visium 点位、HD 分箱、Xenium 或 CODEX 分割细胞，区分 [Xenium 实测与插补](references/spatial.md#xenium-标签与点图)，按输入选择反卷积或标签转移。 | 流程＋备查 |
 | [切片内邻域](references/spatial.md#切片内邻域) | 用分割细胞坐标按半径建图，计算指定类型间的邻边数，做整片或分区置换。 | 工具 · 模拟验证 |
 | [轨迹与谱系](references/omics-catalog.md#轨迹与谱系) | 查拟时序、RNA 速度、命运倾向和克隆追踪，区分所需方向证据与谱系信息。 | 备查 |
 | [调控与通讯](references/omics-catalog.md#调控与通讯) | 查转录因子网络、调控活性、配体受体和代谢物相关分析。 | 备查 |
@@ -84,7 +84,7 @@
 
 | 子模块 | 具体功能 | 使用方式 |
 | --- | --- | --- |
-| [项目接续与共享记忆](references/knowledge.md#接续与记忆) | 用 `recall` 查已确认决定与出处，用 `propose` 留候选。确认、停用和替代由用户决定。 | 工具＋流程 |
+| [项目接续与共享记忆](references/knowledge.md#接续与记忆) | 先查完整决定，再按关键词定位原文。复盘时并列新旧出处。确认、停用和替代由用户决定。 | 工具＋流程 |
 | [Obsidian 整理](references/knowledge.md#整理-obsidian) | 维护现有目录、属性、双链、Bases 和 Canvas，检查移动笔记影响的读写入口。 | 流程＋扩展 |
 | [方法沉淀与练习](references/knowledge.md#组学实作与知识库) | 按要求将可复算例子补进原技术章节，保留输入、判断、结果和迁移条件。 | 流程 |
 | [接续教学](references/knowledge.md#接续教学) | 根据已有记录和作答找起点，换情境练习，区分记住结论与掌握判断方法。 | 流程 |
@@ -111,10 +111,10 @@
 | 子模块 | 具体功能 | 使用方式 |
 | --- | --- | --- |
 | [住宅概念设计](references/design.md#从需求设计住宅) | architectural-concept-design 从地块和生活需求推演平面、立面、楼梯与动线，检查后按需出图。 | 项目扩展 |
-| [户型还原与装修](references/design.md#从户型图还原) | house-plan-designer 从图片、CAD 或 PDF 定标还原，生成可移动家具的 2D/3D 设计器。 | 项目扩展 |
-| [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | pascal-3d 连接编辑器，按对象修改并读回保存的场景。 | 项目扩展 · 需连接 |
+| [户型还原与装修](references/design.md#从户型图还原) | house-plan-designer 从图片、CAD 或 PDF 定标还原，生成可移动家具的 2D/3D 设计器。[动线模拟](references/design.md#住户动线模拟)另核对实际布局。 | 项目扩展 |
+| [Pascal 可编辑场景](references/design.md#编辑-pascal-场景) | 按实际连接的工具比对门窗尺寸和净宽，编辑后读回目标版本。 | 项目扩展 · 需连接 |
 | [Blender 原生场景与渲染](references/design.md#blender-原生场景) | 新建模型和渲染默认用 Blender，保存可编辑 .blend，按用途用 bpy、Cycles 或导出网页 GLB。 | 默认 · 需原生程序 |
-| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 维护已有 .sculta 和指定参数件，保留原始参数，通过 GLB 交给 Blender 或 Three.js。 | 项目扩展 |
+| [Sculta 参数化建模](references/design.md#家具与网页漫游) | 维护已有 .sculta 和指定参数件，检查部件尺寸与剖面，通过 GLB 交给 Blender 或 Three.js。 | 项目扩展 |
 | [风水与布局偏好](references/design.md#风水与偏好) | 明确要求时用 fengshui-master 做传统解读，将选定的布局偏好带回设计。 | 项目扩展 |
 
 项目扩展由工作区提供。见[住宅指南](references/design.md)和[住宅工具来源](#住宅工具来源)。仓库只提供工作流，不附带这些应用或私人模型。
@@ -173,7 +173,7 @@ python scripts/science.py papers "hematopoietic aging" --limit 2
 
 | 工具 | 输入与输出 | 已核对到哪一步 |
 | --- | --- | --- |
-| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 同一供者或样本内的簇内外检出率 | [公开教学子集](https://zenodo.org/records/15275834)中 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致 |
+| [标记检出](scripts/omics_markers.py) | H5AD 计数层 → 分样本的簇内外检出率或同细胞双标记计数 | [公开教学子集](https://zenodo.org/records/15275834)中 10 个样本编号、两种标签、三个基因的 60 行结果与直接计算一致。另用 9,118 个细胞对照 FCGR3A、CLEC4C，20 组四种检出组合及共检出比例均与逐细胞计算一致 |
 | [pseudobulk](scripts/omics_pseudobulk.py) | H5AD 计数层 → 全基因计数和分组信息 | 同一子集的 9,118 个细胞汇总为 20 列，按分组核对了 18,926 个基因的计数。不能据此认定有 10 位独立供者 |
 | [切片内邻域](scripts/omics_spatial.py) | 分割细胞坐标表 → 指定类型对的邻边数与置换结果 | [模拟六点环](tests/test_omics_spatial.py)和分区、跨片、缺失等例子。尚未用真实切片验证 |
 
@@ -220,21 +220,21 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 检索、取全文、读图、论文卡、核引、统计、绘图、润色、审稿 | [阅读与核引](references/reading.md)和[稿件与图](references/research.md#稿件与图)复用同一版本的原文，9 个专项按需调用，共用 `nature-shared` 资料 | 默认分支 |
 | [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题、基准比较、方法论文 | [研究判断](references/research.md)串联竞争解释、可比对照与图表，按需调用本机精简的 3 个专项（沿用其 CC BY-NC-SA 4.0 声明） | 默认分支 |
 | [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库，核对来源和原始证据 | [本地查询实现](references/science.md)覆盖 12 个数据库、5 个文献来源和离线富集 | 默认分支 |
-| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/single-cell.md#注释与标记)与[邻域分析](references/spatial.md#切片内邻域)独立实现，保留原 44 条，另收录 [15 条新指南](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills)，共 59 条 | 默认分支 |
+| [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控、竞争标记、空间平台与区域置换 | [单细胞注释](references/single-cell.md#注释与标记)与[邻域分析](references/spatial.md#切片内邻域)独立实现，原有条目保留 38 条，[更新 6 条、新增 15 条](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills)，共 59 条 | 默认分支 |
 | [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 区分丰度与表达、先判断混杂、区分点位和细胞 | [单细胞](references/single-cell.md)和[空间组学](references/spatial.md)借鉴选型，索引 29 项，原库已归档 | 默认分支 |
 | [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 计数层、元数据对齐与分组求和 | 改编 [pseudobulk](scripts/omics_pseudobulk.py)，索引 58 项。三家[备查目录](references/omics-catalog.md)合计 146 条 | 默认分支 |
 | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills) | 保留笔记属性、双链和原有知识结构 | [整理与教学](references/knowledge.md#整理-obsidian)，按需调用库内 Markdown、Bases、Canvas 和 CLI | 默认分支 |
-| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考过 v1.2.0 片段 | [共享记忆](scripts/shared_memory.py)独立实现项目召回、候选和确认，区分临时要求与长期决定 | 默认分支 |
+| [TalosBrain](https://github.com/Hanhan758/talosbrain) | 本地知识来源与跨客户端交接，参考 v1.2.0 片段和[按需补证](https://github.com/Hanhan758/talosbrain/blob/cff1ad40ad6739af3b338671ed92976d3a6485f8/docs/sovereign-dual-brain/docs/RFC-001-sovereign-dual-brain.md#L120-L155) | [共享记忆](scripts/shared_memory.py)先取项目决定，再定位原文。关键词过滤有提示，候选可与生效决定的出处对照 | 默认分支 |
 | [Matt Pocock Skills](https://github.com/mattpocock/skills) | 从关键取舍追问，用迁移练习判断理解 | [选题与追问](references/research.md#选题与追问)、[接续教学](references/knowledge.md#接续教学)和[复盘](references/improvement.md) | 默认分支 |
-| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 | `pstack` |
+| [Lauren Tan · pstack](https://github.com/cursor/plugins/tree/main/pstack) | Reframe、Sharpen、独立提案、分工、找反例、[任务接续](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/session-pickup.md)、同条件评测与纠正复盘 | 融入[研究判断](references/research.md#选题与追问)、[协作](references/knowledge.md#协作与交接)、[复盘与盲评](references/improvement.md#验证)和[性能比较](references/engineering.md#性能与复现)，按需借鉴方法，未安装整套命令 | `pstack` |
 | [Superpowers](https://github.com/obra/superpowers) | 独立分工、定位原因、审查反馈、核实完成情况 | [协作与交接](references/knowledge.md#协作与交接)、[工程追溯](references/engineering.md)和[独立复核](references/research.md#稿件与图)，借鉴方法，未安装整套插件 | 默认分支 |
-| [Harness²](https://github.com/google-research/harness2) | 用相同输入重现问题，再查相邻任务 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 | 默认分支 |
+| [Harness²](https://github.com/google-research/harness2) | 重现原问题，用[未参与修订的任务](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md#task-partitions)检查能否迁移 | [改进与验证](references/improvement.md#验证)，未部署递归运行框架 | 默认分支 |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 只做会改变下一步的检查，控制修订范围，本机插件基于 [v5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0) | [工程判断](references/engineering.md)和[技能修改](references/improvement.md#修改)，插件及钩子单独管理 | 正式版 |
 | [ANWS](https://github.com/Haaaiawd/ANWS) | 从实际交付包追查版本与关联文件，保留[原脚本出处](https://github.com/Haaaiawd/ANWS/tree/7adac294712618748be00974c3eca35a7ea7f8aa/.agent/skills/git-forensics/scripts) | [Git 共改与复杂度热点](references/engineering.md#git-漏改与回归)提供两个改编脚本。上游改名后关注 nexus-mapper 和 nexus-query 的 git_detective.py | 默认分支 |
 
 本机 Nature 论文卡预处理已适配 Reader 的 `paper.title`、`blocks[].original_text` 和原图页码。该适配在本机 Nature 扩展，当前仓库只保留[交接规则](references/reading.md#从论文到课题)。更新专项后若出现空正文，先检查上述字段。
 
-[新版 Nature 绘图](https://github.com/Yuan1z0825/nature-skills/pull/310)中与[标题间距](https://github.com/Yuan1z0825/nature-skills/pull/315)和配对热图有关的判断已补入[稿件与图](references/research.md#稿件与图)。本机专项保留原定制，未整体替换。
+本机 Codex 的 [Nature 绘图](https://github.com/Yuan1z0825/nature-skills/tree/f8896bc3cd762aedb1cd5297174574ea9e36da18/skills/nature-figure)已在原版基础上更新[配对热图示例](https://github.com/Yuan1z0825/nature-skills/pull/310)和[期刊图标题间距检测](https://github.com/Yuan1z0825/nature-skills/pull/315)。用 Python 侧的 43 项上游测试核对模板、间距和面板对齐，另检查实际 PDF 中的上下标。仓库保存[绘图与文字衔接规则](references/research.md#稿件与图)，专项在个人电脑单独安装。
 
 ### 住宅工具来源
 
@@ -242,10 +242,10 @@ Windows 数据目录为 `%LOCALAPPDATA%\PersonalAgent`。决定保存在 `shared
 | --- | --- | --- | --- |
 | [Architectural Concept Design](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design) | 住宅概念设计、平立剖面与动线检查 | [建筑方案](references/design.md#从需求设计住宅)调用项目技能 | 默认分支 |
 | [House Plan Designer](https://github.com/ZWD11/house-plan-designer) | 带尺寸的图纸转交互装修页 | [还原户型](references/design.md#从户型图还原)调用项目技能 | 默认分支 |
-| [Pascal 3D](https://github.com/pascalorg/editor/tree/main/skills/pascal-3d) | 编辑与保存建筑场景 | [项目技能](references/design.md#编辑-pascal-场景)与 CLI 分别核对，按实际连接的 MCP 能力执行 | `skills/pascal-3d` |
+| [Pascal 3D](https://github.com/pascalorg/editor/tree/main/skills/pascal-3d) | 编辑与保存建筑场景 | [项目技能](references/design.md#编辑-pascal-场景)与 CLI 分别核对，[新版洞口预览](https://github.com/pascalorg/editor/commit/86cd789058fdd7f9363464b737065d2e26858017)依赖实际 MCP 工具。缺少时只读比对 | `skills/pascal-3d` |
 | [堪舆子 · fengshui-master](https://github.com/voidforall/fengshui.skill/tree/v3.2.1/skills/fengshui-master) | 传统风水解读与择日 | [布局偏好](references/design.md#风水与偏好)按需调用，保留工程判断的独立性 | 正式版 |
-| [Sculta](https://github.com/wrong-nebula/sculta) | 参数建模、部件检查、导出 GLB | [保留原有参数件](references/design.md#家具与网页漫游)，程序、MCP 和定制技能分别维护 | 正式版 |
-| [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | 仅检查既有项目调用的模块，观察上游变动是否影响本机页面 | 默认分支 |
+| [Sculta](https://github.com/wrong-nebula/sculta) | 参数建模、部件检查、导出 GLB | [保留原有参数件](references/design.md#家具与网页漫游)，本机 0.4.7 保留，[0.5.1](https://github.com/wrong-nebula/sculta/releases/tag/v0.5.1) 命令行并行用于剖面与异面拉伸，MCP 单独管理 | 正式版 |
+| [SimsHouse](https://github.com/ch-bas/threejs-sims-house-builder) | 住宅编辑、寻路与入住模拟 | [比对模拟布局与原图](references/design.md#住户动线模拟)，区分活动记录和重建路线 | 默认分支 |
 
 [Blender](https://www.blender.org/releases/5-2/) 是新建模型与渲染的默认工具，原生流程由我们自行维护，参考[官方命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)与 [glTF 导入导出](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)。另查 [5.2 LTS 的 Windows 版本](https://download.blender.org/release/Blender5.2/)与 [Pascal CLI](https://www.npmjs.com/package/@pascal-app/cli) 的正式版本。两者独立于 GitHub 来源计数。
 

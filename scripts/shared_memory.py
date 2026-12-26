@@ -38,15 +38,18 @@ def canonical(name, catalog):
 
 
 def recall(project: str = "通用", query: str = "") -> dict:
-    """查本项目及通用的已确认决定。传关键词时同时查指定项目的原文片段。空项目列出项目名。"""
+    """先按项目查完整决定。传关键词会筛选已确认决定，同时查项目原文片段。空项目列出项目名。"""
     catalog = projects()
     project = canonical(project, catalog)
     query = query.strip().casefold()
     with store() as db:
         rows = db.execute("""SELECT * FROM decisions WHERE state='active'
-                             AND project IN (?,?) ORDER BY id DESC""", (GLOBAL, project))
+                             AND project IN (?,?) ORDER BY id DESC""", (GLOBAL, project)).fetchall()
         confirmed = [dict(r) for r in rows if query in (r["topic"] + " " + r["summary"]).casefold()]
         data = {"project": project, "confirmed": confirmed, "sources": []}
+        omitted = len(rows) - len(confirmed)
+        if omitted:
+            data["notice"] = f"关键词筛掉了 {omitted} 条已确认决定。接续任务时请省略关键词查看完整决定。"
         if project == GLOBAL:
             data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
                 "SELECT DISTINCT project FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
@@ -86,7 +89,8 @@ def propose(project: str, topic: str, summary: str, source: str, author: str) ->
 def review() -> list:
     """列出待决定的候选和同主题当前决定。周六仅处理 pending，reported 已提示过。"""
     with store() as db:
-        return [dict(r) for r in db.execute("""SELECT c.*, a.id AS current_id, a.summary AS current_summary
+        return [dict(r) for r in db.execute("""SELECT c.*, a.id AS current_id, a.summary AS current_summary,
+                                                      a.source AS current_source
             FROM decisions c LEFT JOIN decisions a
               ON a.project=c.project AND a.topic=c.topic AND a.state='active'
             WHERE c.state IN ('pending','reported') ORDER BY c.id""")]

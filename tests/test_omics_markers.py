@@ -37,6 +37,26 @@ class MarkerEvidence(unittest.TestCase):
                 m = rows.loc["A", "x", "MPO"]
                 self.assertEqual((m.role, m.cells_in, m.measured_in, m.fraction_in), ("competing", 2, 1, 0))
 
+    def test_matched_cells_with_identical_marginal_fractions(self):
+        import numpy as np
+        from scipy.sparse import csc_matrix, csr_matrix
+
+        # In both units each gene is detected in half of the jointly measured cells.
+        self.data.obs["group"] = "x"
+        counts = np.array([[1, 1], [0, 0], [np.nan, 1], [0, 1], [2, 0], [1, np.nan]])
+        for matrix in (counts, csr_matrix(counts), csc_matrix(counts)):
+            with self.subTest(layout=type(matrix).__name__):
+                self.data.layers["counts"] = matrix
+                self.data.write_h5ad(self.path)
+                rows = collect(self.path, "donor", "group", pair=["GATA1", "MPO"]).set_index("unit")
+                a, b = rows.loc["A"], rows.loc["B"]
+                self.assertEqual((a.cells, a.measured_both, a.neither, a.both, a.fraction_both), (3, 2, 1, 1, 0.5))
+                self.assertEqual((b.a_only, b.b_only, b.fraction_both), (1, 1, 0))
+                self.assertTrue(np.isnan(rows.loc["C", "fraction_both"]))
+        missing = collect(self.path, "donor", "group", pair=["GATA1", "absent"])
+        self.assertTrue(missing.fraction_both.isna().all())
+        self.assertEqual(missing.measured_both.sum(), 0)
+
     def test_does_not_infer_counts_from_x_or_use_fractional_expression(self):
         self.data.write_h5ad(self.path)
         with self.assertRaisesRegex(ValueError, "counts"):
