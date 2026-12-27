@@ -2,9 +2,9 @@
 
 在 Codex 里用 `$personal-agent` 说出目标。它会结合项目材料和你确认过的决定，选择[工作流](SKILL.md#工作流目录)。拿不准术语时，也可以先让它[把原话改成专业提问](references/intent.md)。
 
-> `$personal-agent` 处理组里这类细胞的信号更强，是细胞变多了，还是每个细胞表达更高了？
+> `$personal-agent` 处理组的单核细胞标记信号更强，是单核细胞占比变高了，还是这类细胞内的表达变了？
 
-这个问题要分两步看。先比较各供者的[细胞比例](references/cell-groups.md#细胞组成与差异丰度)，再在同一细胞类型内按供者和条件[汇总计数](references/pseudobulk.md#pseudobulk-汇总)，检验表达差异。
+先按供者比较两组的[细胞比例](references/cell-groups.md#细胞组成与差异丰度)，再取出单核细胞，按供者和条件[汇总计数](references/pseudobulk.md#pseudobulk-汇总)，检验表达差异。
 
 [安装与使用](#使用) · [功能目录](#功能目录) · [工具与验证](#工具与验证) · [项目与课程来源](#吸纳了哪些项目) · [许可](#许可范围)
 
@@ -27,7 +27,7 @@
 
 ### 数据分析
 
-分析、统计和绘图优先用 Python。仅在[没有合适替代](references/environment.md#何时才用-r)时对相应步骤用 R。[组学方法库](references/omics-catalog.md)另列 146 项备选方法，具体实测范围见[验证记录](#工具与验证)。
+分析和绘图优先用 Python，只有在[没有合适替代](references/environment.md#何时才用-r)时才对该步骤用 R。[组学方法库](references/omics-catalog.md)另列 146 项备选方法，具体实测范围见[验证记录](#工具与验证)。
 
 | 专题 | 方法与步骤 |
 | --- | --- |
@@ -37,7 +37,7 @@
 | 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) · [空间映射与反卷积](references/mapping.md#空间映射与反卷积) · [空间域与空间变化](references/domains.md#空间域与空间变化) · [单片空间自相关](references/domains.md#单片空间自相关) · [切片内邻域](references/imaging.md#切片内邻域) |
 | 轨迹与调控 | [轨迹与谱系](references/signals.md#轨迹与谱系) · [分支内排序](references/signals.md#分支内排序比较) · [基因集活性](references/signals.md#基因集活性) · [转录因子活性](references/signals.md#有方向的转录因子活性) · [细胞通讯](references/signals.md#细胞间表达关联) |
 | 多组学 | [多模态与专题](references/modalities.md#多模态与专题) · [RNA 与蛋白](references/modalities.md#同细胞-rna-与蛋白) · [scATAC](references/modalities.md#独立-scatac) · [免疫受体配对](references/modalities.md#免疫受体的配对分母) · [跨组学预测](references/modalities.md#同一样本的两种组学) |
-| 其他分析 | [bulk 转录](references/differential.md#bulk-转录) · [蛋白丰度](references/differential.md#蛋白丰度) · [scikit-learn](references/statistics.md#python-供者分折) · [批次混杂](references/statistics.md#批次与分组) · [统计与建模](references/statistics.md#统计与建模) |
+| 其他分析 | [bulk 转录](references/differential.md#bulk-转录) · [蛋白丰度](references/differential.md#蛋白丰度) · [scikit-learn](references/statistics.md#python-供者分折) · [批次混杂](references/statistics.md#批次与分组) · [异质图对照](references/statistics.md#异质图对照) · [统计与建模](references/statistics.md#统计与建模) |
 
 <details>
 <summary>查看 Python 环境、步骤衔接与实作示例</summary>
@@ -71,7 +71,7 @@
 
 - **项目**　[接续与查证](references/knowledge.md#接续与记忆) · [候选与确认](references/knowledge.md#提交与处理候选) · [跨 Agent 共享记忆](#跨-agent-共享记忆)
 - **笔记与学习**　[整理 Obsidian](references/notes.md#整理-obsidian) · [移动笔记与核对视图](references/notes.md#移动笔记与核对视图) · [心情记录](references/notes.md#心情记录) · [组学练习](references/notes.md#组学实作与知识库) · [接续教学](references/notes.md#接续教学)
-- **周报**　[每周工作 Notebook](references/knowledge.md#每周工作-notebook)交 Markdown，文献阅读报告交 Word。两份[分别审核](references/knowledge.md#周报审核与归档)后转 PDF 归档。
+- **周报**　[每周工作 Notebook](references/knowledge.md#每周工作-notebook) 交 Markdown，文献阅读报告交 Word。两份[分别审核](references/knowledge.md#周报审核与归档)后转 PDF 归档。
 
 ### 协作与进化
 
@@ -86,7 +86,7 @@
 
 新家具先查项目资产和原厂模型，按需查 3D Warehouse、Blendkit 或 Sketchfab。核实许可并试导入，能复用就只改必要部件，没有合适的再建模。
 
-Cycles 已用本机 CPU 试渲染，Atlas 已测[本地导出相机与深度](scripts/blender_atlas.py)。GPU 服务器、在线生成、3DGS 和 UE5 漫游仍待实测。
+Cycles 已用本机 CPU 试渲染，Atlas 已验证[相机和深度的本地导出](scripts/blender_atlas.py)。GPU 服务器、在线生成、3DGS 和 UE5 漫游仍待实测。
 
 ### 工程与更新
 
