@@ -8,7 +8,7 @@
 
 “整理一下”“看着重复”先分清是重复入口、视图筛选重叠，还是笔记内容重复。前两种只调导航或筛选。合并正文前对照独有段落和反链。沿用当前库的命名与日期约定，保留稳定路径、有用属性和正文。相同标签只帮助发现候选，建立关联要说明共享的证据、方法或冲突。日记改期保留目标日内容。迁移位置同步核对首页、详情与读写脚本，保存后重读落点。
 
-若当前库已加载 [Obsidian 专项工具](https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills)，按需用 `obsidian-markdown`、`obsidian-bases`、`json-canvas` 或 `obsidian-cli`。缺少扩展时按下方原生格式工作。
+按库里的实际文件处理 Markdown、Bases 和 Canvas。改视图时核对筛选条件、分组字段和真实命中项，客户端可用时再用 CLI 确认。
 
 ### 移动笔记与核对视图
 
