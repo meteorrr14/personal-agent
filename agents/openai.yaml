@@ -1,4 +1,4 @@
 interface:
-  display_name: "Personal Agent · 个人工作流"
+  display_name: "Personal Agent"
   short_description: "结合项目材料和已有决定，接续科研、知识管理、建模和工程任务"
   default_prompt: "用 $personal-agent 结合已有材料和项目决定处理我的请求。"
