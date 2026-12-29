@@ -1,5 +1,7 @@
 """代谢组探索分析。Rows are features and columns are sample IDs."""
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -16,7 +18,7 @@ def _aligned(x, meta):
 
 
 def peak_quality(area, meta):
-    """One analytical batch and one QC pool. Use pre-imputation linear areas."""
+    """单批次峰质控。Use one QC pool and pre-imputation linear areas."""
     m = _aligned(area, meta)
     if 'batch' in m and (m.batch.isna().any() or m.batch.nunique() != 1):
         raise ValueError("Split by analytical batch before comparing pooled QC")
@@ -194,7 +196,8 @@ def contrast(x, meta, reference, test, *, paired=False):
 def paired_changes(x, meta, before, after):
     """两组变化量之差的输入。Align two visits per donor and return after − before, plus group labels.
 
-    Keep absent peak values missing. Require one specimen per visit and a fixed group per person.
+    Keep absent peak values missing. Report coverage in the supplied peak table per donor.
+    Require one specimen per visit and a fixed group per person.
     Pass the result to contrast for independent groups without covariates.
     """
     m = _aligned(x, meta)
@@ -209,17 +212,26 @@ def paired_changes(x, meta, before, after):
     people = first[["donor", "condition"]].set_index("donor", drop=False)
     baseline = x.loc[:, first.index].astype(float).set_axis(first.donor, axis=1)
     followup = x.loc[:, last.index].astype(float).set_axis(last.donor, axis=1)
-    return (followup - baseline).loc[:, people.index], people
+    delta = (followup - baseline).loc[:, people.index]
+    people["n_peaks_before"] = baseline.count()
+    people["n_peaks_after"] = followup.count()
+    people["n_peaks_paired"] = delta.count()
+    empty = [f"{donor}/{visit}" for visit, counts in
+             ((before, people.n_peaks_before), (after, people.n_peaks_after))
+             for donor in counts.index[counts.eq(0)]]
+    if empty:
+        warnings.warn("当前峰表中整次访视全空（供者/访视）" + "、".join(empty)
+                      + "。请核对原表和进样记录。", UserWarning, stacklevel=2)
+    return delta, people
 
 
 def repeated_contrast(x, meta, reference, test):
-    """同一标本跨批重测。Between-group comparison of the same donors remeasured across batches.
+    """同一标本跨批重测，调整批次后的组间比较。
 
     Use log2 intensities without filled-in values. Fit a random intercept per donor
     and fixed batch effects per feature. Wald inference is asymptotic. Pass a whole
     planned BH family after QC. A review_fit estimate is diagnostic only.
     """
-    import warnings
     from statsmodels.regression.mixed_linear_model import MixedLM
     from statsmodels.tools.sm_exceptions import ConvergenceWarning
 

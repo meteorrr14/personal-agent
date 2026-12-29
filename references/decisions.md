@@ -23,7 +23,7 @@ py -3.12 -X utf8 "$skill/scripts/reading_policy.py" --cost 0.2 --gamma 0.9 --eps
 
 要[分工](collaboration.md#多-agent-分工)先看能否独立核对。要判断复核是否更好，固定题目、可用原文、预算和判据，保留缺证据题。先独立核对原文，按题记录结果。实际执行失败保留为 `error`。只有一方结果时先补对照，别忽略失败题。
 
-[逐题比较](../scripts/agent_eval.py)读以下格式的 UTF-8 CSV。`task` 唯一，`answerable` 按允许的材料判定。`supported` 表示正确且有依据，`wrong` 含错误或无据回答，`abstain` 表示明确说明证据不足。调用数包括全部参与者，口径保持一致。
+[AI 工作流逐题比较](../scripts/agent_eval.py)读以下格式的 UTF-8 CSV。`task` 唯一，`answerable` 按允许的材料判定。`supported` 表示正确且有依据，`wrong` 含错误或无据回答，`abstain` 表示明确说明证据不足。调用数包括全部参与者，口径保持一致。
 
 ```csv
 task,answerable,baseline,baseline_calls,trial,trial_calls

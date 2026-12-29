@@ -144,6 +144,59 @@ class Handoff(unittest.TestCase):
             self.assertEqual(shown[0]["path"], str(topic))
             self.assertLess(len(shown), 8)
 
+    def test_short_queries_find_research_terms_and_skip_word_fragments(self):
+        self.source.write_text("raise pair external gov Segoe Nutrimouse NEUTRAL depth CSV_OR_TSV example.ai/\n"
+                               "在AI4S中用QuickGO、scRNA-seq和3′UTR\n"
+                               "人工智能 Gene Ontology mRNA RNAseq DESeq2\n"
+                               "R 里算 OR 与 P 值\n"
+                               "if x or y: r'raw'\n", encoding="utf-8")
+        for word, lines in {"AI": [2, 3], "go": [2, 3], "RNA": [2, 3], "UTR": [2],
+                            "DE": [3], "R": [4], "OR": [4], "AI4S": [2]}.items():
+            with self.subTest(word=word):
+                item = memory.recall("甲", word)["sources"][0]
+                self.assertEqual([h["line"] for h in item["matches"]], lines)
+        for topic in ("raise", "AI4S"):
+            proposal = memory.propose("甲", topic, "示例", "来源", "A")
+            memory.resolve(proposal["id"], "confirm")
+        self.assertEqual([r["topic"] for r in memory.recall("甲", "AI")["confirmed"]], ["AI4S"])
+        self.assertEqual(len(memory.recall("甲")["confirmed"]), 2)
+
+    def test_topic_heading_survives_later_mentions_and_display_limit(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("索引", encoding="utf-8")
+        notes = self.home / "notes"
+        notes.mkdir()
+        for n in range(4):
+            (notes / f"{n}.md").write_text("## PCA 示例\nPCA\n", encoding="utf-8")
+        topic = notes / "降维.md"
+        topic.write_text("## PCA\n## 其他\n" + "PCA\n"*9, encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)], "knowledge": [str(notes)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            data = memory.recall("科研工作流", "PCA")
+            item = next(s for s in data["sources"] if s["kind"] == "knowledge")
+            self.assertEqual((item["path"], item["match_count"]), (str(topic), 10))
+            self.assertEqual(item["matches"][0]["line"], 1)
+            self.assertEqual(len(item["matches"]), 2)
+
+    def test_natural_phrase_reaches_its_links_only_one_step(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("[入口](references/draw.md)", encoding="utf-8")
+        for folder in ("references", "scripts"):
+            (self.home / folder).mkdir()
+        guide = self.home / "references/draw.md"
+        guide.write_text("## 多面板\n[示例](../scripts/draw.py) [方法](data.md#复算)\n"
+                         "## 基因组图谱\n[其余](../scripts/other.py)\n"
+                         "## 同样本跨批重测\n[重测](../scripts/repeat.py)", encoding="utf-8")
+        (guide.parent / "data.md").write_text("## 复算\n[其他](../scripts/other.py)", encoding="utf-8")
+        for script in ("draw", "other", "repeat"):
+            (self.home / f"scripts/{script}.py").write_text("pass", encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            for term, expected in [("组图", {"data.md", "draw.py"}), ("跨批次重测", {"repeat.py"}),
+                                   ("跨批复测", {"repeat.py"})]:
+                result = memory.recall("科研工作流", term)
+                self.assertEqual({Path(s["path"]).name for s in result["sources"] if "via" in s}, expected)
+
     def test_chinese_section_locates_linked_implementation_without_executing_it(self):
         skill = self.home / "SKILL.md"
         skill.write_text("[预测](references/eval.md)", encoding="utf-8")

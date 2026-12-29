@@ -5,7 +5,6 @@ import os
 import re
 import sqlite3
 import sys
-from collections import deque
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -76,16 +75,27 @@ def workflow_sources(config):
 
 
 LOCAL_LINK = re.compile(r"\[([^\]]+)\]\((?:\.\./|file:///[^)]*/personal-agent/)?"
-                        r"(references/[\w-]+\.md|(?:scripts|examples)/[\w-]+\.py)(?:#|\))")
+                        r"((?:references/)?[\w-]+\.md|(?:scripts|examples)/[\w-]+\.py)(?:#|\))")
+
+
+def keyword(query):
+    """Keep short identifiers separate from English word fragments, including next to Chinese."""
+    terms = json.loads(Path(__file__).with_name("search_terms.json").read_text(encoding="utf-8"))
+    if re.fullmatch("[a-z0-9]{1,5}", query):
+        expr = terms["short"].get(query, query)
+        expr = rf"(?<![a-z0-9])(?:{expr})(?![a-z0-9])"
+    else:
+        expr = next((p for p in terms["phrases"] if re.fullmatch(p, query)), re.escape(query))
+    return re.compile(expr, re.IGNORECASE | re.ASCII)
 
 
 def lead_term(line):
+    line = line.removeprefix("- ")
     return line.split("**", 2)[1].casefold() if line.startswith("**") else ""
 
 
-def find_passages(path, query, links=None):
-    matches = deque(maxlen=6)
-    count = 0
+def find_passages(path, query, pattern, links=None):
+    headings, other = [], []
     first_line = ""
     section = None
     markdown = path.suffix.lower() == ".md"
@@ -96,39 +106,57 @@ def find_passages(path, query, links=None):
             line = line.rstrip("\n")
             if n == 1:
                 first_line = line[:320]
+            heading = ""
             if markdown:
                 if line.startswith(("```", "~~~")):
                     fenced = not fenced
                 if not fenced and (title := re.match(r"^#{1,6}\s+(.+)", line)):
-                    section = title[1].strip()
-                    in_topic = query in section.casefold()
+                    section = heading = title[1].strip()
+                    in_topic = bool(pattern.search(section))
+                elif not fenced:
+                    heading = lead_term(line)
             elif path.suffix == ".py" and (func := re.match(r"^(?:async )?(?:def|class) (\w+)", line)):
-                section = func[1]
-            pos = line.casefold().find(query)
-            if links is not None and markdown and not fenced and (pos >= 0 or in_topic):
+                section = heading = func[1]
+            match = pattern.search(line)
+            if links is not None and markdown and not fenced and (match or in_topic):
                 for label, target in LOCAL_LINK.findall(line):
-                    if in_topic or query in lead_term(line) or query in label.casefold():
-                        links.setdefault(SKILL.parent / target, {"path": str(path), "line": n})
-            if pos < 0:
+                    if not (in_topic or pattern.search(heading) or pattern.search(label)):
+                        continue
+                    if "/" not in target:
+                        if path.parent != SKILL.parent / "references":
+                            continue
+                        target = "references/" + target
+                    links.setdefault(SKILL.parent / target, {"path": str(path), "line": n})
+            if not match:
                 continue
-            count += 1
-            start = max(0, pos - 100)
+            start = max(0, match.start() - 100)
             hit = {"line": n, "text": line[start:start + 320]}
             if section:
                 hit["section"] = section
-            matches.append(hit)
+            if heading and pattern.search(heading):
+                headings.append((heading.casefold(), hit))
+            else:
+                other.append(hit)
+    count = len(headings) + len(other)
     if not count and query == path.name.casefold():
         return 1, [{"line": 1, "text": first_line, "filename": path.name}]
-    return count, list(matches)
+    # Keep the actual heading or definition even when later mentions fill the preview.
+    headings.sort(key=lambda pair: pair[0] != query)
+    preview = [hit for _, hit in headings[:6]]
+    room = 6 - len(preview)
+    if room:
+        preview.extend(other[-room:])
+    return count, preview
 
 
-def topic_order(item, query):
+def topic_order(item, query, pattern):
     """Put an exact title, function or lead term before partial and incidental mentions."""
     path = Path(item["path"])
     titles = [path.name.casefold(), path.stem.casefold()]
     for hit in item["matches"]:
         titles.extend((hit.get("section", "").casefold(), lead_term(hit["text"])))
-    return "via" in item, query not in titles, not any(query in title for title in titles)
+    return ("via" in item, query not in titles, not any(pattern.search(t) for t in titles),
+            -item["match_count"])
 
 
 def recall(project: str = "通用", query: str = "") -> dict:
@@ -136,13 +164,14 @@ def recall(project: str = "通用", query: str = "") -> dict:
     catalog = projects()
     project = canonical(project, catalog)
     query = query.strip().casefold()
+    pattern = keyword(query) if query else None
     with store(catalog) as db:
         rows = db.execute("""SELECT * FROM decisions WHERE state='active'
                              AND project_key(project) IN (?,?)
                              ORDER BY MAX(id) OVER (PARTITION BY topic) DESC,
                                       project_key(project)=? DESC, id DESC""",
                           (GLOBAL, project, project)).fetchall()
-        confirmed = [dict(r) for r in rows if query in (r["topic"] + " " + r["summary"]).casefold()]
+        confirmed = [dict(r) for r in rows if not pattern or pattern.search(r["topic"] + " " + r["summary"])]
         data = {"project": project, "confirmed": confirmed, "sources": []}
         omitted = len(rows) - len(confirmed)
         if omitted:
@@ -161,7 +190,7 @@ def recall(project: str = "通用", query: str = "") -> dict:
         item = {"path": str(path), "kind": kind, "available": path.is_file()}
         if query and item["available"]:
             item["match_count"], item["matches"] = find_passages(
-                path, query, links if kind in ("guide", "knowledge") else None)
+                path, query, pattern, links if kind in ("guide", "knowledge") else None)
             if kind != "project":
                 if item["match_count"]:
                     results[kind].append(item)
@@ -179,7 +208,7 @@ def recall(project: str = "通用", query: str = "") -> dict:
                                       "via": via, "match_count": 0, "matches": []})
         for kind, hits in results.items():
             data["library"][kind] = len(hits)
-            hits.sort(key=lambda h: topic_order(h, query))
+            hits.sort(key=lambda h: topic_order(h, query, pattern))
             if len(hits) > 3:
                 for hit in hits[:3]:
                     hit["matches"] = hit["matches"][:2]

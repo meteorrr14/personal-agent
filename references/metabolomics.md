@@ -159,14 +159,18 @@ result.join(detected.add_prefix("detected_")).to_csv("peak_effects.csv")
 两组人不同，每人固定一组，有前后两份标本。无须调整其他协变量时，用未填补的 log₂ 强度按[供者编号](statistics.md#供者编号)对齐。每人每次只留一份已处理技术重复的测量。`visit` 用样本表中的两个实际标签。
 
 ```python
-from scripts.metabolomics import paired_changes
+from scripts.metabolomics import paired_changes, contrast
 
 delta, people = paired_changes(logx, bio, before="0", after="1")
+print(people.groupby("condition", observed=True).size())
+print(people.loc[people.n_peaks_paired == 0])
 effect = contrast(delta, people, reference="B", test="A")
 print(effect[["n_reference", "n_test", "effect", "low95", "high95", "p_bh", "status"]])
 ```
 
-[模拟例](../tests/test_metabolomics.py)中 A 组两人的变化为 2、4，B 组为 1、3。A 比 B 多升 1 个 log₂ 单位，即变化倍数之比为 2。每峰只用两次均有该峰的个体。整次访视缺失时先核对样本表，不静默删人。若两组都在首批测基线、次批测随访，共同加性批次偏移在组间相减时抵消，组别特异的漂移仍能冒充效应。更多访视、协变量或缺失随访走[组别与时间](omics-analysis.md#组别与时间)。
+**随访缺失**　[配对脚本](../scripts/metabolomics.py)要求样本表中每人每次恰好一行。`people` 按人给出当前峰表中基线、随访、两次共有的有效峰数（`n_peaks_before`、`n_peaks_after`、`n_peaks_paired`）。整次全空会提示供者和访视，先核原表、筛峰步骤与进样记录。两次都有值也可能没有共同峰。逐峰用两次均可测的人，按组报告有效人数和缺失情况，不补零。
+
+[模拟例](../tests/test_metabolomics.py)中 A 组两人的变化为 2、4，B 组为 1、3。A 比 B 多升 1 个 log₂ 单位，即变化倍数之比为 2。若两组都在首批测基线、次批测随访，共同加性批次偏移在组间相减时抵消，组别特异的漂移仍能冒充效应。更多访视、协变量或缺失随访走[组别与时间](omics-analysis.md#组别与时间)。
 
 ### 同一标本跨批重测
 

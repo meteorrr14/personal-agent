@@ -1,0 +1,12 @@
+{
+  "short": {
+    "ai": "(?<!\\.)AI(?:4S)?|人工智能",
+    "go": "(?:Quick)?GO|Gene Ontology|基因本体",
+    "rna": "(?:sc|sn|s|m|pre-m|mi|si|sh|sg|lnc|circ|t|r|nc|pi|sno|snc|g)?RNA(?:seq)?",
+    "utr": "(?:[35]['′]?)?UTR",
+    "de": "DE|(?:py)?DESeq2|差异表达",
+    "or": "(?<!_)(?-i:OR)(?!_)|odds ratio|比值比|优势比",
+    "r": "(?-i:R(?:script)?)"
+  },
+  "phrases": ["组图(?!谱)|多面板", "跨批次?[重复]测"]
+}

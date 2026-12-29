@@ -56,13 +56,13 @@ AI 结合项目材料[理解原话](references/intent.md)、提出假设和替�
 | 专题 | 方法与步骤 |
 | --- | --- |
 | 组学项目 | [公司交付包与分析方案](references/omics-analysis.md#组学项目接手与交付) · [非靶向代谢组](references/omics-analysis.md#非靶向代谢组) · [跨组学样本配对](references/modalities.md#跨组学样本配对) · [组别与时间](references/omics-analysis.md#组别与时间) · [组间差距是否变化](references/omics-analysis.md#独立组的时间变化) |
-| 代谢组 | [接手已填补的峰表](references/metabolomics.md#接手已填补的峰表) · [逐峰质控](references/metabolomics.md#逐峰质控) · [缺测与漂移](references/metabolomics.md#缺测与漂移) · [归一化选择](references/metabolomics.md#归一化选择) · [PCA 与批次](references/metabolomics.md#pca-与批次) · [公开峰表](references/metabolomics.md#公开峰表示例) · [差异与下游分析](references/metabolomics.md#差异与下游分析) · [跨批重测](references/metabolomics.md#同一标本跨批重测) |
+| 代谢组 | [接手已填补的峰表](references/metabolomics.md#接手已填补的峰表) · [逐峰质控](references/metabolomics.md#逐峰质控) · [缺测与漂移](references/metabolomics.md#缺测与漂移) · [归一化选择](references/metabolomics.md#归一化选择) · [PCA 与批次](references/metabolomics.md#pca-与批次) · [公开峰表](references/metabolomics.md#公开峰表示例) · [差异与下游分析](references/metabolomics.md#差异与下游分析) · [两组变化量之差](references/metabolomics.md#两组变化量之差) · [跨批重测](references/metabolomics.md#同一标本跨批重测) |
 | 单细胞 QC | [AnnData / H5AD](references/single-cell.md#接手数据与质控) · [空液滴与环境 RNA](references/qc.md#条码判定与环境-rna) · [质控指标与图](references/qc.md#逐组质控与评估图) · [双细胞检测](references/qc.md#双细胞与异常标记) · [复核去留](references/qc.md#复核已有决定) |
 | 分群与注释 | [降维与聚类](references/cell-map.md#降维与聚类) · [批次与整合](references/cell-map.md#批次与整合) · [邻居构成](references/cell-map.md#同类邻居与跨批次邻居) · [分辨率敏感性](references/cell-map.md#分辨率敏感性) · [注释与标记](references/cell-labels.md#注释与标记) · [同细胞共检出](references/cell-labels.md#同细胞共检出) · [标记点图](references/cell-labels.md#标记点图) |
 | 条件比较 | [细胞组成与差异丰度](references/cell-groups.md#细胞组成与差异丰度) · [Milo 邻域检验](references/cell-groups.md#邻域差异丰度) · [pseudobulk](references/pseudobulk.md#pseudobulk-汇总) · [细胞类型内表达](references/pseudobulk.md#表达差异检验) |
 | 空间组学 | [平台与观察单位](references/spatial.md#按观察单位选分析) · [空间映射与反卷积](references/mapping.md#空间映射与反卷积) · [空间域与空间变化](references/domains.md#空间域与空间变化) · [单片空间自相关](references/domains.md#单片空间自相关) · [切片内邻域](references/imaging.md#切片内邻域) |
 | 轨迹与调控 | [轨迹与谱系](references/signals.md#轨迹与谱系) · [分支内排序](references/signals.md#分支内排序比较) · [基因集活性](references/signals.md#基因集活性) · [转录因子活性](references/signals.md#有方向的转录因子活性) · [细胞通讯](references/signals.md#细胞间表达关联) |
-| 多组学 | [多模态与专题](references/modalities.md#多模态与专题) · [RNA 与蛋白](references/modalities.md#同细胞-rna-与蛋白) · [scATAC](references/modalities.md#独立-scatac) · [免疫受体配对](references/modalities.md#免疫受体的配对分母) · [跨组学预测](references/modalities.md#同一样本的两种组学) |
+| 多组学 | [多模态与专题](references/modalities.md#多模态与专题) · [RNA 与蛋白](references/modalities.md#同细胞-rna-与蛋白) · [scATAC](references/modalities.md#独立-scatac) · [免疫受体配对](references/modalities.md#免疫受体的配对分母) · [跨组学预测与供者等权评估](references/modalities.md#同一样本的两种组学) |
 | 其他分析 | [bulk 转录](references/differential.md#bulk-转录) · [蛋白丰度](references/differential.md#蛋白丰度) · [scikit-learn](references/statistics.md#python-供者分折) · [批次混杂](references/statistics.md#批次与分组) · [异质图对照](references/statistics.md#异质图对照) · [统计与建模](references/statistics.md#统计与建模) |
 
 <details>
@@ -184,7 +184,7 @@ py -3.12 -B -X utf8 $memory recall "示例"
 py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 ```
 
-查“变化量之差”可以从[两次随访的适用条件](references/metabolomics.md#两组变化量之差)找到 [paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。把相同术语写进本机例题，之后可按标题或函数名找回。[查询结果的读法](references/knowledge.md#按问题查方法)
+查“变化量之差”可核对[前后配对和缺失](references/metabolomics.md#两组变化量之差)、[paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。查“跨组学预测”可对照[按人和按测量计算的误差](scripts/omics_blocks.py)与[结论反转的例子](tests/test_omics_blocks.py)。[检索用法](references/knowledge.md#按问题查方法)
 
 ### 和 Dot 一起用
 

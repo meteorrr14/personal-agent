@@ -21,7 +21,7 @@
 
 要判断“换一批人还能分对吗”，先确定预测时点和终点。模型只能看到当时可得的特征。留出的单位由主张决定。预测新中心留整中心，预测未来按时间截断，研究新供者才用下面的个体分折。同一供者的细胞、复测、分管和访视不能跨训练和测试。已有冻结分折时，按[原分折](statistics.md#python-供者分折)复核，下面的示例会重分折。
 
-[本地实现](../scripts/model_eval.py)用[基础环境](../scripts/requirements-omics.txt)的 scikit-learn 1.10.0。[逻辑回归](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)用 `alpha`，越大惩罚越强。单细胞扩展环境的 1.7.2 没有这个参数，回到基础解释器运行，不能把网格原数照搬成 `C`。
+[AI 模型评估脚本](../scripts/model_eval.py)用[基础环境](../scripts/requirements-omics.txt)的 scikit-learn 1.10.0。[逻辑回归](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)用 `alpha`，越大惩罚越强。单细胞扩展环境的 1.7.2 没有这个参数，回到基础解释器运行，不能把网格原数照搬成 `C`。
 
 适用于二分类、每位供者一个基线样本和一个结局。两表按唯一文本 `sample_id` 对齐，特征表只放数值特征。去掉结局、结局衍生列、样本编号、未来访视和批次标签。每名供者多行时，只有同一基线标本的技术重复才可选 `technical_median=True`。不同访视先定义预测时间窗。训练折最小类别人数不足就减少折数或改变设计。
 

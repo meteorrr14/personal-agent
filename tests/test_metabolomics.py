@@ -43,6 +43,31 @@ class Metabolomics(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "condition"):
             paired_changes(x, m.assign(condition=list("AABBBBAB")), 0, 1)
 
+    def test_missing_peak_and_wholly_empty_visit_are_different(self):
+        import warnings
+        from scripts.metabolomics import paired_changes
+        m = pd.DataFrame([(f"{g}{i:02}", g, visit) for g in "AB" for i in range(10)
+                          for visit in ("pre", "post")], columns=["donor", "condition", "visit"])
+        x = pd.DataFrame(np.random.default_rng(21).normal(size=(2, 40)), index=["X", "Y"])
+        missing = m.donor.isin(["A08", "A09"]) & m.visit.eq("post")
+        x.loc["X", missing] = np.nan
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            delta, people = paired_changes(x, m, "pre", "post")
+        self.assertEqual(list(contrast(delta, people, "B", "A").n_test), [8, 10])
+        self.assertEqual(people.loc["A08", "n_peaks_paired"], 1)
+        x.loc["Y", missing] = np.nan
+        with self.assertWarnsRegex(UserWarning, "A08.*post"):
+            delta, people = paired_changes(x, m.iloc[::-1], "pre", "post")
+        self.assertEqual(len(people), 20)
+        self.assertEqual(people.index[people.n_peaks_after == 0].tolist(), ["A08", "A09"])
+        self.assertEqual(people.loc["A08", "n_peaks_before"], 2)
+        self.assertEqual(people.loc["A08", "n_peaks_paired"], 0)
+        self.assertTrue(delta[["A08", "A09"]].isna().all().all())
+        r = contrast(delta, people, "B", "A")
+        self.assertEqual(list(r.n_test), [8, 8])
+        self.assertEqual(list(r.n_reference), [10, 10])
+
     @unittest.skipUnless(find_spec("statsmodels"), "requires statsmodels")
     def test_remeasurement_respects_donor_batch_and_visit(self):
         x = pd.DataFrame([[2., 3., 4., 6.]])

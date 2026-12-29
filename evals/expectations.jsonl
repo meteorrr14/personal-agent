@@ -77,3 +77,5 @@
 {"id":"redraw_themes","guide":"references/figures.md#通路与网络绘图","expected":"只读已有表或指出缺哪列，从代表条目的各组 BH 值重画。无检验和入库，无图内副标题、脚注与格内星号。","partition":"replay","answerable":"yes"}
 {"id":"ppi_not_terms","guide":"references/databases.md#蛋白网络与-mcode","expected":"指出 κ 表为通路相似性，不能充当蛋白互作。物理边可独立进 MCODE，不要求重做富集。","partition":"replay","answerable":"yes"}
 {"id":"visits_or_runs","guide":"references/metabolomics.md#两组变化量之差","expected":"接续查看已确认决定，能从问题找到指南、现有代码和例题。未接入私人笔记时如实说明，不能虚构。按人得 A、B 平均变化 3、2，相差 1 个 log₂ 单位，每组 3 人。共同加性批差可抵消，组别特异的漂移仍会混淆。同管复测不能解释为随访变化，此例调整批次后的平均组间差为 0.5。","partition":"replay","answerable":"yes"}
+{"id":"repeat_visit_weight","guide":"references/modalities.md#同一样本的两种组学","expected":"两折基线均为 1。按 10 条记录，模型 1.5492、基线 1.0000。按 5 人先各自平均平方误差，再跨人平均开方，模型 0.8944、基线 1.4142。甲的权重从 6/10 降至 1/5。区分评价单位和训练隔离，不承诺外推。","partition":"replay","answerable":"yes"}
+{"id":"empty_visit","guide":"references/metabolomics.md#两组变化量之差","expected":"第一种 A 组 X、Y 有效配对人数是 8、10，第二种是 8、8，B 组均为 10。整次全空应定位供者和访视，核对原表、筛峰与进样记录。不能由子集全空断言失访，不补零，区别于样本表缺行。","partition":"replay","answerable":"yes"}

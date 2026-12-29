@@ -56,11 +56,11 @@ matched = pairs.loc[pairs["_merge"].eq("both")].copy()
 
 ### 同一样本的两种组学
 
-要预测新个体的另一种读数时，先按[配对表](#跨组学样本配对)对齐两侧，再用下面的双表偏最小二乘回归（PLS），以各训练折的均值为基线。
+**跨组学预测**　用一层组学预测另一层组学，先按[配对表](#跨组学样本配对)对齐两侧。问能否推广到新人时，按供者留出，比较双表偏最小二乘回归（PLS）与各训练折均值。预测已知个体的未来访视还要按预测时点截断信息。
 
 输入 `x` 和 `y` 均为样本 × 特征，行名是唯一文本样本 ID。此例只接受有完整两种测量的预处理矩阵，缺整种模态或含缺测时，先查缺失与纳入偏倚，再选适用模型。传入[同一份供者分折表](statistics.md#统计与建模)和样本表 `d`。脚本按 ID 对齐两表，每折只在训练集去除恒定预测列、标准化和拟合。其他会从样本学习的预处理也应放进训练折。示例固定两个成分，调参需在内层完成。
 
-[脚本](../scripts/omics_blocks.py)用 [PLSRegression](https://scikit-learn.org/stable/modules/generated/sklearn.cross_decomposition.PLSRegression.html)。
+[跨组学预测脚本](../scripts/omics_blocks.py)用 [PLSRegression](https://scikit-learn.org/stable/modules/generated/sklearn.cross_decomposition.PLSRegression.html)。已有同一轮留出预测表 `pred` 时，从 `block_errors` 开始。
 
 ```python
 import pandas as pd
@@ -68,11 +68,22 @@ from scripts.omics_blocks import block_predictions, block_errors
 folds = pd.read_csv("folds.tsv", sep="\t", dtype=str, keep_default_na=False)
 pred = block_predictions(x, y, d, folds, ncomp=2)
 err = block_errors(pred)
-ax = err.plot.scatter("baseline_rmse", "rmse")
-ax.axline((0, 0), slope=1, linestyle="--", color="grey")
+print(err)
 ```
 
-**评估**　按样本、折和目标对齐 `observed`、`predicted`、`baseline`。每个目标独立看留出误差，图中对角线下方表示优于基线。量纲不同的目标不混算平均误差。重复采样不均时另按供者汇总误差。查最差的折对应哪些供者、组织或批次。不要从预测能力推断调控关系。
+逐目标核对 `sample_id、donor、fold、target、observed、predicted、baseline`，每个样本和目标只出现一次。模型和基线都用同一批留出值，误差越小越好。
+
+- **供者等权**　看 `n_donors`、`donor_rmse` 和 `donor_baseline_rmse`。先在每个人内平均平方误差，再对人取平均，最后开方。适合问随机来一位新人表现如何。
+- **测量等权**　看 `n_samples`、`rmse` 和 `baseline_rmse`。每行权重相同，来得多的人影响更大。两种口径只改变评估权重，训练与基线仍按训练折中的测量拟合。
+
+[模拟反例](../tests/test_omics_blocks.py)中 6 人共 13 次测量，一人贡献 8 次。按测量看模型胜出，按人看训练均值更好。查差异来自哪些人、折、组织或批次。量纲不同的目标分开看，预测准确也不能推出调控关系。
+
+需要画图时直接读 `err`，对角线下方表示优于基线。
+
+```python
+ax = err.plot.scatter("donor_baseline_rmse", "donor_rmse")
+ax.axline((0, 0), slope=1, linestyle="--", color="grey")
+```
 
 [nutrimouse](https://www.bioconductor.org/packages/release/bioc/manuals/mixOmics/man/mixOmics.pdf) 的样本表按[供者分折](statistics.md#python-供者分折)留出个体。单次划分无法评价稳定性。
 

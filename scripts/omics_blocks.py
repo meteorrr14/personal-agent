@@ -1,11 +1,13 @@
-"""Held-out two-block PLS. X and Y rows must represent the same sampled units."""
+"""跨组学预测。Held-out two-block PLS on the same sampled units in X and Y."""
 import numpy as np
 import pandas as pd
 
 from scripts.model_eval import donor_folds
+from scripts.omics_ids import unit_ids
 
 
 def block_predictions(x, y, samples, folds, ncomp=2):
+    """用配对样本预测另一层组学。Fit PLS and its mean baseline within each training fold."""
     from sklearn.cross_decomposition import PLSRegression
 
     f = donor_folds(samples, folds)
@@ -31,9 +33,21 @@ def block_predictions(x, y, samples, folds, ncomp=2):
 
 
 def block_errors(rows):
-    """Compare held-out predictions to predicting each training fold's mean."""
-    error = rows.predicted - rows.observed
-    null = rows.baseline - rows.observed
-    mse = rows.assign(rmse=error**2, baseline_rmse=null**2).groupby(
-        "target", sort=False)[["rmse", "baseline_rmse"]].mean()
-    return np.sqrt(mse)
+    """按测量和供者等权分别比较模型与训练折均值。Use one held-out prediction per sample and target.
+
+    For equal donor weight, average squared errors within each donor, then across
+    donors, then take the square root. Both estimates use the same predictions.
+    """
+    if not np.isfinite(rows[["observed", "predicted", "baseline"]].to_numpy(float)).all():
+        raise ValueError("Compare model and baseline on the same complete observations")
+    errors = rows[["target"]].assign(
+        donor=unit_ids(rows.donor),
+        rmse=(rows.predicted - rows.observed)**2,
+        baseline_rmse=(rows.baseline - rows.observed)**2,
+    )
+    samples = errors.groupby("target", sort=False, observed=True)
+    per_donor = errors.groupby(["target", "donor"], sort=False, observed=True).mean()
+    donors = per_donor.groupby(level="target", sort=False, observed=True)
+    out = np.sqrt(samples[["rmse", "baseline_rmse"]].mean())
+    out = out.join(np.sqrt(donors.mean()).add_prefix("donor_"))
+    return out.assign(n_samples=samples.size(), n_donors=donors.size())
