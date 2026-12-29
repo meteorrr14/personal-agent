@@ -1,0 +1,7 @@
+task,answerable,baseline,baseline_calls,trial,trial_calls
+intervals,yes,supported,5,supported,5
+repeat,yes,supported,5,supported,5
+scope,no,abstain,5,abstain,5
+brief,yes,supported,5,supported,5
+rank,yes,supported,5,supported,5
+paired,no,abstain,5,abstain,3

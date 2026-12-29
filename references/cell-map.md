@@ -9,13 +9,16 @@
 [Scanpy](https://scanpy.scverse.org/en/stable/tutorials/basics/clustering.html) 在对数归一化矩阵上按离散度选高变基因，PCA 后在近邻图上做 Leiden。[Python 函数](../scripts/omics_cluster.py)从细胞 × 基因的 `adata` 新建基线对象，`b.X` 是对数归一化表达，`b.layers["counts"]` 保留原始计数。确认 X 存原始计数时才用 `layer=None`。若研究设计需要分批次选择高变基因，给函数传入 `batch_key="capture"`（换成实际列名）。该选项只影响高变基因选择。
 
 ```python
+import matplotlib.pyplot as plt
 import pandas as pd
 import scanpy as sc
 from scripts.omics_cluster import cluster_cells
 
 b = cluster_cells(adata, layer="counts", n_pcs=30, k=15,
                   resolutions=[0.4, 0.6, 0.8, 1, 1.2])
-sc.pl.umap(b, color=["cluster_0.8"])
+fig = sc.pl.umap(b, color=["cluster_0.8", "cluster_1"], show=False, return_fig=True)
+fig.savefig("resolutions.pdf", bbox_inches="tight")
+plt.close(fig)
 print(pd.crosstab(b.obs["cluster_0.8"], b.obs["cluster_1"]))
 ```
 
@@ -34,18 +37,23 @@ print(pd.crosstab(b.obs["cluster_0.8"], b.obs["cluster_1"]))
 从[未整合对象](#降维与聚类) `b` 开始。用 [Scanpy 的 Harmony 接口](https://github.com/scverse/scanpy/blob/1.12.6/src/scanpy/external/pp/_harmony_integrate.py)和 `harmonypy==0.0.10` 调整 PCA，重建邻居图。
 
 ```python
+import matplotlib.pyplot as plt
 import scanpy as sc
 h = b.copy()
 sc.external.pp.harmony_integrate(h, key="batch", random_state=0)
-sc.pp.neighbors(h, use_rep="X_pca_harmony", random_state=0)
+sc.pp.neighbors(h, use_rep="X_pca_harmony", n_neighbors=b.uns["neighbors"]["params"]["n_neighbors"],
+                random_state=0)
 sc.tl.leiden(h, key_added="cluster_harmony", resolution=0.6, flavor="igraph",
              directed=False, n_iterations=2, random_state=0)
 sc.tl.umap(h, random_state=0)
-for obj in (b, h):
-    sc.pl.umap(obj, color=["batch", "cell_type"])
+label = "cell_type" if "cell_type" in b.obs else "cluster_0.6"
+for tag, obj in (("baseline", b), ("harmony", h)):
+    fig = sc.pl.umap(obj, color=["batch", label], show=False, return_fig=True)
+    fig.savefig(f"{tag}.pdf", bbox_inches="tight")
+    plt.close(fig)
 ```
 
-**评估**　 `cell_type` 用独立标签或初注释。缺少标签时先比较基线簇。比较同类细胞内的批次分离，同时核对稀有群标记、已知类型的邻居组成和条件差异是否保留。生物差异消失时回查原表达，暂缓采用整合结果。后续分群要用选定的表示重建邻居图并另存簇标签。传递表示时，按唯一细胞键对齐各维坐标，不能从二维 UMAP 还原高维邻居图。差异检验仍取原始计数。
+**评估**　`cell_type` 用独立标签或初注释。没有标签时用基线簇（示例为 `cluster_0.6`）给两图上色。两次嵌入的坐标轴不固定，不能按图上点的位移判断整合效果。比较同类细胞内的批次分离，同时核对稀有群标记、已知类型的邻居组成和条件差异是否保留。生物差异消失时回查原表达，暂缓采用整合结果。后续分群要用选定的表示重建邻居图并另存簇标签。传递表示时，按唯一细胞键对齐各维坐标，不能从二维 UMAP 还原高维邻居图。差异检验仍取原始计数。
 
 ### 同类邻居与跨批次邻居
 

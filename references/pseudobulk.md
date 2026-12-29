@@ -8,7 +8,7 @@
 
 ### Python 汇总
 
-用[汇总脚本](../scripts/omics_pseudobulk.py)。配对时用 `--by donor cell_type condition`。只有确认 X 为原始计数时才用 `--use-x` 替换 `--layer counts`。
+下例用[汇总脚本](../scripts/omics_pseudobulk.py)处理独立供者。配对时把 `--by donor cell_type --metadata condition` 换为 `--by donor cell_type condition`，纵向再加时间点。仅当 X 为原始计数时用 `--use-x` 替代 `--layer counts`。
 
 ```powershell
 & $py -X utf8 "$skill/scripts/omics_pseudobulk.py" cells.h5ad --by donor cell_type --metadata condition --layer counts --outdir pb
@@ -48,7 +48,20 @@ n = pd.crosstab(s.donor, s.condition).reindex(columns=["pre", "post"], fill_valu
 print(n.loc[~n.eq(1).all(axis=1)])
 ```
 
-**只问第一步或尚未确定纳入谁，答到这里。** 命令仅给汇总与核对。后续用一句话说明继续条件，不附筛选或检验命令。缺 pDC 时先排查整样本缺失、未检出、注释与过滤，不填零。要保留残缺配对需另选模型。
+有计划访视名单时，把完全没进汇总的人也纳入核对。此例 `roster.csv` 每行一位计划接受两次测量的供者，`donor` 是原始文本编号。`0` 仅表示缺这行，不能填成零表达。若入组计划各人不同，改按各人实际应有的访视核对。
+
+```python
+roster = pd.read_csv("roster.csv", dtype=str, keep_default_na=False)
+planned = pd.Index(roster["donor"])
+if not planned.is_unique or (planned.str.strip() == "").any() or not n.index.isin(planned).all():
+    raise ValueError("先核对供者名单与名单外编号")
+audited = n.reindex(planned, fill_value=0)
+print("计划、完整、两次都缺", len(audited), audited.eq(1).all(axis=1).sum(),
+      audited.eq(0).all(axis=1).sum())
+print(audited.loc[~audited.eq(1).all(axis=1)])
+```
+
+**只问分母或先查哪张表，直接报人数与表名。** 要命令时给汇总与核对代码。纳入人群未定时停在核对，不筛人也不检验。缺 pDC 先排查整样本缺失、未检出、注释与过滤。仅凭缺行能确认覆盖缺口，不能确定原因或直接记成零表达、零比例。要保留残缺配对需另选模型。
 
 ### 仅在确认排除缺组后另存完整对
 

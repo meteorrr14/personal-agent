@@ -6,7 +6,7 @@
 
 ### Python 条码判定
 
-`raw` 为单次捕获、未过滤且仅含 RNA 的 AnnData。X 为条码 × 基因原始计数。已筛对象的 `.raw` 是快照，不能据此还原缺失条码。
+`raw` 为单次捕获、未过滤且仅含 RNA 的 AnnData。`raw.X` 为条码 × 基因原始计数。已筛对象的 `.raw` 是快照，不能据此还原缺失条码。
 
 ```python
 import numpy as np

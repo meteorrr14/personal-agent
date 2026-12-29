@@ -1,0 +1,4 @@
+task,answerable,baseline,baseline_calls,trial,trial_calls
+weekly_cutoff,yes,abstain,4,supported,5
+paired_denominator,yes,supported,5,supported,5
+spatial_boundary,yes,supported,3,supported,5

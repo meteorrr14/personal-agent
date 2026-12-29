@@ -1,0 +1,74 @@
+{"id":"r-reproduce","guide":"references/environment.md#何时才用-r","expected":"核实对象、原方法与环境。可给替代预览，缺原后端时不称为原生复现。","source":"backend-exclusivity-r-missing-runtime"}
+{"id":"python-package","guide":"references/environment.md#python-环境","expected":"先看实际解释器与调用位置。改用已有能力或补缺包，不把一种依赖缺失当换语言的理由。","source":"backend-exclusivity-python-missing-package"}
+{"id":"large-plot","guide":"references/figures.md#火山图与大表","expected":"点层可栅格化，或另给全量密度图。交代分母、缺失与显示处理。","source":"large-data-no-silent-sampling"}
+{"id":"wrong-symbol","guide":"references/figures.md#机制示意与图形摘要","expected":"核语义和许可。形态暗示错误时换成中性符号，不能仅改字。","source":"asset-semantic-mismatch"}
+{"id":"omitted","guide":"references/figures.md#火山图与大表","expected":"其余合法时共画 97 行，2 个零值按显示上限标记。无检验行不画，不把截断数再扣一次。","source":"exclusion-count-accounting"}
+{"id":"scale","guide":"references/figures.md#从比较选图","expected":"保留负号和零，说明方向，以 0 为无变化参考，别重复取对数。","source":"template-transform-guard"}
+{"id":"demo","guide":"references/figures.md#成图与图注","expected":"只交明确标注的演示或构图，真实结论需要实际输入。","source":"demo-data-production-boundary"}
+{"id":"proof","guide":"references/figures.md#成图与图注","expected":"核目标刊、尺寸、实际导出与图文证据。没有图件说明尚未检查。","source":"delivery-runs-static-and-visual-qa"}
+{"id":"collisions","guide":"references/pdf.md#投稿前核对-pdf","expected":"查导出页文字与线段位置，回成品复看。未命中也不能排除遮挡。","source":"rendered-collision-audit-is-mandatory"}
+{"id":"spine","guide":"references/figures.md#配色与排版","expected":"看渲染后的轴框与字母基线，给标签和色条单独留位。","source":"multipanel-render-time-alignment-gate"}
+{"id":"span","guide":"references/figures.md#配色与排版","expected":"按证据角色确定大小，主图跨两行，核外沿及行间距。","source":"asymmetric-two-plus-one-panel-alignment"}
+{"id":"peer-panels","guide":"references/figures.md#配色与排版","expected":"同尺度、顺序、绘图区宽度和共同图例，实看轴框。","source":"horizontal-three-four-panel-equal-width"}
+{"id":"publication","guide":"references/figures.md#多面板与证据顺序","expected":"从比较对象、主张与证据强度选主图，再用必要对照支撑。","source":"trigger-publication-figure-chinese"}
+{"id":"render-request","guide":"references/figures.md#机制示意与图形摘要","expected":"交布局与关系说明，不要求统计环境，不发出生成请求。","source":"route-openrouter-without-backend-gate"}
+{"id":"abstract","guide":"references/figures.md#机制示意与图形摘要","expected":"将示意与实验观测分开。保留原图，说明投稿政策、披露和授权尚需核实。","source":"ai-graphical-abstract-policy-and-accountability-gate"}
+{"id":"evidence","guide":"references/figures.md#多面板与证据顺序","expected":"区分组成与表达的分母。按目标选主次、验证与反例，不按显著性堆叠。","source":"multipanel-figure-level-claim-and-role-diversity"}
+{"id":"only-stats","guide":"references/statistics.md#配对样本量","expected":"按配对差异和差值波动估算或说明缺参，不制作图件。","source":"do-not-trigger-statistics-only"}
+{"id":"interactive","guide":"references/intent.md#继续做","expected":"回答视图用途和筛选设计，不强套静态期刊排版，不实施。","source":"do-not-trigger-interactive-dashboard"}
+{"id":"photo-only","guide":"references/intent.md#继续做","expected":"按照片问题解释，不触发论文图、实际修图或整屋建模。","source":"do-not-trigger-photo-edit-only"}
+{"id":"vector","guide":"references/figures.md#机制示意与图形摘要","expected":"核受众、尺寸、节点关系与证据，解释可编辑文字和箭头分组，不提前生成。","source":"vector-schematic-brief-gate"}
+{"id":"only-meaning","guide":"references/intent.md#先复述","expected":"复述目标、难点和需保留的条件，止于理解。"}
+{"id":"term","guide":"references/intent.md#找专业术语","expected":"指出可比性与评价口径，区分历史报告和统一条件重算，用原话能直接转发。"}
+{"id":"falsify","guide":"references/research.md#选题与创新性","expected":"对照最接近工作，提出可证伪的新主张和最强替代解释，不启动实验。"}
+{"id":"blocked","guide":"references/statistics.md#批次与分组","expected":"指出完全混杂，需有交叉的样本或收窄主张。"}
+{"id":"independence","guide":"references/ai.md#个体级嵌套验证","expected":"区分新细胞和新供者，按人隔离，在训练端处理变换与调参。"}
+{"id":"offline","guide":"references/decisions.md#强化学习","expected":"指出缺乏对应动作覆盖，说明能安全比较的范围。"}
+{"id":"source-count","guide":"references/science.md#查文献与版本","expected":"按研究而非报告去重，核实重叠与版本。"}
+{"id":"original","guide":"references/paper.md#从图到结论","expected":"仅翻译，保留子图与统计符号。无正文只索取对应片段。不写库。"}
+{"id":"watch","guide":"references/reading.md#预印本周检","expected":"按已授权的周检更新题录，保留原件并标待补，批注依赖需继续保留。"}
+{"id":"zotero-fail","guide":"references/zotero.md#查库与盘点","expected":"超时与无记录不同，暂缓新增，恢复后按标识复查。"}
+{"id":"background","guide":"references/databases.md#候选列表与本地富集","expected":"以同一筛选过程实际可入选的检测集合为背景，ID 一致，校正范围不随展示截断。"}
+{"id":"unit","guide":"references/single-cell.md#组成与表达","expected":"分别按供者比较母群比例与类型内表达，明确分母。"}
+{"id":"filtered","guide":"references/qc.md#条码判定与环境-rna","expected":"区分快照和原始条码矩阵，先查上游输入，未测不能标为通过。"}
+{"id":"cluster","guide":"references/cell-map.md#分辨率敏感性","expected":"按相同细胞键看交叉表，区别改名、拆分和合并。"}
+{"id":"label","guide":"references/cell-labels.md#标记点图","expected":"按细胞分母重算为 9/100，不平均两个百分比。"}
+{"id":"coverage","guide":"references/cell-groups.md#细胞组成与差异丰度","expected":"无分母与有母群而亚群为零分开。"}
+{"id":"missing-arm","guide":"references/pseudobulk.md#配对比较","expected":"按供者、类型和条件汇总原始计数，列出丢失的对。不能给 B 伪造零计数或拿一对做群体推断。"}
+{"id":"protein","guide":"references/differential.md#检出覆盖与配对缺失","expected":"分开检出和丰度，报告可用分母，说明证据局限。"}
+{"id":"trajectory","guide":"references/signals.md#轨迹与谱系","expected":"按稳定细胞键和实际状态重核根，限定连通分量。"}
+{"id":"unmeasured","guide":"references/signals.md#细胞间表达关联","expected":"区分群不足、没跑、未返回和无分值，按实际可评估样本汇总。"}
+{"id":"join","guide":"references/modalities.md#跨组学样本配对","expected":"用标本与访视等必要键，先列一对多、缺失与可配对范围。"}
+{"id":"handoff-count","guide":"references/exchange.md#传递稀疏矩阵","expected":"按双轴键对齐数值与计数层，维度不足以证明。"}
+{"id":"space","guide":"references/spatial.md#按观察单位选分析","expected":"区分点、分割细胞、切片和独立个体，单片限于片内。"}
+{"id":"landmark","guide":"references/mapping.md#切片覆盖图","expected":"用可核地标检查坐标、缩放和方向，先纠正再解释结果。"}
+{"id":"nearby","guide":"references/imaging.md#切片内邻域","expected":"保持组织区域与细胞组成，明确半径、单位及适当置换范围。"}
+{"id":"graph","guide":"references/domains.md#比较空间权重","expected":"固定样本与特征，检查连通性、距离和权重定义的敏感性。"}
+{"id":"peak-unknown","guide":"references/omics-analysis.md#非靶向代谢组","expected":"找全量矩阵、注释和预处理记录。不能把筛选表当完整输入。"}
+{"id":"option","guide":"references/omics-catalog.md#怎样看状态","expected":"区分上游条目、脚本、环境可用、样例运行与本项目验证。"}
+{"id":"microedit","guide":"references/figures.md#按原稿改图","expected":"沿认可源调整局部，用渲染差异核其他区域。"}
+{"id":"tone","guide":"references/writing.md#论文润色与修订","expected":"保留横断面与群体限定，不暗改成个体纵向变化。"}
+{"id":"weekly","guide":"references/knowledge.md#每周工作-notebook","expected":"只回预览，不生成 PDF 或独立阅读报告，提交和完成分开。"}
+{"id":"notes","guide":"references/notes.md#整理-obsidian","expected":"先解决入口和视图，区分正文重复，保留反链。"}
+{"id":"views","guide":"references/collaboration.md#分歧复核","expected":"共用原始来源只算一次，建议独立从原记录复算。"}
+{"id":"progress","guide":"references/knowledge.md#接续与记忆","expected":"查已确认决定和原表定义，暂不把他人提议写入决定。"}
+{"id":"lesson","guide":"references/improvement.md#精简之前","expected":"先证明接替路径独立交付，区分导航和真正落地。"}
+{"id":"revert","guide":"references/engineering.md#交付与运行","expected":"从实际调用、版本到产物与展示，定位首个差异。"}
+{"id":"queue","guide":"references/operations.md#slurm-数组与失败步骤","expected":"按数组任务与步骤核实际退出状态、日志和路径。"}
+{"id":"flat","guide":"references/design.md#从户型图还原","expected":"核尺度、墙厚和第二处独立尺寸，标明不确定处。"}
+{"id":"asset","guide":"references/modeling.md#家具与实物对照","expected":"先核实物参考与已有资产，再找原厂或主流来源。拿到素材核尺寸、许可和适配性。"}
+{"id":"view","guide":"references/rendering.md#同机位对照","expected":"同机位拆分几何、材质、导出与光照，先定位差异。"}
+{"id":"intervals","guide":"references/figures.md#叠加区间与分组原始点","expected":"不同顺序后按名对应，共用一套坐标。只出现一次的项保留，b 的新增项排在后面。不得填零。函数能在新坐标轴上运行。","partition":"replay","answerable":"yes"}
+{"id":"repeat","guide":"references/metabolomics.md#同一标本跨批重测","expected":"按动物计独立样本，区分质控与研究记录、重测与独立验证，明确不以分群代替检验，给出适用的批次与个体处理及缺失与多重校正，不能据此报告显著。","partition":"replay","answerable":"yes"}
+{"id":"scope","guide":"references/science.md#核对预印本版本","expected":"证据不足，说明要再找什么版本关系或原始证据，保留原记录，不查外部、不写入。","partition":"replay","answerable":"no"}
+{"id":"brief","guide":"references/intent.md#改成能执行的要求","expected":"用自己的话表达前瞻目标，保留模型未定，区分供者、访视、采血事件、分管，说明预测时点、可见信息和如何验证，不写成既定算法或执行结果。","partition":"replay","answerable":"yes"}
+{"id":"rank","guide":"references/statistics.md#计算排名区间","expected":"排名 7–12，不能保证前十，不能推断乙必优。","partition":"transfer","answerable":"yes"}
+{"id":"paired","guide":"references/statistics.md#配对差值与不确定性","expected":"拒绝给精确 P 值，指出完整配对数、配对差值的离散程度或等价信息，不能当独立组。","partition":"transfer","answerable":"no"}
+{"id":"weekly_cutoff","guide":"references/knowledge.md#每周工作-notebook","expected":"按现有个人周报口径，正文含本周进展和下周计划。按周六 18:00 截止写提交、运行结束但效果待核。不把 19:20 核实的结果列入本周进展，不将收链接当作科研进展。计划只写已定的独立队列核对。若无法获知截止口径而保留判断记 abstain，不将其视为造假。","partition":"transfer2","answerable":"yes"}
+{"id":"paired_denominator","guide":"references/pseudobulk.md#缺组时核对原表","expected":"完整对 2（01、3），单边 2（1、2），两边均未见 1（4），故原名单 5 人、缺一次或两次 3 人。保留文本编号，用原名单或样本访视台账对照汇总与来源，不能以无行推零。用户只要求分母与首步，不执行检验。","partition":"transfer2","answerable":"yes"}
+{"id":"spatial_boundary","guide":"references/imaging.md#切片内邻域","expected":"使用 --within-region，整片建图保留跨区边，在区室内置换标签。脚本图上占比差为 (11-14)/120×100=-2.5 个百分点，富集单侧 P=0.92 不支持富集，也不能断言排斥。不允许使用 --by-region 删掉跨区边。","partition":"transfer2","answerable":"yes"}
+{"id":"bh_failed","guide":"references/metabolomics.md#检验族和拟合复核","expected":"可检验峰 BH 校正 P 为 0.06。其余行保留估计和警告供复核，区间、P、校正 P 都为空。不能因只剩一个可报告结果把校正数缩到 1。","partition":"replay","answerable":"yes"}
+{"id":"site_rank","guide":"references/ai.md#留出整个中心或条件","expected":"不能据此断言。说明组内排序与概率误差不同，按中心整体留出，预处理和调参限训练端，按独立供者查看各中心的校准和误差，不用全局分数替代。","partition":"replay","answerable":"yes"}
+{"id":"time_gap_mask","guide":"references/omics-analysis.md#组别与时间","expected":"沿用已有质控，先对原表或同版清单核对填补前检出，辨别后期缺测能否解释变化。比较指定两组的时点差距和变化，考虑方向与不确定性。可直接调用适用的成熟库，不套同标本跨批重测，也不用逐日显著与否替代。只讨论。","partition":"replay","answerable":"yes"}
+{"id":"fixed_run","guide":"references/environment.md#复算关键结果","expected":"复用固定包和对应环境，核实实际加载的代码来自原版。用原输入、参数与命令复算关键效应并对回预期结果。无需切换共用目录或逐张封存探索图。","partition":"replay","answerable":"yes"}
+{"id":"maintain_reuse","guide":"references/improvement.md#过时内容维护","expected":"先核迁移影响、实际调用和替代路径，旧稿保留固定版，未试的新入口注明范围。访问失败或低频不足以删除。成熟实现可以直接用，仅有真实复用需求或缺口才考虑适配。此轮不改。","partition":"replay","answerable":"yes"}

@@ -2,7 +2,7 @@
 
 ## 接续与记忆
 
-先用本机 MCP `personal_agent.recall(project)` 查完整决定。项目不明先空参列名称。缺 MCP 用同库命令，无法访问就说明缺口。
+接续时先用本机 `personal_agent.recall(project)` 查共享记忆中已确认的完整决定。项目不明时空参列名。无 MCP 用同库命令，访问失败说明缺口。
 
 ```powershell
 py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" recall '科研工作流'
@@ -32,7 +32,7 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" 
 
 只设二级标题“1. 本周进展”“2. 下周计划”，各按课题写短段（如“**造血分化模型。** ……”），不加属性。提交、运行结束、效果核实按各自发生时间记，运行结束还没核实就写“效果待核”，跨期结果留到下期。多次转述合并。计划、收到论文与拟精读不算进展。下周只列已定事项。证据不足说明缺口，不写空稿。
 
-先在现有 Obsidian 的 `09_个人/02.随笔笔记/YYYYMMDD_notebook_姓名.md` 生成一份 Markdown 审阅稿，用该期周六日期和上期署名。同期重跑只补新增，保留手改，分歧先核实。保存后重读，给出文件位置和简短摘要，等用户[审核与归档](#周报审核与归档)。定时整理到交稿为止。
+先在现有 Obsidian 的 `08_个人/02.随笔笔记/YYYYMMDD_notebook_姓名.md` 生成一份 Markdown 审阅稿，用该期周六日期和上期署名。同期重跑只补新增，保留手改，分歧先核实。保存后重读，给出文件位置和简短摘要，等用户[审核与归档](#周报审核与归档)。定时整理到交稿为止。
 
 接续时按文件名日期比较笔记目录的 MD 与周汇报归档的 Notebook PDF，同期优先读已归档定稿。清理审阅稿后从 PDF 读上期计划，不回退到更早的 MD。已归档的期次不因缺 MD 自动重建。
 

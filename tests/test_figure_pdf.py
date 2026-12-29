@@ -28,6 +28,29 @@ class FigurePDF(unittest.TestCase):
             vector.set_rotation(90)
             doc.save(self.path)
 
+    def test_rendered_glyphs_cropped_overlaid_and_crossed(self):
+        import pymupdf as pdf
+        with pdf.open() as doc:
+            page = doc.new_page(width=170, height=114)
+            page.insert_text((10, 20), 'First', fontsize=12)
+            page.insert_text((11, 20), 'Again', fontsize=12)
+            page.insert_text((10, 50), 'Signal', fontsize=12)
+            page.draw_line((5,46),(55,46))
+            page.insert_text((80, 40), 'Leader', fontsize=12)
+            page.draw_bezier((74,34),(94,35),(114,36),(134,37))
+            page.insert_text((155, 68), 'CUT OFF', fontsize=12)
+            page.insert_text((10, 92), 'Underlined', fontsize=12)
+            page.draw_line((8,95),(80,95))
+            page.set_rotation(90)
+            doc.save(self.path)
+        [result] = inspect_pdf(self.path, collisions=True)
+        warnings = result["collision_candidates"]
+        self.assertEqual(set(x['kind'] for x in warnings), {'line','text','edge'})
+        self.assertTrue(any(x['text']=='Signal' and x['kind']=='line' for x in warnings))
+        self.assertTrue(any(x['text']=='Leader' and x['kind']=='line' for x in warnings))
+        self.assertFalse(any('Underlined' in x['text'] for x in warnings))
+        self.assertTrue(all(len(x['bbox_mm']) == 4 for x in warnings))
+
     def test_reused_image_at_different_scales_and_rotation(self):
         before = self.path.read_bytes()
         first, second = inspect_pdf(self.path, 50.8)

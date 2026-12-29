@@ -1,4 +1,4 @@
 interface:
-  display_name: "Personal Agent 1.0 · 个人工作流"
-  short_description: "听懂口语里的专业问题，结合已有决定接续科研、协作、知识管理、建模和工程任务"
-  default_prompt: "用 $personal-agent 结合我的原话和现有材料理解目标，选用对应流程，按我要求的范围完成。"
+  display_name: "Personal Agent · 个人工作流"
+  short_description: "结合项目材料和已有决定，接续科研、知识管理、建模和工程任务"
+  default_prompt: "用 $personal-agent 结合已有材料和项目决定处理我的请求。"

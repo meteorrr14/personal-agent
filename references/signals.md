@@ -100,7 +100,7 @@ tables[sid] = li.mt.rank_aggregate(
     min_cells=20, expr_prop=0.1, n_perms=100, seed=42, inplace=False)
 ```
 
-**按样本核对**　只按样本 ID `sid` 收录已完成的结果。保留全部样本的细胞表 `cells`，列为 `sample` 和 `cell_type`。选定一条有方向的组合，按原表核实完整复合体名，使用对应打分列。
+**按样本核对**　`tables` 按样本 ID `sid` 收录已完成的结果。保留全部样本的细胞表 `cells`，列为 `sample` 和 `cell_type`。选定一条有方向的组合，按原表核实完整复合体名，使用对应打分列。
 
 ```python
 from scripts.omics_signals import interaction_support

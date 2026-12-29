@@ -2,7 +2,15 @@
 
 调用 `scripts` 中的函数前先按[课题目录运行](environment.md#从课题目录运行)选环境。
 
+## 配对样本量
+
+“需要多少人”先定主要终点、最小有意义的变化、独立个体数和可接受的不确定性。单个连续终点的前后配对 t 检验，用预期变化除以**个体内差值的标准差**，不能直接用基线标准差。方差未知可用独立先导数据给出合理范围并比较所需人数。
+
+例如标准化配对差 0.5、双侧 α 为 0.05、功效 80%，用 [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.power.TTestPower.solve_power.html) 的 `from statsmodels.stats.power import TTestPower`，`TTestPower().solve_power(effect_size=.5, alpha=.05, power=.8, alternative="two-sided")` 得 33.37，向上取整为 34 个完整对。失访另算。多终点筛选、分层或多次访视按实际设计估计，不能照搬示例人数。
+
 ## 配对差值与不确定性
+
+**只有汇总值。** 两时点各自的均值和标准差不足以确定配对 P 值。要同一批完整对的数量、平均差与差值标准差，或逐人配对值。样本一致时，前后相关系数 r 和两侧标准差可给出 `sΔ² = s前² + s后² − 2 r s前 s后`。不同缺失子集上的均值不能直接相减。只问缺什么就说明缺口，给相关系数假设得到的 P 值不是原始检验结果。
 
 只比较一个连续读数时，先按 ID 连线画两组原值，再看每个独立单位的差值。假设各对之间独立、差值适于均值推断。表 `d` 只有 `id`、`group`（A、B）、`value` 三列，完整配对且数值有限。缺对先查原因，不按位置强配。RNA 计数或大量蛋白改走[对应差异模型](differential.md#bulk-转录)。
 
@@ -11,6 +19,8 @@ from scipy import stats
 w = d.pivot(index="id", columns="group", values="value")
 assert set(w.columns) == {"A", "B"} and not w.index.hasnans and not w.isna().any().any()
 delta = w.B - w.A
+if len(delta) < 2 or not delta.std(ddof=1) > 0:
+    raise ValueError("完整对不足或差值无变异，只报告原始差值")
 print(len(w), delta.mean(), stats.ttest_rel(w.B, w.A).confidence_interval())
 loo = (delta.sum() - delta) / (len(delta) - 1)
 print(loo.min(), loo.max())
@@ -34,9 +44,19 @@ x.insert(0, "intercept", 1.0)
 print(np.linalg.matrix_rank(x), x.shape[1])
 ```
 
-**实测**　批次为 1、1、2、2，条件为 A、A、B、B 时矩阵秩为 2，低于 3 列。无法拆开条件与批次效应，需补交叉样本或收窄结论。改为 A、B、A、B 后秩为 3，仍要判断重复数和不确定性。参见 [DESeq2 的混杂例子](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#model-matrix-not-full-rank)与 [NumPy 秩判定](https://numpy.org/doc/stable/reference/generated/numpy.linalg.matrix_rank.html)。
+**实测**　批次 1122、条件 AABB 时矩阵秩为 2，低于 3 列。无法拆开条件与批次效应，需补交叉样本或收窄结论。改为 ABAB 后秩为 3，仍要判断重复数和不确定性。参见 [DESeq2 的混杂例子](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#model-matrix-not-full-rank)与 [NumPy 秩判定](https://numpy.org/doc/stable/reference/generated/numpy.linalg.matrix_rank.html)。
+
+### 如何读效应和不确定性
+
+先写要估计的量、方向和有实际意义的差值，再定模型。独立两组连续结果可用 Welch 比较均值，配对看个体差值，多个访视估计组别与时间的交互。并列两个组内 P 值不能检验两组变化量是否不同。相同标本跨批复测按[批次与个体](metabolomics.md#同一标本跨批重测)处理。按供者而非单个细胞重抽样，保留整套配对关系。
+
+看差值图、残差与影响大的个体。偏态或异常时先查量纲、原记录和缺失，再决定变换、稳健估计或敏感性比较。替换方法要说明现在估计的量是否改变。P 大且区间仍覆盖重要差异，说明不确定。要主张效应可忽略，需事先给等效界值和相应区间或等效检验。
+
+对同一科学问题的多个终点先界定检验族。保留受检总数、未能检验的原因、原始与调整后 P 值。不能看完结果只对入选的几个校正。推断与展示分开，选前几项作图仍按原检验族解释。附上独立单位、有效人数、方向和区间，查[图注](figures.md#成图与图注)。
 
 ## 计算排名区间
+
+只问某一项能否入选，给名次范围与是否跨过截点即可。需要方法比较时再报下列指标。
 
 同一折、种子和分支中，用同一份独立验证名单比较 Top K。两个打分表必须覆盖相同的唯一候选 ID，分数有限且越高越好。候选池变了先报告各自覆盖率，需同条件复算时先固定候选池。仅查单个对象的并列名次时，对负分用 [pandas rank](https://pandas.pydata.org/docs/reference/api/pandas.Series.rank.html) 的 `min` 和 `max`，报告最前及最后可能名次。
 

@@ -1,6 +1,6 @@
 # 组学方法目录
 
-选方法时查研究问题、输入或工具名。比如搜“克隆追踪”“scATAC”“细胞通讯”“Xenium”。在本机也可调用 `recall("科研工作流", "CellRank")` 定位，召回只显示部分命中，要看全时按下方主题查原表。
+按问题、输入或工具名搜对应小节，如 `recall("科研工作流", "CellRank")`。查全时看原表。
 
 [单细胞读入与质控](#单细胞读入与质控) · [聚类与注释](#聚类与注释) · [丰度与表达](#丰度与表达) · [轨迹与谱系](#轨迹与谱系) · [调控与通讯](#调控与通讯) · [多模态与专题](#多模态与专题) · [空间读入与分割](#空间读入与分割) · [空间映射与反卷积](#空间映射与反卷积) · [空间域与邻域](#空间域与邻域) · [空间蛋白与图像](#空间蛋白与图像)
 
@@ -8,17 +8,17 @@
 
 ## 怎样看状态
 
-先按[任务目录](../README.md#数据分析)选步骤。常规步骤选 [Python](environment.md#python-环境)，按[输入输出衔接](../README.md#步骤衔接)。下表保留原作者的工具名和语言，供查方法来源。看到其他语言的条目先找满足同一输入、研究问题和输出定义的 Python 做法。
+从[任务目录](../README.md#数据分析)或本表的研究问题、输入和工具名定位一行。按[现成实现](environment.md#复用现成实现)选可用代码，[按键衔接](../README.md#步骤衔接)。上游语言照原作者标注。
 
-**执行前按任务看做法。** [单细胞](single-cell.md)和[空间组学](spatial.md)的工具见[验证记录](../README.md#工具与验证)。[切片内邻域](imaging.md#切片内邻域)采用对称的双类型置换，与 Ning 的固定锚点检验不同。其他分析按下方专题转到[运行指南](omics-analysis.md)。
+[单细胞](single-cell.md)、[空间组学](spatial.md)实测见[验证记录](../README.md#工具与验证)。[切片内邻域](imaging.md#切片内邻域)采用对称双类型置换，区别于 Ning 的固定锚点。其他专题见[运行指南](omics-analysis.md)。
 
-本机还支持[数据库联查与本地 ORA](databases.md#候选列表与本地富集)。目录中的 GSEA、GSVA 等需另选工具。首次试用先核实输入，使用有已知结果的样例检验关键判断，标明[验证范围](improvement.md#验证)。
+[数据库联查与本地 ORA](databases.md#候选列表与本地富集)已有本机入口，GSEA、GSVA 另选工具。首次使用核依赖，按已知样例确认[验证范围](improvement.md#验证)。
 
-**下表是备查资料。** 共 146 条来源，保留同一问题的不同实现。按固定版本的公开目录核对，68 条带脚本，29 条带示例，49 条为指南。入口存在与运行通过分开记录。Ning 收录 59 项，含环境、绘图和审阅。GPTomics 为单细胞 17 项、空间转录组 12 项，已归档。K-Dense 从 177 项中选取 58 项相关分析和辅助工具。链接固定到收录版本。
+**146 条备查来源**　Ning 59、GPTomics 29（已归档，单细胞 17、空间 12）、K-Dense 58。68 条带脚本、29 条带示例、49 条为指南。已核对 146 个固定版本的指南入口。
 
-Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](cell-labels.md#注释与标记)、[调控分析选型](single-cell.md#按需扩展)与 [Xenium 标签和点图](imaging.md#xenium-标签与点图)。新版上游脚本未在本机实测。
+Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills)。[8688e75](https://github.com/ning2978/codex-omics-skills/commit/8688e758f604561fffe9956f11cc6d5d5f4b42d2) 更新了技能分类、标记注释、子聚类、pySCENIC、单细胞与 Xenium 点图共 6 项，新增绘图 8 项、Xenium 4 项，以及 T 细胞注释、CODEX 蛋白聚类和 scTenifoldKnk 各 1 项。已将判断方法写入[单细胞注释](cell-labels.md#注释与标记)、[按需扩展](single-cell.md#按需扩展)、[调控分析选型](signals.md#调控与通讯)与 [Xenium 标签和点图](imaging.md#xenium-标签与点图)。新版上游脚本未在本机实测。
 
-“脚本”和“示例”表示该目录的 `scripts/` 或 `examples/` 有代码文件，可能只做输入检查或演示。“指南”也可能包含内嵌代码。未注明本机结果时按待验证处理，使用前查看对应 `SKILL.md`、依赖和验证范围。新增实测证据时记录输入、结果和适用边界。
+“脚本”和“示例”指上游 `scripts/` 或 `examples/` 中有代码，可能只做输入检查。“指南”也可能含调用示例。未标本机实测的仍待验证。按该版实际文件判断，例如 [K-Dense 汇总脚本](https://github.com/K-Dense-AI/scientific-agent-skills/blob/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scanpy/scripts/pseudobulk.py) 依赖同目录的 `_common.py`，本包已有[按供者汇总](pseudobulk.md#python-汇总)。[statsmodels 指南](https://github.com/K-Dense-AI/scientific-agent-skills/blob/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/statsmodels/SKILL.md)则可直接接[库中的模型比较](omics-analysis.md#独立组的时间变化)。
 
 ## 单细胞读入与质控
 
@@ -209,6 +209,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 蛋白与代谢
 
+本机[逐峰质控及归一化](metabolomics.md) · [PCA 与差异分析](metabolomics.md#pca-与批次) · [组学绘图](figures.md#组学专项绘图) · [同一标本跨批重测](metabolomics.md#同一标本跨批重测)
+
 [肽段与蛋白丰度](differential.md#蛋白丰度) · [检出覆盖与配对缺失](differential.md#检出覆盖与配对缺失)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
@@ -236,7 +238,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 统计与建模
 
-[按泛化目标划分训练和评估数据](statistics.md#统计与建模) · [比较同一候选池的排名](research.md#固定候选池比较排名) · [异质图对照](statistics.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
+[独立组的时间变化](omics-analysis.md#独立组的时间变化) · [个体级嵌套验证](ai.md#个体级嵌套验证) · [按泛化目标划分训练和评估数据](statistics.md#统计与建模) · [比较同一候选池的排名](research.md#固定候选池比较排名) · [异质图对照](statistics.md#异质图对照)（[CS224W](https://web.stanford.edu/class/cs224w/)，需要节点、关系类型及固定的评估划分）
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

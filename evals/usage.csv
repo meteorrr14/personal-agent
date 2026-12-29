@@ -1,0 +1,12 @@
+version,calls,input_tokens,output_tokens,cache_read_tokens,total_tokens
+prior,30,150365,111347,299915,261712
+integrated,28,150741,73589,282943,224330
+scripts_only,23,137659,72022,201940,209681
+earlier_timeout,7,41504,3920,51611,45424
+blind_review,7,27635,35697,13599,63332
+later_followups,8,43277,10279,75297,53556
+transfer_integrated,15,82333,31873,131978,114206
+transfer_scripts_only,12,86707,38033,97929,124740
+transfer_review,4,17551,24844,13606,42395
+package_review,15,81276,47798,204311,129074
+wording_replay,5,23611,8527,49011,32138

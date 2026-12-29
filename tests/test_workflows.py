@@ -1,4 +1,5 @@
 """Exercise the local links and the README tables used by the weekly check."""
+import json
 from pathlib import Path
 import re
 import sys
@@ -27,6 +28,26 @@ class Workflows(unittest.TestCase):
                     self.assertTrue(target.is_file())
                     if section:
                         self.assertIn(section, headings[target])
+
+    def test_replay_prompts_have_separate_criteria_and_reachable_guides(self):
+        def read_cases(filename):
+            rows = [json.loads(line) for line in (ROOT/'evals'/filename).read_text(
+                encoding='utf-8').splitlines() if line.strip()]
+            self.assertEqual(len({r['id'] for r in rows}), len(rows))
+            return {r['id']: r for r in rows}
+
+        prompts = read_cases('requests.jsonl')
+        expected = read_cases('expectations.jsonl')
+        self.assertEqual(prompts.keys(), expected.keys())
+        for key, task in prompts.items():
+            with self.subTest(task=key):
+                self.assertEqual(set(task), {'id', 'prompt'})
+                self.assertTrue(task['prompt'].strip() and expected[key]['expected'].strip())
+                path, heading = expected[key]['guide'].split('#')
+                content = (ROOT/path).read_text(encoding='utf-8')
+                self.assertIn(heading, {
+                    re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
+                    for h in re.findall(r"^#+ (.+)$", content, re.M)})
 
     def test_source_tables_do_not_depend_on_heading_text(self):
         before = dict(upstreams.sources())

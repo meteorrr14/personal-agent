@@ -16,7 +16,7 @@
 
 本机或 GPU 服务器均可后台出图。用副本带齐纹理、外链库、字体和缓存，核 Blender 版本、渲染设备与可用显存。集群按项目约定申请计算节点，只用分配的设备。先试最重机位的一帧，读回图像并核设备、峰值显存与耗时，再决定是否批量分帧。仅有 CPU 结果时只说明流程跑通。
 
-在工程目录用[后台命令](https://docs.blender.org/manual/en/5.1/advanced/command_line/arguments.html)。示例假定第 1 帧、全新输出目录及可用的 NVIDIA CUDA 后端，按实际设备替换，出图参数放在 `-f` 前。
+在工程目录用[后台命令](https://docs.blender.org/manual/en/5.2/advanced/command_line/arguments.html)。下例假定服务器的 `blender` 已在 PATH，使用第 1 帧、全新输出目录和可用的 NVIDIA CUDA 后端。本机 PowerShell 以[实际路径](modeling.md#独立建模示例)的 `& $blender` 替换命令名。按实际设备设置，出图参数放在 `-f` 前。
 
 ```sh
 blender -b --factory-startup --disable-autoexec room.blend -E CYCLES -o //preview/frame-#### -F PNG -f 1 -- --cycles-device CUDA --cycles-print-stats
