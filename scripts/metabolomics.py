@@ -1,8 +1,10 @@
-"""Exploratory metabolomics. Rows are features and columns are sample IDs."""
+"""代谢组探索分析。Rows are features and columns are sample IDs."""
 
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+from scripts.omics_ids import unit_ids
 
 
 def _aligned(x, meta):
@@ -149,8 +151,7 @@ def contrast(x, meta, reference, test, *, paired=False):
     m = _aligned(x, meta)
     if reference == test or set(m.condition) != {reference, test}:
         raise ValueError("Select exactly the two distinct conditions to compare")
-    if m.donor.isna().any() or m.donor.astype(str).str.strip().eq('').any():
-        raise ValueError("Identify the biological units first")
+    m["donor"] = unit_ids(m.donor)
     if m.duplicated(['donor', 'condition']).any():
         raise ValueError("Resolve technical replicates before testing; for cross-batch repeats see repeated_contrast")
     if not paired and m.donor.duplicated().any():
@@ -190,8 +191,29 @@ def contrast(x, meta, reference, test, *, paired=False):
     return _adjust(result)
 
 
+def paired_changes(x, meta, before, after):
+    """两组变化量之差的输入。Align two visits per donor and return after − before, plus group labels.
+
+    Keep absent peak values missing. Require one specimen per visit and a fixed group per person.
+    Pass the result to contrast for independent groups without covariates.
+    """
+    m = _aligned(x, meta)
+    m["donor"] = unit_ids(m.donor)
+    m["visit"] = unit_ids(m.visit)
+    if (before == after or set(m.visit) != {before, after}
+            or m.duplicated(["donor", "visit"]).any() or len(m) != 2 * m.donor.nunique()):
+        raise ValueError("Need exactly one sample per donor and visit. Check missing visits and replicates.")
+    if m.condition.isna().any() or m.groupby("donor", observed=True).condition.nunique().ne(1).any():
+        raise ValueError("Each donor needs a fixed condition for comparing changes")
+    first, last = (m.loc[m.visit == visit] for visit in (before, after))
+    people = first[["donor", "condition"]].set_index("donor", drop=False)
+    baseline = x.loc[:, first.index].astype(float).set_axis(first.donor, axis=1)
+    followup = x.loc[:, last.index].astype(float).set_axis(last.donor, axis=1)
+    return (followup - baseline).loc[:, people.index], people
+
+
 def repeated_contrast(x, meta, reference, test):
-    """Between-group comparison of the same donors remeasured across batches.
+    """同一标本跨批重测。Between-group comparison of the same donors remeasured across batches.
 
     Use log2 intensities without filled-in values. Fit a random intercept per donor
     and fixed batch effects per feature. Wald inference is asymptotic. Pass a whole
@@ -205,8 +227,9 @@ def repeated_contrast(x, meta, reference, test):
     if reference == test or set(m.condition) != {reference, test}:
         raise ValueError("Choose two distinct biological groups")
     for key in ('donor', 'batch'):
-        if m[key].isna().any() or m[key].astype(str).str.strip().eq('').any():
-            raise ValueError(f"Missing {key}")
+        m[key] = unit_ids(m[key])
+    if "visit" in m and m.groupby("donor", observed=True).visit.nunique().gt(1).any():
+        raise ValueError("Multiple visits per donor: use paired_changes or a longitudinal design")
     if m.groupby('donor', observed=True).condition.nunique().gt(1).any():
         raise ValueError("A donor changes condition: use a paired or longitudinal design")
     if m.duplicated(['donor','batch']).any():

@@ -89,6 +89,90 @@ class Handoff(unittest.TestCase):
             self.assertEqual([s["path"] for s in hits], [str(skill), str(paired)])
             self.assertEqual(hits[1]["matches"][0]["section"], "配对")
 
+    def test_project_can_consult_methods_without_inheriting_another_projects_decisions(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("[统计](references/stats.md)", encoding="utf-8")
+        for folder in ("references", "scripts", "课程", "日记"):
+            (self.home / folder).mkdir()
+        guide = self.home / "references/stats.md"
+        guide.write_text("## 设计\n算变化量之差", encoding="utf-8")
+        code = self.home / "scripts/changes.py"
+        code.write_text("def delta(x):\n    # 变化量之差\n    return x\n", encoding="utf-8")
+        note = self.home / "课程/纵向.md"
+        note.write_text("## 变化量之差\n一人两次", encoding="utf-8")
+        private = self.home / "日记/日常.md"
+        private.write_text("变化量之差", encoding="utf-8")
+        self.source.write_text("变化量之差采用 A 减 B", encoding="utf-8")
+        config = memory.projects()
+        config["甲"]["library"] = "科研工作流"
+        config["科研工作流"] = {"files": [str(skill), str(private)],
+                               "knowledge": [str(note.parent)]}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            for project in ("科研工作流", "甲", "乙"):
+                d = memory.propose(project, "效应", "变化量之差", "已确认的口径", "A")
+                memory.resolve(d["id"], "confirm")
+            memory.propose("甲", "效应", "变化量之差换方向", "待确认", "B")
+            self.assertEqual([v["path"] for v in memory.recall("甲")["sources"]], [str(self.source)])
+            data = memory.recall("Project A", "变化量之差")
+            self.assertEqual([r["project"] for r in data["confirmed"]], ["甲"])
+            hits = {s["kind"]:s for s in data["sources"] if s["match_count"]}
+            self.assertEqual({k:Path(v["path"]) for k,v in hits.items()},
+                             dict(project=self.source, guide=guide, code=code, knowledge=note))
+            self.assertEqual(hits["code"]["matches"][0]["section"], "delta")
+            self.assertEqual(hits["knowledge"]["matches"][0]["line"], 1)
+            self.assertNotIn(str(private), [s["path"] for s in data["sources"]])
+            self.assertFalse(memory.recall("乙", "变化量之差")["sources"])
+            note.write_text("## 纵向资料\n随访缺失", encoding="utf-8")
+            result = memory.recall("甲", "随访缺失")
+            self.assertEqual([s["path"] for s in result["sources"] if s["match_count"]], [str(note)])
+            self.assertFalse(memory.recall("甲", "变化量之差")["library"]["knowledge"])
+
+    def test_common_keyword_keeps_relevant_chapter_and_reports_overflow(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("样本", encoding="utf-8")
+        notes = self.home / "原理"
+        notes.mkdir()
+        for n in range(7):
+            (notes / f"{n}.md").write_text("## 样本量\n来自同一个样本", encoding="utf-8")
+        topic = notes / "配对.md"
+        topic.write_text("## 样本\n比较分母", encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)], "knowledge": [str(notes)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            data = memory.recall("科研工作流", "样本")
+            self.assertEqual(data["library"]["knowledge"], 8)
+            shown = [s for s in data["sources"] if s["kind"] == "knowledge"]
+            self.assertEqual(shown[0]["path"], str(topic))
+            self.assertLess(len(shown), 8)
+
+    def test_chinese_section_locates_linked_implementation_without_executing_it(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("[预测](references/eval.md)", encoding="utf-8")
+        for folder in ("references", "scripts", "notes"):
+            (self.home / folder).mkdir()
+        guide = self.home / "references/eval.md"
+        guide.write_text("## 供者分折\n[实现](../scripts/model.py)\n## 排名\n[别项](../scripts/rank.py)",
+                         encoding="utf-8")
+        code = self.home / "scripts/model.py"
+        code.write_text("raise Exception('never import to search')", encoding="utf-8")
+        (self.home / "scripts/rank.py").write_text("def top(): pass", encoding="utf-8")
+        note = self.home / "notes/例题.md"
+        note.write_text("## 同一个人能拆开吗\n[方法](file:///C:/local/personal-agent/references/eval.md)\n"
+                        "[未知](../scripts/missing.py)\n## 索引\n[名次](../scripts/rank.py)。也可以查供者分折。",
+                        encoding="utf-8")
+        config = {"科研工作流":{"files":[str(skill)], "knowledge":[str(note.parent)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            result = memory.recall("科研工作流", "供者分折")
+            tools = [s for s in result["sources"] if s["kind"] == "code"]
+            self.assertEqual([s["path"] for s in tools], [str(code)])
+            self.assertEqual(tools[0]["via"], {"path":str(guide), "line":2})
+            self.assertEqual(tools[0]["match_count"], 0)
+            result = memory.recall("科研工作流", "同一个人能拆开吗")
+            self.assertEqual([s["path"] for s in result["sources"] if "via" in s], [str(guide)])
+            self.assertFalse(any("missing.py" in s["path"] for s in result["sources"]))
+            by_name = memory.recall("科研工作流", "model.py")
+            script = next(s for s in by_name["sources"] if s["kind"] == "code")
+            self.assertEqual(script["matches"][0]["text"], code.read_text(encoding="utf-8"))
+
     def test_same_topic_prefers_project_without_hiding_general_decision(self):
         local = memory.propose("甲", "版式", "保留原稿", "记录一", "A")
         memory.resolve(local["id"], "confirm")

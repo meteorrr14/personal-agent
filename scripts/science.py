@@ -147,7 +147,7 @@ def read_groups(paths):
 
 
 def matched_background(paths, supplied):
-    """Check actual eligible IDs even when every hit fits the supplied background."""
+    """核对富集背景。Check actual eligible IDs even when every hit fits the supplied background."""
     background = set(read_symbols(supplied)) if supplied is not None else None
     checked = set()
     for raw in paths:

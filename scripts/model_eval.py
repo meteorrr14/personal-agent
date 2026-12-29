@@ -2,6 +2,8 @@
 import numpy as np
 import pandas as pd
 
+from scripts.omics_ids import unit_ids
+
 
 def donor_folds(samples, folds=None, *, n_splits=3):
     """Generate or align one exhaustive round of donor-held-out test folds."""
@@ -10,10 +12,8 @@ def donor_folds(samples, folds=None, *, n_splits=3):
     for frame in (d,) if folds is None else (d, folds):
         for key in keys:
             ids = frame[key].astype("string")
-            if ids.ne(ids.str.strip()).any():
+            if ids.ne(unit_ids(ids)).any():
                 raise ValueError(f"Remove surrounding whitespace in {key} before splitting")
-            if ids.isna().any() or ids.str.upper().isin(["", "NA", "NAN", "N/A"]).any():
-                raise ValueError(f"Missing {key}")
         if not frame.sample_id.is_unique:
             raise ValueError("Duplicate sample_id")
     if folds is None:
@@ -89,9 +89,10 @@ def nested_binary(features, samples, positive, *, outer=5, inner=3, seed=0,
     if (not features.index.is_unique or features.index.hasnans or not features.columns.is_unique
             or not samples.index.is_unique or set(samples.index) != set(features.index)):
         raise ValueError("Unique, matching sample IDs and unique feature names required")
-    m = samples.loc[features.index, ['donor','outcome']]
-    if m.isna().any().any() or m.astype(str).apply(lambda s: s.str.strip().eq('')).any().any():
-        raise ValueError("Every row needs a donor and outcome")
+    m = samples.loc[features.index, ['donor','outcome']].copy()
+    m["donor"] = unit_ids(m.donor)
+    if m.outcome.isna().any() or m.outcome.astype(str).str.strip().eq('').any():
+        raise ValueError("Every row needs an outcome")
     y = m.groupby("donor", observed=True).outcome
     if y.nunique().gt(1).any():
         raise ValueError("Changing outcomes need a longitudinal design")

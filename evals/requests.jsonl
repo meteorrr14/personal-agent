@@ -76,3 +76,4 @@
 {"id":"enrichment_background","prompt":"RNA 和蛋白筛选用的可检测范围不同，只有各自候选名单和各自背景，还能直接合在一张图里判定哪组通路更显著吗？"}
 {"id":"redraw_themes","prompt":"我只有上次富集留下的 themes.tsv，给我画前 6 个主题的热图，别重跑统计，也别在图上加一堆说明。"}
 {"id":"ppi_not_terms","prompt":"我的 edges.tsv 是 source、target、kappa，能用它做蛋白 MCODE 吗？如果另有合格的物理边表，还需要先跑富集吗？"}
+{"id":"visits_or_runs","prompt":"接着我们的科研工作流。A、B 各 3 人，每人来两次。按人列的 log₂ 数值，A 为 3→6、6→8、6→10，B 为 6→8、4→5、5→8。首次都第一批上机，复诊都第二批。按已有方法算算 A 比 B 多涨了多少，找一段能解释的原理笔记。如果第二次测的只是冻存的同一管，怎么理解？"}

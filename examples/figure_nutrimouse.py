@@ -11,7 +11,6 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import figure_panels as fp
-from scripts.metabolomics import contrast
 
 DIETS = {'ref': 'Reference', 'coc': 'Coconut', 'sun': 'Sunflower', 'lin': 'Linseed', 'fish': 'Fish'}
 STYLES = {'wt': ('Wild type', fp.BLUE, 'o'), 'ppar': ('PPARα knockout', fp.ORANGE, '^')}
@@ -33,6 +32,8 @@ def read_study(folder):
 
 
 def estimates(d):
+    from scripts.metabolomics import contrast
+
     frames = {}
     for genotype in STYLES:
         rows = d[(d.genotype == genotype) & d.diet.isin(['ref', 'fish'])]
@@ -43,14 +44,13 @@ def estimates(d):
 
 
 def draw(d, results):
+    """Rebuild both panels from the saved sample and estimate tables."""
     fig = plt.figure(figsize=(183 * fp.MM, 76 * fp.MM), dpi=180)
-    grid = fig.add_gridspec(1, 2, left=.079, right=.974, top=.81, bottom=.182,
+    grid = fig.add_gridspec(1, 2, left=.079, right=.974, top=.89, bottom=.16,
                             width_ratios=[1.53, 1], wspace=.35)
     a, b = (fig.add_subplot(cell) for cell in grid)
-    fp.panel_label(a, 'a', dx=-34, dy=23)
-    fp.panel_label(b, 'b', dx=-39, dy=23)
-    a.set_title('Hepatic fatty acid balance', loc='left', fontweight='bold', pad=23)
-    b.set_title('Fish oil versus reference diet', loc='left', fontweight='bold', pad=23)
+    fp.panel_label(a, 'a', dx=-34)
+    fp.panel_label(b, 'b', dx=-39)
     a.axhline(0, color=fp.NEUTRAL, ls='--', lw=.65, zorder=0)
     fp.grouped_observations(a, d.assign(log_ratio=np.log2(d['DHA/AA'])),
                             'diet', 'genotype', 'log_ratio', DIETS, STYLES)
@@ -62,10 +62,8 @@ def draw(d, results):
              handlelength=1.1, handletextpad=.45, columnspacing=1.7)
     b.tick_params(axis='y', length=0, pad=5)
     b.spines['left'].set_visible(False)
-    b.set(xlabel='log₂ fold change (95% CI)', xlim=(-3.3, 4.15))
+    b.set(xlabel='log₂(fish oil / reference oil)', xlim=(-3.3, 4.15))
     b.set_xticks(np.arange(-3, 5))
-    b.text(0, 1.06, 'Lower with fish oil', color=fp.NEUTRAL, transform=b.transAxes, size=6.5)
-    b.text(1, 1.06, 'Higher with fish oil', color=fp.NEUTRAL, ha='right', transform=b.transAxes, size=6.5)
     for message in fp.layout_issues(fig, rows=[(a, b)]):
         print('Review:', message)
     return fig

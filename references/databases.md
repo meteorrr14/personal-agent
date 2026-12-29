@@ -65,6 +65,8 @@ $sc = "$skill/scripts/science.py"
 
 ### Python 本地富集
 
+**富集背景**　核对[筛选](../scripts/science_lists.py)产生的 `eligible.txt` 和[实际比较](../scripts/science.py)采用的背景。候选都在背景内只说明没有越界。假设可入选 1,000 个基因中有 50 个集合成员，100 个候选随机期望命中 5 个。把另外 1,000 个无入选机会且不属该集合的基因放进背景，期望就降至 2.5。先查分母再解读倍数。
+
 按 [GO 参考集说明](https://geneontology.org/docs/go-enrichment-analysis/)确定入选范围。单名单快速 ORA 用标准库，外部名单需给 `--background`。`--json` 保存全部检验，含零命中。终端按 `--limit` 预览有命中的条目，不指定 `--json` 时重定向标准输出也保留全量。用[完整 JSON 重画](figures.md#重画诊断图)，只需即时看图可把 `--json ora.json` 换为 `--plot ora.svg`。
 
 ```powershell

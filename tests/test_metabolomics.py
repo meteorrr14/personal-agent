@@ -14,6 +14,48 @@ if AVAILABLE:
 
 @unittest.skipUnless(AVAILABLE, "requires the omics environment")
 class Metabolomics(unittest.TestCase):
+    def test_donor_ids_across_assays_keep_leading_zeros(self):
+        x = pd.DataFrame([[2., 3., 4., 6.]], columns=list("abcd"))
+        m = pd.DataFrame({"donor": ["01", "1", "1 ", " 01"], "condition": list("AABB")}, index=x.columns)
+        r = contrast(x, m.iloc[::-1], "A", "B", paired=True)
+        self.assertEqual(r.loc[0, "n_pairs"], 2)
+        self.assertAlmostEqual(r.loc[0, "effect"], 2.5)
+        self.assertEqual(m.donor.iloc[2], "1 ")
+        for missing in (" NA ", "N/A", "nan", None):
+            with self.assertRaisesRegex(ValueError, "donor"):
+                contrast(x, m.assign(donor=["01", missing, "02", "03"]), "A", "B")
+        with self.assertRaisesRegex(ValueError, "technical"):
+            contrast(x, m.assign(donor=["01", " 01 ", "02", "03"]), "A", "B")
+
+    def test_changes_use_same_person_not_row_position(self):
+        from scripts.metabolomics import paired_changes
+        m = pd.DataFrame({"donor":["01","1","2","3","3","2"," 01","1 "],
+                          "condition":list("AABBBBAA"), "visit":[0]*4 + [1]*4}, index=list("abcdefgh"))
+        x = pd.DataFrame([[5,7,4,6,9,5,7,11], [5,7,4,6,9,5,np.nan,11]], columns=m.index)
+        delta, people = paired_changes(x, m.iloc[::-1], 0, 1)
+        r = contrast(delta, people, "B", "A")
+        self.assertEqual(delta.loc[0].to_dict(), {"01":2, "1":4, "2":1, "3":3})
+        self.assertEqual(r.loc[0, "effect"], 1.)
+        self.assertEqual(r.loc[1, "n_test"], 1)
+        self.assertEqual(r.loc[1, "status"], "too_few")
+        with self.assertRaisesRegex(ValueError, "visit"):
+            paired_changes(x.iloc[:, :-1], m.iloc[:-1], 0, 1)
+        with self.assertRaisesRegex(ValueError, "condition"):
+            paired_changes(x, m.assign(condition=list("AABBBBAB")), 0, 1)
+
+    @unittest.skipUnless(find_spec("statsmodels"), "requires statsmodels")
+    def test_remeasurement_respects_donor_batch_and_visit(self):
+        x = pd.DataFrame([[2., 3., 4., 6.]])
+        m = pd.DataFrame({"donor":["01","01 ","02","02"], "condition":list("AABB"),
+                          "batch":["x"," x","x","y"]})
+        with self.assertRaisesRegex(ValueError, "same-batch"):
+            repeated_contrast(x, m, "A", "B")
+        m["batch"] = list("xyxy")
+        with self.assertRaisesRegex(ValueError, "visit"):
+            repeated_contrast(x, m.assign(visit=[0,1,0,1]), "A", "B")
+        with self.assertRaisesRegex(ValueError, "donor"):
+            repeated_contrast(x, m.assign(donor=["NA","01","02","02"]), "A", "B")
+
     def test_qc_uses_actual_pool_and_preserves_unknowns(self):
         x = pd.DataFrame({'q1': [1., 0, np.nan], 'q2': [3., 0, 8], 'b': [10, 20, 2],
                           's': [2, 3, 4]})

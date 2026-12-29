@@ -2,6 +2,12 @@
 import argparse
 from pathlib import Path
 
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.omics_ids import unit_ids
+
 
 def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False, *,
                   donor_col="donor", condition_col="condition", cell_type_col="cell_type"):
@@ -22,7 +28,7 @@ def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False
         if role != column and role in meta:
             raise ValueError(f"同时存在 {column} 和 {role}，请先核对两列含义")
     meta = meta.rename(columns={column: role for role, column in roles.items()})
-    for role in roles:
+    for role in roles.keys() - {"donor"}:
         meta[role] = meta[role].str.strip()
     x = pd.read_csv(matrix, dtype=str, keep_default_na=False)
     x = x.set_index(x.columns[0])
@@ -43,8 +49,7 @@ def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False
     meta = meta.loc[selected].copy()
     if min((meta.condition == g).sum() for g in (reference, test)) < 2:
         raise ValueError("两组各至少需要两个独立供者，请核对分组和细胞类型")
-    if meta.donor.str.upper().isin(["", "NA", "N/A", "NAN"]).any():
-        raise ValueError("donor 缺失")
+    meta["donor"] = unit_ids(meta.donor)
     if paired:
         if meta.duplicated(["donor", "condition"]).any() or len(meta) != 2 * meta.donor.nunique():
             raise ValueError("配对分析要求每位供者在两个条件下各有且仅有一个观测")

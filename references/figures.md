@@ -14,6 +14,8 @@
 
 例如“老年组某类细胞信号更强”先用供者级比例与类型内表达分清[组成和表达](single-cell.md#组成与表达)。若主张是类型内上调，主图给供者级效应及区间，比例作不同解释的对照。UMAP 只在需要说明群体位置或注释边界时出现。
 
+例如“鱼油组的 DHA/AA 为什么更高”，先展示每只小鼠的比值，再拆开 DHA 与 AA 的效应及区间。[多面板例子](../examples/figure_nutrimouse.py)的 `estimates` 和 `draw` 可分别使用。先看[原始数据与复算](#公开数据实作)，再用[面板组件](../scripts/figure_panels.py)对齐图例、字母和绘图区。
+
 ## 配色与排版
 
 同一条件跨图复用颜色，颜色只承担一个清楚的含义。少数组可用蓝 `#176699`、橙 `#BA4D18` 配圆点、三角，辅助信息用灰。连续非负量用明度单调的顺序色，正负差异用有意义的中点和对称色限。缺测单列图例。用形状、线型或直接标注补颜色信息，避免红绿单独编码。
@@ -185,6 +187,24 @@ def marginal(fig, data, x, y):
 ```
 
 用[肝脂肪酸占比](https://rdrr.io/bioc/mixOmics/src/R/data-nutrimouse.r)逐鼠计算 DHA/AA。主图显示五种饮食的个体分布，右图只比较鱼油与参考油，拆开比值与两个组分。每组每种基因型 4 只。敲除组 AA 的 95% 区间跨零，变化方向仍不确定。要比较两种基因型对饮食的反应，直接检验交互。见[实测范围](../README.md#工具与验证)。
+
+**图注** 交代个体、各组有效 n、比较方向、点和线的含义。本例每点代表一只小鼠或一个效应估计，横线分别为均值或未调整的双侧 95% Welch 置信区间。方向写在轴上，分析限制保留在图注。只重排时从同次保存的表重画，沿用原图注并核对面板字母。
+
+```python
+from pathlib import Path
+import pandas as pd
+import matplotlib.pyplot as plt
+from examples.figure_nutrimouse import draw
+from scripts import figure_panels as fp
+
+folder = Path("figure-out")
+samples = pd.read_csv(folder / "samples.csv", index_col=0)
+effects = pd.read_csv(folder / "effects.csv", index_col=[0, 1])
+with plt.rc_context(fp.paper_style()):
+    fig = draw(samples, effects)
+    fig.savefig(folder / "nutrimouse-redraw.pdf")
+    plt.close(fig)
+```
 
 ## 按原稿改图
 

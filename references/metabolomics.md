@@ -29,15 +29,18 @@ print(filled.count(axis=1), observed.count(axis=1))
 ```python
 import pandas as pd
 from scripts.metabolomics import peak_quality, log_areas, pca, contrast
+from scripts.omics_ids import unit_ids
 
 area = pd.read_csv("areas.csv", dtype=str, keep_default_na=False).set_index("feature_id")
 area = area.replace({"": None, "NA": None}).astype(float)
 meta = pd.read_csv("samples.csv", dtype=str, keep_default_na=False).set_index("sample_id")
-if not meta.index.is_unique or set(area.columns) != set(meta.index) or meta.batch.eq("").any():
+meta["batch"] = unit_ids(meta.batch)
+if not meta.index.is_unique or set(area.columns) != set(meta.index):
     raise ValueError("核对进样清单和分析批次")
 quality = pd.concat({k: peak_quality(area[batch.index], batch)
                      for k, batch in meta.groupby("batch")}, names=["batch", "feature_id"])
 bio = meta[meta.role.eq("sample")].copy()
+bio["donor"] = unit_ids(bio.donor)
 detected = area[bio.index].notna().T.groupby(bio.condition).mean().T
 ```
 
@@ -151,6 +154,20 @@ result.join(detected.add_prefix("detected_")).to_csv("peak_effects.csv")
 
 独立组用双侧 Welch 检验，同一个体完整配对用 `paired=True`，按 ID 取 B−A。对每峰保留可用观测，配对按完整对计算。查 `n_reference, n_test, n_pairs`（配对才有最后一列）、`effect`、未校正的 95% 区间与 `status`。自由度不足或无方差时不报 P。校正用下述[检验族](#检验族和拟合复核)。区分低于检出限与随机缺失，单侧未检出先报检出率和分母，不填零做倍数。
 
+### 两组变化量之差
+
+两组人不同，每人固定一组，有前后两份标本。无须调整其他协变量时，用未填补的 log₂ 强度按[供者编号](statistics.md#供者编号)对齐。每人每次只留一份已处理技术重复的测量。`visit` 用样本表中的两个实际标签。
+
+```python
+from scripts.metabolomics import paired_changes
+
+delta, people = paired_changes(logx, bio, before="0", after="1")
+effect = contrast(delta, people, reference="B", test="A")
+print(effect[["n_reference", "n_test", "effect", "low95", "high95", "p_bh", "status"]])
+```
+
+[模拟例](../tests/test_metabolomics.py)中 A 组两人的变化为 2、4，B 组为 1、3。A 比 B 多升 1 个 log₂ 单位，即变化倍数之比为 2。每峰只用两次均有该峰的个体。整次访视缺失时先核对样本表，不静默删人。若两组都在首批测基线、次批测随访，共同加性批次偏移在组间相减时抵消，组别特异的漂移仍能冒充效应。更多访视、协变量或缺失随访走[组别与时间](omics-analysis.md#组别与时间)。
+
 ### 同一标本跨批重测
 
 先按批次与组别列独立个体数。暂时缺几只与整组从未同批测量是两种不同的设计。组别和批次完全重合时两种效应无法分开。按峰检查仍有无交叉，因为缺失会改变可估计性。
@@ -158,7 +175,7 @@ result.join(detected.add_prefix("detected_")).to_csv("peak_effects.csv")
 - **每只动物一个标本，每批重复测，两组动物不同。** 批次覆盖不齐时，用组别与分类批次作固定效应，个体作随机截距。组别效应是调整批次后的平均 log₂ 强度差，模型假设各批共享这一差值，个体内相关可由随机截距描述。对比各批方向与覆盖，交互明显或缺测依赖强度时收窄解释。
 - **主要比较已指定一个完整批次。** 只用该批的一人一值做主比较，其他批看效应方向与变异。不能看结果后挑批，也不能把重复测量称作新队列。
 - **同一标本同批多针。** 先查异常针。技术误差近似倍乘时可取 log₂ 均值，对应正值的几何均值。目标为平均线性读数就先在线性尺度求均值。记录有效次数和未检出处理。跨批覆盖不均时直接求平均会混入批次差。
-- **同一人接受两个条件或多次随访。** 走[配对或组别与时间](omics-analysis.md#组别与时间)，不要套用组别固定的重测函数。单次测量的独立组若有批次等协变量，另拟合含协变量的线性模型。
+- **同一人接受两个条件或多次随访。** 单组用配对差值。两组前后随访看[变化量之差](#两组变化量之差)，多访视看[组别与时间](omics-analysis.md#组别与时间)。重测函数只估计固定的平均组间差。单次测量的独立组若有批次等协变量，另拟合含协变量的线性模型。
 
 ```python
 from scripts.metabolomics import repeated_contrast

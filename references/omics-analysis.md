@@ -36,6 +36,8 @@
 
 若某时间只在另一批出现，优先在同批同时间比较，重叠时点用于核对可比性。缺少对应条件时只报告能估计的对照，不把组别与时间交互解释成两个暴露因素的交互。要找处理后才变化的分子，不要求它在两类对照间也显著。只有个体独立、条件可比且未参与筛选的留出样本才用于验证。
 
+同一人前后各一次、两组人独立且无需调整协变量，可用 [paired_changes](../scripts/metabolomics.py) 按[变化量之差](metabolomics.md#两组变化量之差)复算连续结局。若是同一管标本分批进样，改看[跨批重测](metabolomics.md#同一标本跨批重测)。
+
 ### 独立组的时间变化
 
 直接调用 statsmodels 的[公式模型](https://www.statsmodels.org/stable/example_formulas.html)和[嵌套模型 F 检验](https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.RegressionResults.compare_f_test.html)。示例为两组、三天、每格三个不同个体，连续结局，各格齐全。两个模型用同一批观测，假定误差独立、同方差，精确 F 检验还假定误差正态。重复随访、异方差或缺整格时按实际设计另选方法。

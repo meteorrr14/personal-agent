@@ -12,7 +12,17 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" 
 
 要接进度时对照[交接](collaboration.md#交接未完任务)与最新产物，从未完成处继续。有冲突按适用范围、日期和原始依据判断。已确认的是口径，最新数值仍看本次产物。
 
-定位原文再传 `query`，按字面匹配且会筛选决定。长句未中就换关键短语或项目术语。按 `sources` 中的路径、行号和可用小节回读上下文。未命中不等于没有决定。更新后旧连接若漏搜 SOP，用同库命令查。例 `recall("科研工作流", "block_predictions")` 查两组学交接。
+### 按问题查方法
+
+需要查依据时用 `recall(项目名, 关键词)`。从原话提取能区分问题的短语，也可用函数或文件名。按字面匹配，会筛选决定，不代替首次完整接续。[接入方法库的课题](../README.md#跨-agent-共享记忆)可同时找到项目原文、指南、源码和 Obsidian。未接入的项目可另查“科研工作流”。
+
+例如“谁随访后涨得更多”可查“变化量之差”，按 `sources` 的路径、行号和小节核对[配对条件](metabolomics.md#两组变化量之差)、`paired_changes` 实现和原理例题。相同标本换批上机则查“跨批重测”。查两组学交接可用 `block_predictions`。
+
+`library` 列出指南、代码、笔记各找到几份，先展示每类至多三份。`via` 标明由哪一行链接找到，和字面命中分开。太宽时换具体词。项目事实回原表，决定只看 `confirmed`。已接入的课题用关键词却没有 `library` 时，旧连接可能尚未重载，改用同库命令。
+
+```powershell
+py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" recall '科研工作流' '变化量之差'
+```
 
 ## 提交与处理候选
 

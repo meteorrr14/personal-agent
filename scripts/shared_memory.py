@@ -45,40 +45,70 @@ def canonical(name, catalog):
     return name
 
 
-def source_files(project, catalog, query):
-    """Expand only the workflow's own task guides and their linked SOPs on search."""
-    files = list(catalog.get(project, {}).get("files", []))
-    if not query or project != "科研工作流" or SKILL not in map(Path, files) or not SKILL.is_file():
-        return files
-
-    refs = SKILL.parent / "references"
+def workflow_sources(config):
+    """Return the installed guides, runnable library and selected Obsidian chapters."""
+    if SKILL not in map(Path, config.get("files", ())) or not SKILL.is_file():
+        return {}
+    root = SKILL.parent
+    refs = root / "references"
+    paths = {SKILL: "guide"}
+    if (root / "README.md").is_file():
+        paths[root / "README.md"] = "guide"
     guides = dict.fromkeys(re.findall(r"\]\(references/([\w-]+\.md)(?:#|\))",
                                      SKILL.read_text(encoding="utf-8")))
-    paths = dict.fromkeys(map(Path, files))
     for name in guides:
         guide = refs / name
-        paths[guide] = None
+        paths[guide] = "guide"
         if guide.is_file():
             for link in re.findall(r"\]\(([\w-]+\.md)(?:#|\))", guide.read_text(encoding="utf-8")):
-                paths[refs / link] = None
-    return [str(path) for path in paths]
+                paths[refs / link] = "guide"
+    for folder in ("scripts", "examples"):
+        for script in sorted((root / folder).glob("*.py")):
+            paths[script] = "code"
+    for folder in config.get("knowledge", ()):
+        directory = Path(folder)
+        if directory.is_dir():
+            for note in sorted(directory.rglob("*.md")):
+                paths.setdefault(note, "knowledge")
+        else:
+            paths[directory] = "knowledge"
+    return paths
 
 
-def find_passages(path, query):
+LOCAL_LINK = re.compile(r"\[([^\]]+)\]\((?:\.\./|file:///[^)]*/personal-agent/)?"
+                        r"(references/[\w-]+\.md|(?:scripts|examples)/[\w-]+\.py)(?:#|\))")
+
+
+def lead_term(line):
+    return line.split("**", 2)[1].casefold() if line.startswith("**") else ""
+
+
+def find_passages(path, query, links=None):
     matches = deque(maxlen=6)
     count = 0
+    first_line = ""
     section = None
     markdown = path.suffix.lower() == ".md"
     fenced = False
+    in_topic = False
     with path.open(encoding="utf-8-sig") as document:
         for n, line in enumerate(document, 1):
             line = line.rstrip("\n")
+            if n == 1:
+                first_line = line[:320]
             if markdown:
                 if line.startswith(("```", "~~~")):
                     fenced = not fenced
                 if not fenced and (title := re.match(r"^#{1,6}\s+(.+)", line)):
                     section = title[1].strip()
+                    in_topic = query in section.casefold()
+            elif path.suffix == ".py" and (func := re.match(r"^(?:async )?(?:def|class) (\w+)", line)):
+                section = func[1]
             pos = line.casefold().find(query)
+            if links is not None and markdown and not fenced and (pos >= 0 or in_topic):
+                for label, target in LOCAL_LINK.findall(line):
+                    if in_topic or query in lead_term(line) or query in label.casefold():
+                        links.setdefault(SKILL.parent / target, {"path": str(path), "line": n})
             if pos < 0:
                 continue
             count += 1
@@ -87,11 +117,22 @@ def find_passages(path, query):
             if section:
                 hit["section"] = section
             matches.append(hit)
+    if not count and query == path.name.casefold():
+        return 1, [{"line": 1, "text": first_line, "filename": path.name}]
     return count, list(matches)
 
 
+def topic_order(item, query):
+    """Put an exact title, function or lead term before partial and incidental mentions."""
+    path = Path(item["path"])
+    titles = [path.name.casefold(), path.stem.casefold()]
+    for hit in item["matches"]:
+        titles.extend((hit.get("section", "").casefold(), lead_term(hit["text"])))
+    return "via" in item, query not in titles, not any(query in title for title in titles)
+
+
 def recall(project: str = "通用", query: str = "") -> dict:
-    """先按项目查完整决定。传关键词会筛选已确认决定，同时查项目原文片段。空项目列出项目名。"""
+    """先按项目查完整决定。关键词会筛选决定，查项目原文和已接入的指南、代码与知识笔记。空项目列名。"""
     catalog = projects()
     project = canonical(project, catalog)
     query = query.strip().casefold()
@@ -109,14 +150,40 @@ def recall(project: str = "通用", query: str = "") -> dict:
         if project == GLOBAL:
             data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
                 "SELECT DISTINCT project_key(project) FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
-    for filename in source_files(project, catalog, query):
-        path = Path(filename)
-        item = {"path": filename, "available": path.is_file()}
+    scope = catalog.get(project, {})
+    files = dict.fromkeys(map(Path, scope.get("files", ())), "project")
+    results = {"guide": [], "code": [], "knowledge": []}
+    links = {}
+    if query and (project == "科研工作流" or scope.get("library") == "科研工作流"):
+        files.update(workflow_sources(catalog.get("科研工作流", {})))
+        data["library"] = {}
+    for path, kind in files.items():
+        item = {"path": str(path), "kind": kind, "available": path.is_file()}
         if query and item["available"]:
-            item["match_count"], item["matches"] = find_passages(path, query)
-            if not item["match_count"] and project == "科研工作流" and path.parent == SKILL.parent / "references":
+            item["match_count"], item["matches"] = find_passages(
+                path, query, links if kind in ("guide", "knowledge") else None)
+            if kind != "project":
+                if item["match_count"]:
+                    results[kind].append(item)
+                elif path == SKILL and project == "科研工作流":
+                    data["sources"].append(item)
                 continue
         data["sources"].append(item)
+    if "library" in data:
+        # Follow only explicit links into the installed library, never another project's files.
+        found = {Path(item["path"]) for hits in results.values() for item in hits}
+        for target, via in links.items():
+            kind = files.get(target)
+            if kind in ("guide", "code") and target not in found and target.is_file():
+                results[kind].append({"path": str(target), "kind": kind, "available": True,
+                                      "via": via, "match_count": 0, "matches": []})
+        for kind, hits in results.items():
+            data["library"][kind] = len(hits)
+            hits.sort(key=lambda h: topic_order(h, query))
+            if len(hits) > 3:
+                for hit in hits[:3]:
+                    hit["matches"] = hit["matches"][:2]
+            data["sources"].extend(hits[:3])
     return data
 
 

@@ -40,7 +40,7 @@ if ($env:CODEX_THREAD_ID -and (Test-Path -LiteralPath $queue -PathType Container
 
 “吸纳”“融进我们自己的做法”先按[来源表](../README.md#吸纳了哪些项目)回到实际指南、示例或工具，核对本地已有步骤。版本没变也可能漏用。挑一个原本会做错或要用户再提醒的问题，找上游用什么输入作出不同判断，接到实际任务入口并让结果改变下一步。保留适用范围与例外。先看模型在没有新增提示时具体做错了什么。能用一句分流解决的就只改入口，关键判断、失败分支和实例保存在按需指南。
 
-按[验证](#验证)试到产物。分清读过源码、跑通示例和在课题上验证。长期决定按[候选规则](knowledge.md#提交与处理候选)处理。
+按[验证](#验证)试到产物。分清读过源码、跑通示例和在课题上验证。经授权把可复用的判断放进对应指南，代码与复算例留在技能库，原理和反例链接回[原学科章节](notes.md#组学实作与知识库)。只有需要下次沿用的决定或经验才按[候选规则](knowledge.md#提交与处理候选)处理。
 
 找不到材料就改入口，拿到材料仍漏图就修解读或交付。反复出现且能直接判定的错误，按 [Correct](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md) 与 [Superpowers](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-skills/SKILL.md) 写一个能在旧实现暴露问题的例子。例如两张效应表行序不同，先看旧图中点和区间的位置，再修按名对齐。测试查最终坐标，不限制绘图库内部写法。
 

@@ -61,6 +61,16 @@ class ModelEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one group'):
             nested_binary(x, m, 1, outer='site', inner='site', technical_median=True)
 
+    def test_donor_spelling_cannot_create_independent_validation_rows(self):
+        from scripts.model_eval import nested_binary
+        import pandas as pd
+        m = pd.DataFrame({"donor":["01"," 01","1","2"], "outcome":[0,0,1,1]})
+        x = pd.DataFrame({"a":[1.,2.,3.,4.]})
+        with self.assertRaisesRegex(ValueError, "technical"):
+            nested_binary(x, m, 1)
+        with self.assertRaisesRegex(ValueError, "donor"):
+            nested_binary(x, m.assign(donor=["01"," NA ","1","2"]), 1)
+
     def test_reuse_by_id_and_exhaustive_holdout(self):
         from scripts.model_eval import donor_folds
         from sklearn.model_selection import PredefinedSplit
@@ -75,7 +85,11 @@ class ModelEvaluation(unittest.TestCase):
         self.assertEqual(sorted(tested), list(range(len(d))))
 
     def test_reject_wrong_population_or_training_only_rows(self):
+        import pandas as pd
         from scripts.model_eval import donor_folds
+        labels = pd.Categorical(["01", " 02", "03", "04"] * 2)
+        with self.assertRaisesRegex(ValueError, "whitespace"):
+            donor_folds(self.samples.assign(donor=labels), n_splits=2)
         d = self.samples
         f = donor_folds(d, n_splits=2)
         for field, value in [("sample_id", "other"), ("donor", "wrong"), ("fold", -1),

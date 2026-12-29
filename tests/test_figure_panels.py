@@ -114,6 +114,21 @@ class Panels(unittest.TestCase):
         self.assertGreater(result['cap'], -np.log10(.05))
         self.assertEqual(sum(len(x.get_offsets()) for x in ax.collections),3)
 
+    def test_nutrimouse_redraw_keeps_comparison_on_axis_and_prose_in_legend_file(self):
+        from examples.figure_nutrimouse import draw
+        x = pd.DataFrame({"diet":["ref","fish"]*2, "genotype":["wt","wt","ppar","ppar"],
+                          "DHA/AA":[1.,2.,2.,3.]})
+        table = pd.DataFrame({"effect":[1.,.5], "low95":[.8,.3], "high95":[1.2,.7]},
+                             index=pd.MultiIndex.from_product([["wt","ppar"],["DHA/AA"]]))
+        fig = draw(x, table)
+        a, b = fig.axes
+        for ax in (a, b):
+            self.assertFalse(any(ax.get_title(loc=loc) for loc in ("left", "center", "right")))
+        self.assertEqual([t.get_text() for ax in (a,b) for t in ax.texts], ["a", "b"])
+        self.assertIn("fish", b.get_xlabel().lower())
+        self.assertIn("reference", b.get_xlabel().lower())
+        self.assertEqual(fp.layout_issues(fig, rows=[(a,b)]), [])
+
     def test_layout_finds_real_errors_without_forcing_equal_width(self):
         fig = plt.figure(figsize=(183*fp.MM, 75*fp.MM))
         a = fig.add_axes([.1, .2, .42, .61])

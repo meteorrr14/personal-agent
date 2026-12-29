@@ -24,7 +24,7 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 AI 结合项目材料[理解原话](references/intent.md)、提出假设和替代解释，从[技能目录](SKILL.md#工作流目录)按需选择指南，也可以探索目录外的方法。优先[复用成熟库和上游脚本](references/environment.md#复用现成实现)。反复用到的适配或现有工具解决不了的问题，再[逐步纳入本地技能](references/improvement.md#逐步本地化)。
 
-项目保留[当次输入、代码、环境与复算命令](references/environment.md#复算关键结果)。[Obsidian](references/notes.md#组学实作与知识库) 用于整理原理、案例和方法的适用范围。日常讨论不会自动写入知识库。
+项目保留[当次输入、代码、环境与复算命令](references/environment.md#复算关键结果)。[共享记忆](#跨-agent-共享记忆)保存确认过的决定，也能联查指南、实现与 [Obsidian](references/notes.md#组学实作与知识库) 的原理和案例。日常查询不改笔记或决定。
 
 ## 功能目录
 
@@ -160,25 +160,31 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" status
 
 命令行需要 Python 3.12。接入 MCP 时，在独立环境安装 `mcp>=1.12,<2`。将 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 `scripts/shared_memory.py` 的绝对路径和 `serve`。可用工具包括 `recall`、`propose`、`gene_evidence`、`search_papers`、`preprint_history`。
 
-Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`。如需按关键词查原文，在同目录的 `sources.json` 登记本机文件。私人数据和配置留在仓库外。
+Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`。在同目录的 `sources.json` 登记源文件和选定的知识目录。使用本机绝对路径，换机或移动笔记后更新。配置与私人资料留在仓库外。
 
 ```json
 {
   "科研工作流": {
-    "files": ["C:/Users/USERNAME/.agents/skills/personal-agent/SKILL.md"]
+    "files": ["C:/Users/USERNAME/.agents/skills/personal-agent/SKILL.md"],
+    "knowledge": ["D:/Vault/统计", "D:/Vault/组学"]
   },
   "示例课题": {
     "aliases": ["示例"],
+    "library": "科研工作流",
     "files": ["D:/Example/WORKLOG.md"]
   }
 }
 ```
 
-把示例路径换成本机绝对路径。换机后也要更新这里的路径。项目名为“科研工作流”且已登记当前安装的 `SKILL.md` 时，关键词检索才会扩展到相连的指南和 SOP。其他项目只查登记的文件。可用以下命令核对返回的文件、行号与小节。
+先查课题和通用的已确认决定。带关键词时才查原文，也会筛选决定。`files` 是本项目资料。给“科研工作流”登记当前安装的 `SKILL.md` 后，`library` 指向它的课题可共用技能目录、关联指南、`scripts` 和 `examples` 下的 Python 源码，以及 `knowledge` 所列目录中的 Markdown 笔记。选择可共用的学科目录，课题原文单独登记。共用方法不继承其他项目的决定和文件。
 
 ```powershell
-py -3.12 -B -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" recall "科研工作流" "CellRank"
+$memory = "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py"
+py -3.12 -B -X utf8 $memory recall "示例"
+py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 ```
+
+查“变化量之差”可以从[两次随访的适用条件](references/metabolomics.md#两组变化量之差)找到 [paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。把相同术语写进本机例题，之后可按标题或函数名找回。[查询结果的读法](references/knowledge.md#按问题查方法)
 
 ### 和 Dot 一起用
 
@@ -202,13 +208,13 @@ py -3.12 -B -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.p
 
 [Nutrimouse 示例](examples/figure_nutrimouse.py)用 40 只小鼠的公开数据，比较两种基因型下鱼油饮食相对参考饮食的效应。图中同时展示 DHA 与 AA 的比值和两个组分，便于判断比值变化来自哪一项。[数据来源与运行命令](references/figures.md#公开数据实作)
 
-在同一台电脑上新建 Python 3.12 环境，不加载日常安装的技能目录。只取三份原始表、示例脚本、[统计函数](scripts/metabolomics.py)和[绘图函数](scripts/figure_panels.py)，按[依赖清单](scripts/requirements-omics.txt)安装所需的五个库后复算。
+在独立目录用 Python 3.12 复算。仅复制三份原始表、示例脚本、[统计函数](scripts/metabolomics.py)、[编号处理](scripts/omics_ids.py)和[绘图函数](scripts/figure_panels.py)，使用已安装的[依赖](scripts/requirements-omics.txt)。重画时可直接用 `samples.csv` 和 `effects.csv`，不再拟合。
 
-| 核对内容 | 与原成品比较 |
+| 核对内容 | 复算结果 |
 | --- | --- |
 | 样本 | 40 行样本表一致，10 组各 4 只 |
 | 统计结果 | 6 项效应量、95% 置信区间、原始及校正 P 值的最大绝对差均为 0 |
-| 图与图注 | PDF 为 183 × 76 mm，按 180 dpi 渲染后像素一致，图注一致 |
+| 图与图注 | PDF 为 183 × 76 mm。新版从原表绘制和用结果表重画，180 dpi 渲染像素一致。图注沿用原文 |
 
 这次验证覆盖同机隔离复算。换操作系统、字体或数据集后的结果仍需分别核实。
 
