@@ -1,8 +1,8 @@
 # Personal Agent
 
-面向个人科研的 Codex 技能。用一个入口衔接文献检索、组学分析、科研绘图、论文写作与知识管理，也支持工程协作和住宅建模。
+面向个人科研的 Codex 技能。AI 结合课题材料判断问题，从一个入口查专业指南、调用分析代码、查阅原理和接续项目。覆盖文献、组学、科研绘图与写作，也支持工程协作和住宅建模。
 
-[使用](#使用) · [功能目录](#功能目录) · [本机配置](#本机配置) · [工具与验证](#工具与验证) · [借鉴项目](#吸纳了哪些项目) · [许可](#许可范围)
+[使用](#使用) · [工作方式](#工作方式) · [功能目录](#功能目录) · [本机配置](#本机配置) · [工具与验证](#工具与验证) · [借鉴项目](#吸纳了哪些项目) · [许可](#许可范围)
 
 ## 使用
 
@@ -14,17 +14,24 @@ git clone https://github.com/meteorrr14/personal-agent.git "$HOME/.agents/skills
 
 已有副本时先检查本地改动，再用 `git -C "$HOME/.agents/skills/personal-agent" pull --ff-only` 更新。
 
-直接说你要解决的问题，不必先选工具。
+在 Codex 里直接描述想解决的问题。
 
 > `$personal-agent` 处理组的单核细胞标记信号更强，是单核细胞占比变高了，还是这类细胞内的表达变了？
 
-这个问题有两种解释。按供者比较[单核细胞占比](references/cell-groups.md#细胞组成与差异丰度)，再按供者和条件[汇总这类细胞的计数](references/pseudobulk.md#pseudobulk-汇总)，就能分别考察群体组成和细胞内表达。两者也可能同时变化。
+用同一批供者分别比较[母群中的细胞比例](references/cell-groups.md#细胞组成与差异丰度)和[单核细胞内的表达](references/pseudobulk.md#表达差异检验)。两者都可能变化。已有结果表时，可以跳过计算，[直接重画诊断图](references/figures.md#重画诊断图)。
 
 ### 工作方式
 
-AI 结合项目材料[理解原话](references/intent.md)、提出假设和替代解释，从[技能目录](SKILL.md#工作流目录)按需选择指南，也可以探索目录外的方法。优先[复用成熟库和上游脚本](references/environment.md#复用现成实现)。反复用到的适配或现有工具解决不了的问题，再[逐步纳入本地技能](references/improvement.md#逐步本地化)。
+AI 负责[理解问题](references/intent.md)、提出假设、权衡证据。遇到新问题，也可以探索目录以外的方法。
 
-项目保留[当次输入、代码、环境与复算命令](references/environment.md#复算关键结果)。[共享记忆](#跨-agent-共享记忆)保存确认过的决定，也能联查指南、实现与 [Obsidian](references/notes.md#组学实作与知识库) 的原理和案例。日常查询不改笔记或决定。
+| 组成 | 在科研中做什么 |
+| --- | --- |
+| [Skill](SKILL.md#工作流目录) | 按问题选读[专业指南](references)，了解方法的适用条件、操作步骤和结果边界 |
+| [技能库](scripts) | 组合现有脚本和[示例](examples)，把分析与绘图分开。项目保留[输入、环境和复算命令](references/environment.md#复算关键结果) |
+| [Obsidian 知识库](references/notes.md#组学实作与知识库) | 在自己的学科笔记里解释为什么这样做、哪些条件会改变结论，链接回可复算的代码 |
+| [跨 Agent 共享记忆](#跨-agent-共享记忆) | 在同一台电脑上共享经确认的决定。接续时按项目读取，当前结果仍回原表核对 |
+
+克隆仓库即可阅读指南和代码。知识库与记忆按需在本机接入，私人笔记、项目资料和决定保存在仓库外。
 
 ## 功能目录
 
@@ -51,7 +58,7 @@ AI 结合项目材料[理解原话](references/intent.md)、提出假设和替�
 
 ### 数据分析
 
-分析和绘图优先 Python，[没有合适替代时用 R](references/environment.md#何时才用-r)。已有 R 结果可按样本和特征标识接入 Python。[组学方法库](references/omics-catalog.md)收录 146 项备选，其中 68 项上游附脚本、29 项附示例、49 项为指南。本机跑过哪些步骤见[验证记录](#工具与验证)。
+新分析和绘图优先用 Python，[无合适替代时用 R](references/environment.md#何时才用-r)。复现已有课题保留原方法。按样本和特征 ID 衔接不同工具。[组学方法目录](references/omics-catalog.md)收录 146 条备查来源，其中 68 条附脚本、29 条附示例、49 条为指南。[本机验证范围](#工具与验证)单独记录。
 
 | 专题 | 方法与步骤 |
 | --- | --- |
@@ -74,15 +81,15 @@ AI 结合项目材料[理解原话](references/intent.md)、提出假设和替�
 
 #### 步骤衔接
 
-- **质控到聚类**　[分捕获指标](references/qc.md#python-逐组质控) → 按捕获和条码[回填细胞表](references/qc.md#质控交接) → 用审定细胞原始计数[分群](references/cell-map.md#降维与聚类)。指标表不能还原矩阵。
+- **单细胞 QC**　[按捕获计算指标](references/qc.md#python-逐组质控)，用 `groups.tsv` [画分组图](references/figures.md#重画诊断图)，按捕获和条码把 `cells.tsv` [回填到细胞表](references/qc.md#质控交接)。[分群](references/cell-map.md#降维与聚类)仍用审定细胞的原始计数。
 - **注释到图表**　[标记点图](references/cell-labels.md#标记点图)换组后按细胞键重算。[稀疏计数](references/exchange.md#传递稀疏矩阵)附两轴 ID。
 - **按供者检验**　[AnnData 汇总](references/pseudobulk.md#python-汇总)的 `counts.csv` 与 `samples.csv` 一起给 [PyDESeq2](references/pseudobulk.md#python-检验)。配对保留条件，核完整对后加 `--paired`。
-
+- **随访数据的两种用法**　比较两组的变化幅度，看[组别与时间的交互](references/omics-analysis.md#组别与时间)。评估模型能否推广到新供者，按供者分折，再比较[按人和按测量计算的误差](references/modalities.md#同一样本的两种组学)。
 - **差异到通路**　[差异表](references/differential.md) → [方向名单与交集](references/databases.md#取名单与交集) → [富集与归并](references/databases.md#多名单与通路去冗余)。筛选目录可直接连用，比较前逐组核对可入选基因。
 - **网络与候选**　[物理互作边 → MCODE](references/databases.md#蛋白网络与-mcode)。[候选排序](references/databases.md#多证据排序)直接读差异表或外部证据，可限定名单，缺测与不可入选项分开保留。
 - **已有结果只作图**　[聚类热图、弦图、通路与蛋白网络](references/figures.md#通路与网络绘图) · [QC、组成、邻域和差异诊断](references/figures.md#重画诊断图)。从表重画不重复检验。
 
-- **质控**　[排名图、CellBender](references/qc.md#python-条码判定) · [逐组质控](references/qc.md#python-逐组质控) · [逐细胞指标表](references/qc.md#质控交接) · [Scrublet](references/qc.md#python-双细胞) · [复核表与 SVG](references/qc.md#python-复核)
+- **条码与细胞质量**　[排名图与 CellBender](references/qc.md#python-条码判定) · [Scrublet](references/qc.md#python-双细胞) · [复核去留](references/qc.md#python-复核)
 - **注释与组成**　[分组检出](scripts/omics_markers.py) · [注释评估](references/cell-labels.md#注释方法评估) · [组成表](scripts/omics_composition.py) · [供者点图](references/cell-groups.md#细胞组成与差异丰度)
 - **空间**　[覆盖图](references/mapping.md#切片覆盖图) · [Xenium](references/imaging.md#xenium-标签与点图) · [成像掩膜](references/imaging.md#codex-与-imc) · [切片与分区置换](references/imaging.md#python-片内邻域) · [诊断图](references/imaging.md#邻域诊断图)
 - **差异检验**　[PyDESeq2](references/differential.md#python-计数差异) · [pylimma](references/differential.md#python-蛋白差异) · [对比方向、过滤与校正](references/differential.md#计数交接与评估) · [配对缺失](references/differential.md#检出覆盖与配对缺失) · [强度量纲](references/differential.md#蛋白交接与评估)
@@ -156,11 +163,9 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" status
 
 ### 跨 Agent 共享记忆
 
-客户端共用[本机记忆库](scripts/shared_memory.py)。[接续项目](references/knowledge.md#接续与记忆)时优先项目决定。候选经用户确认才生效，操作见[本机命令](references/knowledge.md#提交与处理候选)。
+多个客户端连接同一份[本机记忆库](scripts/shared_memory.py)。先读项目和通用决定，再按问题查方法。新经验可提交为候选，由用户[确认后生效](references/knowledge.md#提交与处理候选)。
 
-命令行需要 Python 3.12。接入 MCP 时，在独立环境安装 `mcp>=1.12,<2`。将 stdio 服务 `personal_agent` 的命令设为该环境的 Python，参数依次为 `scripts/shared_memory.py` 的绝对路径和 `serve`。可用工具包括 `recall`、`propose`、`gene_evidence`、`search_papers`、`preprint_history`。
-
-Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`。在同目录的 `sources.json` 登记源文件和选定的知识目录。使用本机绝对路径，换机或移动笔记后更新。配置与私人资料留在仓库外。
+命令行使用 Python 3.12。Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`。若要联查方法，在同目录的 `sources.json` 登记本机绝对路径。下面的项目名和路径均为示例。
 
 ```json
 {
@@ -176,7 +181,7 @@ Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`�
 }
 ```
 
-项目名和别名各自唯一。先查课题和通用的已确认决定。带关键词时才查原文，也会筛选决定。`files` 是本项目资料。给“科研工作流”登记当前安装的 `SKILL.md` 后，`library` 指向它的课题可共用技能目录、关联指南、`scripts` 和 `examples` 下的 Python 源码，以及 `knowledge` 所列目录中的 Markdown 笔记。选择可共用的学科目录，课题原文单独登记。共用方法不继承其他项目的决定和文件。
+`files` 登记本项目原文。将 `library` 设为“科研工作流”，即可共用安装目录中的指南、脚本、示例和 `knowledge` 指定的 Markdown 笔记。项目原文和决定各自保留。项目名和别名要唯一。
 
 ```powershell
 $memory = "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py"
@@ -184,7 +189,16 @@ py -3.12 -B -X utf8 $memory recall "示例"
 py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 ```
 
-查“变化量之差”可核对[前后配对和缺失](references/metabolomics.md#两组变化量之差)、[paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。查“跨组学预测”或 `omics_blocks` 可对照[按人和按测量计算的误差](scripts/omics_blocks.py)与[结论反转的例子](tests/test_omics_blocks.py)。[检索用法](references/knowledge.md#按问题查方法)
+第一条查询返回已确认的决定。第二条按关键词筛选决定和资料，给出文件路径、行号或链接来源。下表列出几种[检索方式](references/knowledge.md#按问题查方法)。
+
+| 查询词 | 可以找到什么 |
+| --- | --- |
+| `单细胞QC`、`单细胞质控` | [适用条件](references/single-cell.md#接手数据与质控)和[指标计算](scripts/omics_qc.py) |
+| `DE`、`差异表达` | [实验设计与输入要求](references/differential.md#bulk-转录)和[差异检验](scripts/omics_de.py) |
+| `变化量之差`、`跨批重测` | 分清[同一个人前后采样](references/metabolomics.md#两组变化量之差)与[同一管标本换批测量](references/metabolomics.md#同一标本跨批重测) |
+| `omics_blocks`、`block_errors` | [跨组学预测代码](scripts/omics_blocks.py)与[重复访视如何改变结论](references/modalities.md#同一样本的两种组学) |
+
+**接入 MCP**　在独立环境安装 `mcp>=1.12,<2`，用该环境的 Python 启动 stdio 服务 `personal_agent`，依次传入 `scripts/shared_memory.py` 的绝对路径和 `serve`。提供 `recall`、`propose`、`gene_evidence`、`search_papers`、`preprint_history`。更新后若客户端仍返回旧结果，用上面的命令对照，并重新连接服务。
 
 ### 和 Dot 一起用
 
@@ -203,6 +217,8 @@ py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 </details>
 
 ## 工具与验证
+
+本机在 2026-12-29 运行了 [161 项 Python 测试](tests)，全部通过。另用 26 组查询对照命令行和新建的 MCP 连接，返回内容一致。以下示例说明验证所用的数据和能支持的结论。
 
 ### 从原表复算到论文图
 
@@ -227,7 +243,7 @@ py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 <details>
 <summary>工作流对照 · 个人约定在哪些任务中有帮助</summary>
 
-[题面](evals/requests.jsonl)与[判断依据](evals/expectations.jsonl)分开保存。题库收录范围大于实际试题范围。已有[同题盲评与实跑](references/decisions.md#一次实际对照)及[新情境对照](references/decisions.md#哪些地方需要个人指南)。
+[题库](evals/requests.jsonl)收录 83 道任务，和[判断依据](evals/expectations.jsonl)分开保存。实际对照覆盖其中一部分，见[同题盲评与实跑](references/decisions.md#一次实际对照)及[新情境对照](references/decisions.md#哪些地方需要个人指南)。
 
 另用 Gemini Neon XHigh 在四个独立会话中比较两道问题，每题分别提供技能入口或只提供题面。
 
@@ -243,7 +259,7 @@ py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 
 | 任务 | Python | 核对结果 |
 | --- | --- | --- |
-| [单细胞质控](references/qc.md#逐组质控与评估图) | [AnnData](scripts/omics_qc.py) | [公开教学子集](https://zenodo.org/records/15275834)共 9,118 个细胞，三项指标逐细胞一致，核过 10 组汇总表。另测了重复条码与未测状态 |
+| [单细胞质控](references/qc.md#逐组质控与评估图) | [指标计算](scripts/omics_qc.py) · [按表作图](scripts/figure_diagnostics.py) | [公开教学子集](https://zenodo.org/records/15275834)共 9,118 个细胞，10 组的 3 项指标共 30 个图中点位与分组表一致。筛后数据无法重新判定空液滴 |
 | [降维与聚类](references/cell-map.md#降维与聚类) | [Scanpy](scripts/omics_cluster.py) | [两只小鼠的骨髓子集](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4494902)共 1,832 个细胞，逐细胞 UMI 和样本一致。跑通 PCA、近邻图、五档分群和 UMAP，保留各档标签 |
 | [同类与跨批次邻居](references/cell-map.md#同类邻居与跨批次邻居) | [scikit-learn](scripts/omics_cluster.py) | 公开教学子集的 509 个细胞，同一份 PCA 每细胞取 15 个邻居，打乱元数据行序后计数仍一致 |
 | [标记、共检出与点图](references/cell-labels.md#标记点图) | [标记表](scripts/omics_markers.py) | 9,118 个细胞分 10 个样本、两类细胞，三个标记共 60 个点和 20 组双检出计数对齐。点图颜色取含零值的归一化对数表达均值 |
@@ -255,9 +271,11 @@ py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 | [空间自相关](references/domains.md#单片空间自相关) | [SciPy](scripts/omics_spatial.py) | Slide-seq 示例 100 个坐标，半径 200 与 300 下，分别得到 102 与 189 条边，孤立点分别为 14 与 0 |
 | [转录因子活性](references/signals.md#有方向的转录因子活性) | [decoupler](scripts/omics_signals.py) | 30 个模拟观测、5 个因子，另用 decoupleR 复算，150 个得分最大绝对差小于 10⁻¹³ |
 | [通讯覆盖](references/signals.md#细胞间表达关联) | [按样本核对](scripts/omics_signals.py) | 按样本核过候选覆盖。第三批只有 13 个 pDC，低于示例要求，保留未测原因 |
-| [跨组学预测](references/modalities.md#同一样本的两种组学) | [scikit-learn](scripts/omics_blocks.py) | nutrimouse 的 40 只小鼠、21 项脂肪酸，固定五折和两个成分，有 8 项留出误差低于训练均值基线 |
+| [跨组学预测](references/modalities.md#同一样本的两种组学) | [scikit-learn](scripts/omics_blocks.py) | Nutrimouse 的 40 只小鼠、21 项脂肪酸，固定五折和两个成分，8 项留出误差低于训练均值基线。840 行预测转成文本、打乱行序再读入，逐项目标的误差一致 |
+| [接手留出预测表](tests/test_omics_blocks.py) | [block_errors](scripts/omics_blocks.py) | 模拟重复访视可让模型与基线的优劣随权重反转。脚本能拦截同一样本和目标重复、同一供者跨折、目标名缺失。训练时的数据泄漏仍需查拟合记录 |
 | [标本配对](references/modalities.md#跨组学样本配对) | pandas 示例 | 模拟两表乱序、各缺一侧，保留两对和两条单侧记录。配对键重复或未知访视会停止 |
 | [代谢组](references/metabolomics.md) | [Python 函数](scripts/metabolomics.py)、[PCA 与 QC](examples/mtbls79.py)、[跨批比较](examples/mtbls79_compare.py) | MTBLS79 的 2,488 个峰，8 批 38 条 QC、20 只动物的 134 条测量记录。跨批模型 2,226 个提供探索性检验、262 个保留估计待复核，[多重校正](references/metabolomics.md#检验族和拟合复核)保留全部计划峰。模拟验证[留出 QC 诊断](tests/test_metabolomics.py)，未验证原始谱图处理、真实漂移校正或小样本显著性校准 |
+| [随访与缺失](references/metabolomics.md#两组变化量之差) | [paired_changes](scripts/metabolomics.py) · [模拟输入](tests/test_metabolomics.py) | 核对单峰缺值、整次访视全空、两次没有共同峰三种情形。遇到无穷值时在配对相减前停止，提示检查原始零值和未检出编码 |
 | [配对检出](references/differential.md#检出覆盖与配对缺失) | [覆盖表](scripts/omics_de.py) | MSnbase 的 689 行、16 通道中有 770 个缺失，有 301 行满足演示的全部 8 对 |
 | [拟时序](references/signals.md#分支内排序比较) | [Scanpy DPT](scripts/omics_trajectory.py) | Paul15 小鼠造血子集共 1,262 个细胞。更换同阶段起点后 DPT 的分支内秩相关为 0.99898 |
 | [供者分折与排名](references/statistics.md#统计与建模) | [scikit-learn 与排名](scripts/model_eval.py) | ChickWeight 的 50 个个体、578 次观测已核对五折表。另用[并列例子](references/research.md#固定候选池比较排名)核对命中上下界 |
@@ -290,7 +308,7 @@ $blender = "D:/blender/Tools/Blender/blender.exe"
 
 ## 吸纳了哪些项目
 
-只启用 Personal Agent。按“本地用法”找已吸纳的步骤，能否直接运行看[工具与验证](#工具与验证)。[方法库](references/omics-catalog.md)另存备选。固定版本对应参考材料，周检只报告上游变化。
+优先[复用成熟库和上游脚本](references/environment.md#复用现成实现)，反复用到的适配再[逐步纳入本地技能](references/improvement.md#逐步本地化)。按“本地用法”找已接入的步骤，[方法目录](references/omics-catalog.md)保留备选。周检跟踪上游变化，更新前核对适用性。
 
 [组学项目接手与交付](references/omics-analysis.md#组学项目接手与交付)结合 [Harvard Chan Bioinformatics Core](https://hsph.harvard.edu/research/bioinformatics/platforms/) 的 [bcbioR](https://github.com/bcbio/bcbioR)（MIT）及分组学报告模板、[华大 Dr.Tom 官方操作手册](https://biosys.bgi.com/help/)与 Bo Wen 等的 [metaX](https://github.com/wenbostar/metaX)（LGPL-2）。借鉴分析与报告方法，未引入上游代码。平台操作、软件论文和本地实测分别注明。
 
