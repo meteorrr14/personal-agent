@@ -78,7 +78,7 @@ fig.savefig("mask.png", dpi=180, bbox_inches="tight")
 
 先看 `status`。输入缺失或标签未定、细胞键重复、缺少目标类型或无边时不检验。`no_variation` 表示区内标签固定（`n_draws = 0`），或实际抽样得到的目标边数始终与观察相同。此时 P 值留空。若置换有变化，即使观测到零条目标边也保留结果。
 
-`--plot edges.svg` 画各样本占比差值，即 `100 × (observed − null_mean) / n_edges` 个百分点，分母含其他类型的邻边。
+`--plot edges.svg` 或[从结果表重画](figures.md#重画诊断图)各样本占比差值，即 `100 × (observed − null_mean) / n_edges` 个百分点，分母含其他类型的邻边。
 
 表中保留类型对、半径、模式和种子。`n_ge` 是置换计数不低于观测值的次数。按[随机置换加一校正](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html)，`p_upper = (n_ge + 1) / (n_draws + 1)` 只检验富集，负差值不能据此判定排斥。多类型对、多区室或多半径另做多重校正。组间推断回到独立供者，考虑切片嵌套、面积、密度和组成。邻近只能提示空间关联。
 

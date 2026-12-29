@@ -2,7 +2,8 @@ import unittest
 from io import StringIO
 from xml.etree import ElementTree
 
-from scripts.omics_composition import plot, summarize
+from scripts.omics_composition import summarize
+from scripts.figure_diagnostics import composition as plot
 
 
 def counts(body):
@@ -27,7 +28,7 @@ class Composition(unittest.TestCase):
         self.assertIn("D1 / V2 / Unknown", list(ElementTree.fromstring(image.getvalue()).itertext()))
 
     def test_observed_units_keep_zeros_and_unassigned_cells(self):
-        rows = counts("1\tD1\tV1\tA\n2\tD1\tV1\tUnknown\n3\tD1\tV2\tB\n4\tD2\tV2\tA\n")
+        rows = counts("1\tD1\tV1\tA\n2\tD1 \tV1\tUnknown\n3\tD1\tV2\tB\n4\tD2\tV2\tA\n")
         actual = {(r["donor"], r["visit"]): (r["n_target"], r["n_parent"], r["fraction"]) for r in rows}
         self.assertEqual(actual, {("D1", "V1"): (1, 2, 0.5), ("D1", "V2"): (0, 1, 0.0),
                                   ("D2", "V2"): (1, 1, 1.0)})

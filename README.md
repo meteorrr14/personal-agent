@@ -45,7 +45,7 @@ AI 结合项目材料[理解原话](references/intent.md)、提出假设和替�
 
 - **文献**　[文献检索](references/science.md#查文献与版本) · [每日荐文](references/reading.md#每日推荐) · [预印本发表查询](references/science.md#核对预印本版本) · [撤稿与更正](references/science.md#撤稿与更正核查) · [原图与正文精读](references/paper.md#从图到结论) · [引用核验](references/paper.md#核对引用)
 - **[Zotero](#zotero-文献库)**　[查重与盘点](references/reading.md#zotero) · [区分研究与版本](references/reading.md#研究与版本去重) · [收藏与归类](references/reading.md#用户选定后) · [补全文](references/zotero.md#补全文) · [预印本周检](references/reading.md#预印本周检)
-- **数据库**　[基因、蛋白与同源](references/databases.md#查基因与证据) · [表达、调控与通路](references/databases.md#表达与调控通路) · [富集分析](references/databases.md#候选列表与本地富集) · [查询命令](#科研数据库与检索)
+- **数据库**　[基因、蛋白与同源](references/databases.md#查基因与证据) · [表达、调控与通路](references/databases.md#表达与调控通路) · [基因富集](references/databases.md#候选列表与本地富集) · [多名单与通路去冗余](references/databases.md#多名单与通路去冗余) · [查询命令](#科研数据库与检索)
 
 [本地查重](scripts/zotero_lookup.py)只读。选定收藏或精读后入库。预印本转正先更新题录，核实正式全文再换旧 PDF，有批注或引用依赖时保留两版。
 
@@ -77,6 +77,10 @@ AI 结合项目材料[理解原话](references/intent.md)、提出假设和替�
 - **质控到聚类**　[分捕获指标](references/qc.md#python-逐组质控) → 按捕获和条码[回填细胞表](references/qc.md#质控交接) → 用审定细胞原始计数[分群](references/cell-map.md#降维与聚类)。指标表不能还原矩阵。
 - **注释到图表**　[标记点图](references/cell-labels.md#标记点图)换组后按细胞键重算。[稀疏计数](references/exchange.md#传递稀疏矩阵)附两轴 ID。
 - **按供者检验**　[AnnData 汇总](references/pseudobulk.md#python-汇总)的 `counts.csv` 与 `samples.csv` 一起给 [PyDESeq2](references/pseudobulk.md#python-检验)。配对保留条件，核完整对后加 `--paired`。
+
+- **差异到通路**　[差异表](references/differential.md) → [方向名单与交集](references/databases.md#取名单与交集) → [富集与归并](references/databases.md#多名单与通路去冗余)。筛选目录可直接连用，比较前逐组核对可入选基因。
+- **网络与候选**　[物理互作边 → MCODE](references/databases.md#蛋白网络与-mcode)。[候选排序](references/databases.md#多证据排序)直接读差异表或外部证据，可限定名单，缺测与不可入选项分开保留。
+- **已有结果只作图**　[聚类热图、弦图、通路与蛋白网络](references/figures.md#通路与网络绘图) · [QC、组成、邻域和差异诊断](references/figures.md#重画诊断图)。从表重画不重复检验。
 
 - **质控**　[排名图、CellBender](references/qc.md#python-条码判定) · [逐组质控](references/qc.md#python-逐组质控) · [逐细胞指标表](references/qc.md#质控交接) · [Scrublet](references/qc.md#python-双细胞) · [复核表与 SVG](references/qc.md#python-复核)
 - **注释与组成**　[分组检出](scripts/omics_markers.py) · [注释评估](references/cell-labels.md#注释方法评估) · [组成表](scripts/omics_composition.py) · [供者点图](references/cell-groups.md#细胞组成与差异丰度)
@@ -131,7 +135,7 @@ Cycles 已用本机 CPU 试渲染，Atlas 已验证[相机和深度的本地导�
 
 [文献检索](references/science.md)覆盖 PubMed、Europe PMC、OpenAlex、arXiv、bioRxiv，另支持 bioRxiv 和 medRxiv 版本追踪。基因与蛋白可查 Ensembl、UniProt、HPA、GTEx、STRING、Reactome、QuickGO、JASPAR、UniBind、ENCODE、AlphaFold DB 和 Open Targets。
 
-[查询脚本](scripts/science.py) 用 Python 3.12 标准库，仅外查获准公开的标识和关键词。GMT 富集在本地完成。
+[查询脚本](scripts/science.py)仅外查获准公开的标识和关键词。Python 3.12 标准库可查询或用 [`enrich --json`](references/databases.md#python-本地富集)保存单名单全部检验。[组学环境](references/environment.md#从课题目录运行)支持 `enrich --out` 多名单比较与通路归并。已有结果可[单独作图](references/figures.md#通路与网络绘图)。
 
 ```powershell
 py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/science.py" gene GATA1 --species human --sources orthologs,reactome,papers --context megakaryocyte --zotero
@@ -252,7 +256,10 @@ py -3.12 -B -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.p
 | [拟时序](references/signals.md#分支内排序比较) | [Scanpy DPT](scripts/omics_trajectory.py) | Paul15 小鼠造血子集共 1,262 个细胞。更换同阶段起点后 DPT 的分支内秩相关为 0.99898 |
 | [供者分折与排名](references/statistics.md#统计与建模) | [scikit-learn 与排名](scripts/model_eval.py) | ChickWeight 的 50 个个体、578 次观测已核对五折表。另用[并列例子](references/research.md#固定候选池比较排名)核对命中上下界 |
 | [嵌套验证](references/ai.md#个体级嵌套验证) | [Nutrimouse 分类](examples/nutrimouse_validation.py) | 21 个脂肪酸相对量预测基因型。同一批 40 只小鼠按个体或整种饮食留出，比较逐折排序与概率误差，导出分组结果和可编辑组图。未做跨队列验证 |
-| [本地富集](references/databases.md#候选列表与本地富集) | [离线 ORA](scripts/science_enrichment.py) | 同一小型 GMT 中三个受检集合，核过 BH 校正，零命中集合计入校正 |
+| [本地富集](references/databases.md#候选列表与本地富集) | [离线 ORA](scripts/science_enrichment.py)、[多名单及去冗余](scripts/science_themes.py) | [PBMC3k 与 Reactome 94](references/databases.md#多名单与通路去冗余) 8 类细胞、每类 2,589 项，131 条通路归为 21 个主题。用 SciPy 和 scikit-learn 核过校正值、相似度与分组，另测过零命中及无达标项。未做网站等效验证 |
+| [交集与候选排序](scripts/science_lists.py) | [名单、证据与排序](references/databases.md#多证据排序) | 8 份各 50 个标记的名单合并得 308 个基因。以名单数和网络度作演示，288 个有完整数据，20 个缺测留空。只核过计算，不据此判断生物学预测能力 |
+| [物理关联与模块](references/databases.md#蛋白网络与-mcode) | [NetworkX](scripts/science_network.py) | 人类 STRING v12.0 物理边分数 ≥700，288 个映射节点中有 136 个孤立，1,038 条边，9 个稠密模块共 80 个基因。模块未作生物学确证 |
+| [按表重画](references/figures.md#通路与网络绘图) | [Matplotlib 与 pyCirclize](scripts/figure_pathways.py) · [诊断图](scripts/figure_diagnostics.py) | PBMC3k 的聚类热图、弦图、通路网络、蛋白总图及单个模块，均从结果表导出 PDF、SVG、PNG。RNA 和蛋白模拟分别检出预设的 20 个上调与 20 个下调，另从表生成诊断图 |
 
 [Harmony](references/cell-map.md#批次与整合) 在 320 个模拟细胞上完成整合后仍有批次分离。[历史复算记录](https://github.com/meteorrr14/personal-agent/tree/f42444c10b5ea7d7d8fc4938527f195f9e184e9e#工具与验证) · [如何区分运行结果与科研结论](references/improvement.md#分析任务的实践反馈)
 
@@ -282,7 +289,7 @@ $blender = "D:/blender/Tools/Blender/blender.exe"
 [组学项目接手与交付](references/omics-analysis.md#组学项目接手与交付)结合 [Harvard Chan Bioinformatics Core](https://hsph.harvard.edu/research/bioinformatics/platforms/) 的 [bcbioR](https://github.com/bcbio/bcbioR)（MIT）及分组学报告模板、[华大 Dr.Tom 官方操作手册](https://biosys.bgi.com/help/)与 Bo Wen 等的 [metaX](https://github.com/wenbostar/metaX)（LGPL-2）。借鉴分析与报告方法，未引入上游代码。平台操作、软件论文和本地实测分别注明。
 
 <details>
-<summary>科研、知识与协作 · 14 个仓库</summary>
+<summary>科研、知识与协作 · 15 个仓库</summary>
 
 ### 科研、知识与协作
 
@@ -291,6 +298,7 @@ $blender = "D:/blender/Tools/Blender/blender.exe"
 | [Nature Skills](https://github.com/Yuan1z0825/nature-skills/tree/4924448ea5bead6c0727f2bd28adf98a16cc32b1/skills) | 读稿、统计、绘图与审阅 | 从[文献](references/reading.md)定位原图，让[稿件和图表](references/writing.md#稿件与图)与[引用](references/paper.md#核对引用)对应同一版原文。按[论文主张组图](references/figures.md)、[检查 SVG](references/figures.md#检查-svg-示意图)并[复核结论](references/writing.md#模拟审稿与意见复核) | 默认分支 |
 | [Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills/tree/30759eb2fb907f7263cbae40e2d9720f5294a526) | 选题与基准设计 | [选题](references/research.md#选题与创新性)看关键反例，[评测](references/research.md#模型评测与排名)固定比较条件，[写作](references/writing.md#论文结构与论证)对齐主张和图表。仅参考方法，原许可 CC BY-NC-SA 4.0 | 默认分支 |
 | [Google DeepMind Science Skills](https://github.com/google-deepmind/science-skills/tree/370f8f33e5bb27dffe8289ea9bdec436686613ce/skills) | 按问题选库 | [检索论文和数据库](references/science.md)，按[表达、结合或功能](references/databases.md#表达与调控通路)追溯原始研究 | 默认分支 |
+| [Metascape · MSBio](https://github.com/data2code/msbio/tree/604af374b8685d1bdd8150bd6e0da2a606711fce) | [多名单比较与通路聚类](https://www.nature.com/articles/s41467-019-09234-6) | [通路归并](references/databases.md#多名单与通路去冗余) · [MCODE](references/databases.md#蛋白网络与-mcode) · [证据排序](references/databases.md#多证据排序) · [弦图和网络图](references/figures.md#通路与网络绘图)。独立实现，未引入受[原许可](https://github.com/data2code/msbio/blob/604af374b8685d1bdd8150bd6e0da2a606711fce/LICENSE)限制的源码或数据库 | 默认分支 |
 | [Ning · codex-omics-skills](https://github.com/ning2978/codex-omics-skills/tree/b3d886b043ef4d28e53728481ccc301780d99bc6/skills) | 分文库质控与空间分析 · [59 项索引](https://github.com/ning2978/codex-omics-skills/tree/8688e758f604561fffe9956f11cc6d5d5f4b42d2/skills) | 独立实现[竞争标记核对](references/cell-labels.md#注释与标记)和[片内置换](references/imaging.md#切片内邻域) | 默认分支 |
 | [GPTomics · bioSkills](https://github.com/GPTomics/bioSkills/tree/d91ed3d563019e649dc854c56ccd62551359488a) | 分析单位 · 29 项索引 | 区分[细胞组成与类型内表达](references/single-cell.md#组成与表达)，辨别空间[点位与细胞](references/spatial.md#按观察单位选分析)。参考[代谢组预处理](references/metabolomics.md#归一化选择)与[嵌套验证](references/ai.md#个体级嵌套验证) | 默认分支 |
 | [K-Dense · Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills) | 分组汇总 · 58 项索引 | [按供者、类型与条件汇总](references/pseudobulk.md#pseudobulk-汇总)原始计数，改编 [pseudobulk](scripts/omics_pseudobulk.py) 脚本。借鉴[混合效应模型](references/metabolomics.md#同一标本跨批重测)处理跨批重测，用 [statsmodels](references/omics-analysis.md#独立组的时间变化) 比较独立组的时间变化 | 默认分支 |

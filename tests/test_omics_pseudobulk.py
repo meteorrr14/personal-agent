@@ -44,6 +44,14 @@ class Pseudobulk(unittest.TestCase):
         self.assertEqual(len(samples), 4)
         self.assertEqual(counts.sum(axis=1).tolist(), [12, 11])
 
+    def test_trim_group_ids_before_cell_threshold_without_modifying_input(self):
+        self.adata.obs.loc["c", "sample_id"] = " A_B "
+        self.adata.obs["sample_id"] = self.adata.obs.sample_id.astype("category")
+        counts, samples = aggregate_counts(self.adata, self.by, min_cells=2)
+        self.assertEqual(samples.sample_id.tolist(), ["A_B", "A"])
+        self.assertEqual(counts.to_numpy().tolist(), [[4, 2], [4, 7]])
+        self.assertEqual(self.adata.obs.loc["c", "sample_id"], " A_B ")
+
     def test_no_silent_fallback_or_rounding(self):
         self.adata.X = self.adata.layers.pop("counts")
         with self.assertRaisesRegex(ValueError, "counts"):

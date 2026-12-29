@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree
 
-from scripts.omics_qc import measure, prepare, summarize, plot
+from scripts.omics_qc import measure, prepare, summarize
+from scripts.figure_diagnostics import qc as plot
 
 
 @unittest.skipUnless(importlib.util.find_spec("anndata"), "requires anndata")

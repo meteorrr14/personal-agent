@@ -122,10 +122,126 @@ def gene_batch(args):
         print(json.dumps(result, ensure_ascii=False), flush=True)
 
 
+def hit_file(value):
+    """Accept either a path or a short label=path, including paths with spaces."""
+    label, sep, filename = str(value).partition("=")
+    if sep and "/" not in label and "\\" not in label:
+        return label.strip(), Path(filename)
+    path = Path(value)
+    name = path.stem
+    if name in ("up", "down") and path.parent.name:
+        name = f"{path.parent.name}_{name}"
+    return name, path
+
+
+def read_groups(paths):
+    groups, seen = {}, set()
+    for raw in paths:
+        name, path = hit_file(raw)
+        source = path.resolve()
+        if not name or name in groups or source in seen:
+            raise ValueError("请勿重复名单，组名需唯一。可用 --hits CD8=目录/up.txt NK=另一目录/up.txt")
+        groups[name] = set(read_symbols(path))
+        seen.add(source)
+    return groups
+
+
+def matched_background(paths, supplied):
+    """Check actual eligible IDs even when every hit fits the supplied background."""
+    background = set(read_symbols(supplied)) if supplied is not None else None
+    checked = set()
+    for raw in paths:
+        name, path = hit_file(raw)
+        local = path.with_name("eligible.txt")
+        generated = path.with_name("selection.json").is_file()
+        if not generated and not (path.name in ("up.txt", "down.txt") and local.is_file()):
+            if supplied is None:
+                raise ValueError(f"{name} 缺少可核对的背景，请用 --background 指定可入选名单")
+            continue
+        if not local.is_file():
+            raise ValueError(f"{name} 缺少同次筛选的背景 {local}")
+        if local == supplied or local in checked:
+            continue
+        ids = set(read_symbols(local))
+        if background is not None and ids != background:
+            raise ValueError(f"{name} 可入选背景不同，当前组独有 {len(ids - background)} 个，"
+                             f"所用背景独有 {len(background - ids)} 个。请分开富集或从原表按共同范围重选")
+        background = ids
+        checked.add(local)
+    return background
+
+
+def list_analysis(args):
+    """Load the omics dependencies only for commands that use them."""
+    if args.command in ("candidates", "overlap", "rank"):
+        from scripts import science_lists as lists
+        if args.command == "candidates":
+            return lists.candidates(args.results, args.gene, args.effect, args.adjusted,
+                                    args.out, max_bh=args.max_bh, min_abs=args.min_abs)
+        if args.command == "overlap":
+            return lists.overlap(read_groups(args.hits), args.out)
+        return lists.rank_evidence(args.source, args.out,
+                                   genes=read_symbols(args.genes) if args.genes else None)
+    from scripts import science_network as net
+    if args.command == "ppi":
+        return net.ppi(set(read_symbols(args.genes)), args.info, args.links, args.taxon, args.out, args.min_score)
+    return net.find_modules(args.edges, args.nodes, args.out, args.node_cut, args.min_core)
+
+
+def add_list_commands(commands):
+    def task(name, help_text):
+        cmd = commands.add_parser(name, help=help_text, description=help_text)
+        cmd.add_argument("--out", type=Path, required=True, help="New output directory")
+        cmd.set_defaults(run=list_analysis, command=name)
+        return cmd
+
+    de = task("candidates", "Split a full gene-level contrast into eligible, up and down lists")
+    de.add_argument("results", type=Path, help="CSV or TSV")
+    de.add_argument("--gene", required=True)
+    de.add_argument("--effect", default="log2FoldChange")
+    de.add_argument("--adjusted", default="padj")
+    de.add_argument("--max-bh", type=float, default=.05)
+    de.add_argument("--min-abs", type=float, default=0)
+    ov = task("overlap", "Exact list membership and pair intersections")
+    ov.add_argument("--hits", nargs="+", action="extend", required=True, metavar="[LABEL=]FILE")
+    ppi = task("ppi", "Induced physical network from local STRING downloads")
+    for name in ("genes", "info", "links"):
+        ppi.add_argument("--" + name, type=Path, required=True)
+    ppi.add_argument("--taxon", type=int, required=True)
+    ppi.add_argument("--min-score", type=int, default=700, help="STRING combined score (0–1000)")
+    mc = task("mcode", "Find dense modules in an already filtered protein network")
+    mc.add_argument("--edges", type=Path, required=True, help="TSV with source and target")
+    mc.add_argument("--nodes", type=Path, help="TSV with gene, including isolates")
+    mc.add_argument("--node-cut", type=float, default=.2)
+    mc.add_argument("--min-core", type=int, default=2)
+    rank = task("rank", "Mean ranks across measured evidence sources on common genes")
+    rank.add_argument("--source", required=True, action="append", nargs=4,
+                      metavar=("LABEL", "CSV_OR_TSV", "COLUMN", "high|low"))
+    rank.add_argument("--genes", type=Path, help="Rank only these candidate IDs, one per line")
+
+
+def enrich_lists(args):
+    options = {k: v for k in ("max_bh", "min_hits", "kappa")
+               if (v := getattr(args, k)) is not None}
+    if not args.out and (len(args.hits) > 1 or options):
+        raise ValueError("多名单或通路归并需要 --out 指定新目录")
+    background = matched_background(args.hits, args.background)
+    groups = read_groups(args.hits)
+    if not args.out:
+        return science_enrichment.enrich(next(iter(groups.values())), background,
+                                         args.gmt, args.species, args.limit)
+    try:
+        from scripts.science_themes import compare
+    except ImportError as exc:
+        raise RuntimeError(f"通路归并请用组学 Python 环境。{exc}") from exc
+    return compare(groups, background, args.gmt, args.species, args.out, args.limit, **options)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     science_papers.add_commands(commands)
+    add_list_commands(commands)
     status = commands.add_parser("status", help="Check PubMed and Crossref for publication notices")
     status.add_argument("identifier", help="One public PMID or DOI")
     status.set_defaults(run=lambda a: science_status.paper_status(a.identifier))
@@ -141,23 +257,40 @@ def main():
     gene.add_argument("--limit", type=int, default=3)
     gene.set_defaults(run=gene_batch)
     local = commands.add_parser("enrich", help="Offline enrichment with a matched background and GMT")
-    for option in ("hits", "background", "gmt"):
-        local.add_argument("--" + option, type=Path, required=True)
+    local.add_argument("--hits", action="extend", nargs="+", required=True, metavar="[LABEL=]FILE",
+                       help="One gene list per file. For multiple lists, also supply --out.")
+    local.add_argument("--background", type=Path, help="Required for external lists. Check against each candidate background.")
+    local.add_argument("--gmt", type=Path, required=True)
     local.add_argument("--species", choices=science_gene.SPECIES, required=True)
-    local.add_argument("--limit", type=int, default=10)
-    local.add_argument("--plot", type=Path, help="New SVG of observed and expected overlaps")
-    local.set_defaults(run=lambda a: science_enrichment.enrich(
-        set(read_symbols(a.hits)), set(read_symbols(a.background)), a.gmt, a.species, a.limit))
+    local.add_argument("--limit", type=int, default=10, help="Limit preview and plot, never tests or saved results")
+    output = local.add_mutually_exclusive_group()
+    output.add_argument("--plot", type=Path, help="Single list: observed and expected overlaps (new SVG)")
+    output.add_argument("--json", type=Path, help="Single list: save all tested terms for redrawing")
+    output.add_argument("--out", type=Path, help="New directory for full tests, themes and edges")
+    themes = local.add_argument_group("Theme selection with --out")
+    themes.add_argument("--max-bh", type=float, help="Maximum within-list adjusted P (0.05)")
+    themes.add_argument("--min-hits", type=int, help="Minimum overlap per list (3)")
+    themes.add_argument("--kappa", type=float, help="Average linkage similarity cut (0.3)")
+    local.set_defaults(run=enrich_lists)
     args = parser.parse_args()
     try:
         result = args.run(args)
-        if getattr(args, "plot", None):
-            science_enrichment.plot(result, args.plot)
+        if args.run is enrich_lists and not args.out:
+            if args.json:
+                with args.json.open("x", encoding="utf-8") as stream:
+                    json.dump(result, stream, ensure_ascii=False, indent=2)
+            if args.plot:
+                from scripts.figure_diagnostics import ora_bars
+                ora_bars(result, args.plot, limit=args.limit)
+            if args.json or sys.stdout.isatty():
+                result = dict(result, terms=[t for t in result["terms"] if t["hits"]][:args.limit])
         if result is None:
             return
         if getattr(args, "zotero", False):
             _check_zotero(result, [result])
         print(json.dumps(result, ensure_ascii=False, indent=2))
+    except ImportError as exc:
+        sys.exit(f"请用组学 Python 环境。{exc}")
     except (argparse.ArgumentTypeError, OSError, *LOOKUP_ERRORS) as exc:
         sys.exit(f"查询未完成。{exc}")
 

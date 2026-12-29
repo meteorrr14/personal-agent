@@ -84,6 +84,25 @@ class GroupComparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "donor"):
             self.select(paired=True)
 
+    def test_donor_whitespace_does_not_create_a_replicate_or_split_a_pair(self):
+        self.meta.loc["pb1", "donor"] = " 000 "
+        self.meta.to_csv(self.samples)
+        with self.assertRaisesRegex(ValueError, "重复"):
+            self.select()
+        self.meta.loc["pb1", "donor"] = "0"
+        self.meta.to_csv(self.samples)
+        self.assertEqual(self.select()[1].donor.tolist()[:2], ["000", "0"])
+        self.meta.loc["pb1", "donor"] = "001"
+        self.paired_input()
+        self.meta.loc["0004", "donor"] = "002 "
+        self.meta.to_csv(self.samples)
+        self.x = self.x.astype(object)
+        self.x.loc["0012", "0004"] = "N/A"
+        self.x.to_csv(self.matrix)
+        x, meta = self.select(paired=True)
+        self.assertEqual(meta.donor.nunique(), 4)
+        self.assertTrue(x.isna().loc["0012", "0004"])
+
     def test_select_one_type_and_reject_repeated_donors(self):
         x, meta = self.select()
         self.assertEqual(list(x.loc["0012"]), list(range(8)))

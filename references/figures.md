@@ -1,6 +1,8 @@
 # 科研绘图
 
-新做论文图先定[读者要判断什么](#多面板与证据顺序)。有原图只改局部，直接看[按原稿改图](#按原稿改图)。快速诊断可以并排看指标，投稿时按主张重新取舍。
+新图默认只放数据、必要轴与单位、组名、色标、图例和面板字母。省去图内标题、副标题、角落说明和脚注。方法、阈值、解释和限制放图注或正文。需要定位的对象再直接标名。已有定稿按原稿改。
+
+新做论文图先定[读者要判断什么](#多面板与证据顺序)。有原图只改局部，直接看[按原稿改图](#按原稿改图)。已有结果表直接[画通路或网络](#通路与网络绘图)或[重画诊断](#重画诊断图)，无需重跑分析。
 
 ## 多面板与证据顺序
 
@@ -40,9 +42,41 @@
 
 - [PCA](metabolomics.md#pca-与批次) 标解释率，用同一组坐标分别核条件、批次和 QC，载荷回查原峰。火山图横轴标比较方向，纵轴说明原始或校正 P。未检验项另报。显示下限不能冒充精确值。
 - [标记点图](cell-labels.md#标记点图)用大小表现检出率，颜色表现组内均值。跨面板固定大小与色限，按基因缩放后不能跨基因比绝对强度。UMAP 对照复用相同嵌入、坐标范围和点序策略。
-- 热图注明行列、变换与聚类依据。行 z 分数展示相对模式，不能读作原始丰度。配对热图对齐两轴，同量同色标，差值图单独围绕零。缺一侧就没有差值，持平为零，超时需日志。
+- 热图标行列，变换与聚类依据写在图注。行 z 分数展示相对模式，不能读作原始丰度。配对热图对齐两轴，同量同色标，差值图单独围绕零。缺一侧就没有差值，持平为零，超时需日志。
 - [空间图与显微图](spatial.md)保留比例尺、朝向、同条件强度范围和原始视野。放大图在全景中标框，分割边界叠原图。代表图旁给独立样本汇总，挑选依据写入图注。
-- 富集图交代候选、[可入选背景](databases.md#候选列表与本地富集)、命中数和校正范围。只画前几项要说按什么排序。通路分值和调控方向分开解释。
+- 富集图的图注交代候选、[可入选背景](databases.md#候选列表与本地富集)、命中数和校正范围。只画前几项要说按什么排序。通路分值和调控方向分开解释。
+
+### 通路与网络绘图
+
+用[组学环境](environment.md#从课题目录运行)读[已保存的表](databases.md#候选列表与本地富集)。选择一种图即可。[绘图函数](../scripts/figure_pathways.py)返回 Matplotlib Figure，脚本可同时导出 PDF、SVG 和 PNG，给新文件名。
+
+```powershell
+$fig = "$skill/scripts/figure_pathways.py"
+& $py -X utf8 $fig heatmap comparison/themes.tsv --limit 12 --out heatmap.pdf heatmap.png
+& $py -X utf8 $fig chord lists/membership.tsv --out overlap.svg
+& $py -X utf8 $fig network comparison/themes.tsv --edges comparison/edges.tsv --members 6 --out network.pdf
+& $py -X utf8 $fig ppi physical/ppi.tsv --membership modules/membership.tsv --out proteins.pdf
+& $py -X utf8 $fig ppi physical/ppi.tsv --membership modules/membership.tsv --module M3 --out M3.svg
+```
+
+- **哪些名单富集到相同条目**　热图取前 `--limit` 个代表条目，用其各组自己的 −log₁₀(BH 校正 P)。按同一色阶矩阵做行列欧氏距离平均连接。颜色与展示聚类默认截到 `--cap 10`，原值和 κ 分簇不变。单行或常量轴省略树。只做图时也可把已有的完整校正值矩阵传给 `heatmap(df)`。
+- **同一批基因在哪些名单出现**　[pyCirclize](https://moshi4.github.io/pyCirclize/) 弦图的扇区长度为名单大小，带宽为共同基因数，多名单共有的同一段可以接多条带。颜色不代表方向。交集数看 `pairs.tsv`。
+- **哪些通路成员相近**　网络读 `themes.tsv` 和同目录的 `edges.tsv`，默认画前 8 簇，每簇最多 6 项。每点一条通路，同色同簇，大点为代表，连线依据 κ，位置只为排版。
+- **哪些蛋白形成稠密模块**　从 `ppi.tsv` 画物理边，可按 MCODE 成员表着色。孤立节点留在原表，灰点为未分配。小图直接标基因，大图选 `modules.tsv` 中实际存在的模块细看。两种网络的边不能互换。
+
+### 重画诊断图
+
+[诊断脚本](../scripts/figure_diagnostics.py)只读取原表。RNA 用已存主成分和差异表，蛋白箱线图另读同版 log₂ 强度矩阵。单名单 ORA 用[完整 JSON](databases.md#python-本地富集)重画，`--limit` 可超过原预览条数，只展示有命中的条目。
+
+```powershell
+$draw = "$skill/scripts/figure_diagnostics.py"
+& $py -X utf8 $draw ora ora.json --limit 12 --out ora.svg
+& $py -X utf8 $draw qc qc-py/groups.tsv --out qc.svg
+& $py -X utf8 $draw composition proportions.tsv --out proportions.svg
+& $py -X utf8 $draw spatial edges.tsv --out edges.svg
+& $py -X utf8 $draw de de-rna-py --out rna.pdf
+& $py -X utf8 $draw de de-protein-py --matrix log2.csv --out protein.pdf
+```
 
 ## 论文实例
 

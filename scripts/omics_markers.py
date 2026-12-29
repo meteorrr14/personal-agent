@@ -29,6 +29,8 @@ def collect(path, unit, cluster, positive=(), competing=(), layer="counts", pair
         raise ValueError("单位和簇须用不同的列")
     with h5py.File(path, "r") as f:
         obs = ad.io.read_elem(f["obs"])[keys]
+        for key in keys:
+            obs[key] = obs[key].map(lambda v: v.strip() if isinstance(v, str) else v)
         var = ad.io.read_elem(f["var"]).index
         if not obs.index.is_unique or not var.is_unique:
             raise ValueError("请先对齐重复的细胞或基因 ID")

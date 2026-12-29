@@ -67,4 +67,4 @@ print(varying.compare_f_test(common))
 - **统计与建模**　“换一批人还准吗”按[独立个体分折](statistics.md#统计与建模)，测试集不参与预处理拟合和调参。“关系类型有用吗”按[异质图对照](statistics.md#异质图对照)固定连接只改变关系建模。[排名](research.md#固定候选池比较排名)固定候选池。
 - **交接**　按 ID 传[稀疏矩阵](exchange.md)，核对轴顺序和总量。基础 Python `omics` 做常规步骤，CellTypist、Milo、LIANA+、BANKSY 和 Scirpy 用 `omics-extra`。Visium、Visium HD 与 Xenium 原始输出用[空间读取环境](environment.md#空间数据读取)。
 
-其他入口　[单细胞](single-cell.md) · [空间](spatial.md) · [本地富集](databases.md#候选列表与本地富集) · [更多方法](omics-catalog.md)。
+其他入口　[单细胞](single-cell.md) · [空间](spatial.md) · [差异到名单](databases.md#取名单与交集) · [本地富集](databases.md#候选列表与本地富集) · [蛋白网络](databases.md#蛋白网络与-mcode) · [更多方法](omics-catalog.md)。

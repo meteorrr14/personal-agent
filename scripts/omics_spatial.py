@@ -7,7 +7,6 @@ All labeled cells are exchangeable within the section or within each region.
 Blank, Unknown or Unassigned labels leave that section untested.
 """
 import argparse
-from html import escape
 import math
 from pathlib import Path
 
@@ -94,56 +93,6 @@ def analyze(path, pair, radius_um, permutations=999, seed=42, within_region=Fals
     return pd.DataFrame(rows)
 
 
-def plot(table, path, pair, radius_um, permutations, seed, within_region=False):
-    """Compare observed and mean shuffled pair counts as shares of all graph edges."""
-    import pandas as pd
-
-    reasons = {"no_variation": "置换无变化", "missing_type": "缺目标类型", "no_edges": "半径内无边",
-               "duplicate_cell_id": "细胞键重复", "missing_input": "输入缺失或标签未定"}
-    by_region = "region" in table
-    scope = ("各区独立建图" if by_region else
-             "区内置换，保留跨区边" if within_region else "整片置换")
-    names, diffs = [], []
-    for r in table.itertuples():
-        keys = [r.donor, r.section] + ([r.region] if by_region else [])
-        names.append(" / ".join("缺失" if pd.isna(k) else str(k) for k in keys))
-        diffs.append(100 * (r.observed - r.null_mean) / r.n_edges if r.status == "ok" else None)
-    scale = max(1, math.ceil(max((abs(v) for v in diffs if v is not None), default=0)))
-    left = max(230, 16 * max(map(len, names)) + 50)
-    mid, width, height = left + 187, left + 800, 158 + 40 * len(table)
-    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-           f'viewBox="0 0 {width} {height}" font-family="Microsoft YaHei, sans-serif" fill="#203345">',
-           '<rect width="100%" height="100%" fill="white"/>']
-
-    def label(x, y, value, align="start", size=14):
-        svg.append(f'<text x="{x}" y="{y}" text-anchor="{align}" font-size="{size}">{escape(str(value))}</text>')
-
-    label(24, 32, f"{pair[0]} × {pair[1]}   邻域诊断   ·   半径 {radius_um:g} µm", size=20)
-    label(24, 58, f"{scope}   ·   {permutations} 次置换   ·   种子 {seed}   ·   差值为目标类型对占全部邻边的比例减去置换均值")
-    label(24, 94, "供者 / 切片" + (" / 区室" if by_region else ""))
-    label(mid, 94, "占比差值（百分点）", "middle")
-    for offset, name in [(455, "总边数"), (555, "目标边数"), (654, "置换均值"), (772, "单侧 P 值")]:
-        label(left + offset, 94, name, "end")
-    for x, cap in [(mid - 158, f"−{scale}"), (mid, "0"), (mid + 158, f"+{scale}")]:
-        label(x, 115, cap, "middle", 12)
-    for i, (r, name, diff) in enumerate(zip(table.itertuples(), names, diffs)):
-        y = 141 + 40 * i
-        svg.append(f'<path d="M24 {y-20} H{width-24}" stroke="#d6dfe4"/>')
-        label(24, y + 5, name)
-        if diff is None:
-            label(mid, y + 5, "未估计 · " + reasons[r.status], "middle")
-            continue
-        x = mid + 158 * diff / scale
-        svg.append(f'<path d="M{mid} {y-12} v24" stroke="#8d99a0"/>')
-        svg.append(f'<path d="M{mid} {y} H{x:.2f}" stroke="#19756f" stroke-width="3"/>')
-        svg.append(f'<circle cx="{x:.2f}" cy="{y}" r="5" fill="#19756f"/>')
-        for offset, v in [(455, int(r.n_edges)), (555, int(r.observed)),
-                          (654, f"{r.null_mean:.2f}"), (772, f"{r.p_upper:.4g}")]:
-            label(left + offset, y + 5, v, "end")
-    with path.open("x", encoding="utf-8") as out:
-        out.write("\n".join(svg + ["</svg>"]))
-
-
 def moran_section(points, radius, permutations=999, seed=42):
     """One slice, one continuous feature; upper-tail permutations, row-normalized weights."""
     import numpy as np
@@ -205,7 +154,8 @@ def main():
                         args.seed, args.within_region, args.by_region)
         table.to_csv(args.out, sep="\t", index=False, mode="x")
         if args.plot:
-            plot(table, args.plot, args.pair, args.radius_um, args.permutations, args.seed, args.within_region)
+            from scripts.figure_diagnostics import spatial
+            spatial(table, args.plot)
     except (ImportError, OSError, ValueError) as exc:
         parser.error(str(exc))
     skipped = table.p_upper.isna().sum()
@@ -213,4 +163,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     main()

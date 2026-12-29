@@ -18,8 +18,13 @@ def aggregate_counts(adata, by, layer="counts", metadata=(), min_cells=1):
     cols = list(dict.fromkeys([*by, *metadata]))
     if {"pseudobulk_id", "n_cells"}.intersection(cols):
         raise ValueError("pseudobulk_id 和 n_cells 是汇总表的保留列名")
+    obs = pd.DataFrame(index=adata.obs_names)
     for key in cols:
-        if key not in adata.obs or adata.obs[key].isna().any() or (adata.obs[key] == "").any():
+        if key not in adata.obs:
+            raise ValueError(f"obs 列 {key} 不存在")
+        # Normalize before counting cells, so a stray space cannot split a donor below min_cells.
+        obs[key] = adata.obs[key].map(lambda v: v.strip() if isinstance(v, str) else v)
+        if obs[key].isna().any() or (obs[key] == "").any():
             raise ValueError(f"obs 列 {key} 不存在或含空值")
     if not adata.obs_names.is_unique:
         raise ValueError("细胞标识重复，请先按文库与条码核对唯一细胞键")
@@ -36,7 +41,6 @@ def aggregate_counts(adata, by, layer="counts", metadata=(), min_cells=1):
         raise ValueError("原始计数必须是有限的非负整数")
 
     # A tuple key keeps ('a_b', 'c') distinct from ('a', 'b_c').
-    obs = adata.obs[cols]
     codes, labels = pd.factorize(pd.MultiIndex.from_frame(obs[list(by)]), sort=False)
     groups = obs.groupby(codes, sort=True)
     for key in metadata:

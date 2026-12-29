@@ -23,6 +23,7 @@ class MarkerEvidence(unittest.TestCase):
     def test_within_unit_background_missing_gene_and_missing_control(self):
         from scipy.sparse import csc_matrix, csr_matrix
 
+        self.data.obs.loc["b", "donor"] = "A "
         for matrix in (self.raw, csr_matrix(self.raw), csc_matrix(self.raw)):
             with self.subTest(layout=type(matrix).__name__):
                 self.data.layers["counts"] = matrix

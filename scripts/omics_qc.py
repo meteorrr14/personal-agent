@@ -1,6 +1,5 @@
 """Summarize original H5AD counts or existing per-cell QC metrics. No filtering."""
 import argparse
-from html import escape
 from pathlib import Path
 
 METRICS = ("n_counts", "n_genes", "pct_mt")
@@ -91,55 +90,6 @@ def summarize(cells):
     return out.reset_index()
 
 
-def plot(table, path):
-    """One scale per metric. Distinguish unknown status from zero events."""
-    import pandas as pd
-
-    def label(x, y, text, size=13, color="#233949", anchor="start"):
-        return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" '
-                f'text-anchor="{anchor}">{escape(str(text))}</text>')
-
-    left = max(155, max(len(str(s).encode("utf-8")) for s in table.unit)*9 + 24)
-    columns = [("kept", "decided", "保留 / 已判"),
-               ("flagged_kept" if "flagged_kept" in table else "flagged", "flag_assessed",
-                "保留中标记 / 可评" if "flagged_kept" in table else "标记 / 可评"),
-               ("droplet_failed", "droplet_assessed", "空液滴未过 / 已检")]
-    columns = [c for c in columns if c[1] in table]
-    w, h = left + 609 + 135*len(columns), 135 + len(table)*34
-    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
-           '<rect width="100%" height="100%" fill="white"/>',
-           '<g font-family="Segoe UI, Microsoft YaHei, sans-serif">',
-           label(14, 28, "各组细胞质量", 20),
-           label(14, 53, "线段为 P10–P90，圆点为中位数。每列从 0 起，右端为该列最大 P90。— 表示未提供或不可评。", 13),
-           label(14, 86, "文库或分组"), label(left, 86, "细胞数")]
-    for j, (_, _, title) in enumerate(columns):
-        svg.append(label(left+604+j*135, 86, title))
-    for i, row in enumerate(table.itertuples(index=False)):
-        y = 121 + i*34
-        if not i % 2:
-            svg.append(f'<rect x="0" y="{y-20}" width="{w}" height="34" fill="#f1f6f8"/>')
-        svg.extend([label(14, y, row.unit), label(left, y, f"{row.cells:,}")])
-        for j, (key, denominator, _) in enumerate(columns):
-            n = getattr(row, denominator, 0)
-            value = f"{getattr(row,key)}/{n}" if n else "—"
-            svg.append(label(left+604+j*135, y, value))
-    for j, (name, title) in enumerate(zip(METRICS, ("总计数", "检出基因", "线粒体 %"))):
-        x = left + 76 + 175*j
-        end = table[name+"_p90"].max()
-        svg.append(label(x, 86, title))
-        if pd.notna(end):
-            svg.append(label(x+143, 86, f"{end:,.1f}", 12, "#476377", "end"))
-        for i, (a, b, c) in enumerate(table[[name+s for s in ("_p10","_median","_p90")]].values):
-            y = 117 + i*34
-            if pd.isna(b):
-                svg.append(label(x, y+4, "—"))
-                continue
-            lo, mid, hi = (x+143*t/(end or 1) for t in (a,b,c))
-            svg.append(f'<path d="M{lo:.2f} {y} H{hi:.2f}" stroke="#70b6b4" stroke-width="4"/>')
-            svg.append(f'<circle cx="{mid:.2f}" cy="{y}" r="4" fill="#18566b"><title>{a:.2f} / {b:.2f} / {c:.2f}</title></circle>')
-    path.write_text("\n".join(svg+["</g></svg>"]), encoding="utf-8")
-
-
 def main():
     import pandas as pd
 
@@ -168,7 +118,6 @@ def main():
         a.outdir.mkdir(parents=True, exist_ok=False)
         for filename, data in [("cells.tsv", cells), ("groups.tsv", groups)]:
             data.to_csv(a.outdir/filename, sep="\t", index=False, na_rep="NA", float_format="%.10g")
-        plot(groups, a.outdir/"qc.svg")
     except (KeyError, ValueError, OSError, ImportError) as exc:
         p.error(str(exc))
 

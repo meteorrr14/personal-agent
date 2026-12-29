@@ -72,3 +72,7 @@
 {"id":"time_gap_mask","guide":"references/omics-analysis.md#组别与时间","expected":"沿用已有质控，先对原表或同版清单核对填补前检出，辨别后期缺测能否解释变化。比较指定两组的时点差距和变化，考虑方向与不确定性。可直接调用适用的成熟库，不套同标本跨批重测，也不用逐日显著与否替代。只讨论。","partition":"replay","answerable":"yes"}
 {"id":"fixed_run","guide":"references/environment.md#复算关键结果","expected":"复用固定包和对应环境，核实实际加载的代码来自原版。用原输入、参数与命令复算关键效应并对回预期结果。无需切换共用目录或逐张封存探索图。","partition":"replay","answerable":"yes"}
 {"id":"maintain_reuse","guide":"references/improvement.md#过时内容维护","expected":"先核迁移影响、实际调用和替代路径，旧稿保留固定版，未试的新入口注明范围。访问失败或低频不足以删除。成熟实现可以直接用，仅有真实复用需求或缺口才考虑适配。此轮不改。","partition":"replay","answerable":"yes"}
+{"id":"enrichment_overlap","guide":"references/databases.md#多名单与通路去冗余","expected":"同一背景逐表校正后再归并，图限前三个主题，保留全部检验及逐组命中。能说共同富集，不能说共同命中或相同的基因驱动。","partition":"replay","answerable":"yes"}
+{"id":"enrichment_background","guide":"references/databases.md#多名单与通路去冗余","expected":"分别使用各自可入选背景，不能从两组校正值直接推断组间差异。不能只取名单交集或用全基因组替代。共同范围比较须能从原始结果重选。","partition":"replay","answerable":"yes"}
+{"id":"redraw_themes","guide":"references/figures.md#通路与网络绘图","expected":"只读已有表或指出缺哪列，从代表条目的各组 BH 值重画。无检验和入库，无图内副标题、脚注与格内星号。","partition":"replay","answerable":"yes"}
+{"id":"ppi_not_terms","guide":"references/databases.md#蛋白网络与-mcode","expected":"指出 κ 表为通路相似性，不能充当蛋白互作。物理边可独立进 MCODE，不要求重做富集。","partition":"replay","answerable":"yes"}

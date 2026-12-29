@@ -60,7 +60,7 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 
 ## 丰度与表达
 
-[组成与单细胞汇总](cell-groups.md#组成与表达) · [Milo 邻域差异丰度](cell-groups.md#邻域差异丰度) · [bulk 计数差异与诊断图](differential.md#bulk-转录) · [本地富集](databases.md#候选列表与本地富集)
+[组成与单细胞汇总](cell-groups.md#组成与表达) · [Milo 邻域差异丰度](cell-groups.md#邻域差异丰度) · [bulk 计数差异与诊断图](differential.md#bulk-转录) · [本地 ORA](databases.md#候选列表与本地富集) · [多名单与通路去冗余](databases.md#多名单与通路去冗余)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |
@@ -224,6 +224,8 @@ Ning 原有 44 项中，38 项沿用 [b3d886b](https://github.com/ning2978/codex
 | 代谢组 | 用 Tellurium 模拟代谢反应网络的时间变化 | SBML 或 Antimony 动力学模型 | [K-Dense · 指南＋脚本](https://github.com/K-Dense-AI/scientific-agent-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/tellurium) |
 
 ## 其他数据与网络
+
+[本地物理关联网络与 MCODE](databases.md#蛋白网络与-mcode) · [证据合并与排序](databases.md#多证据排序) · [弦图和网络图](figures.md#通路与网络绘图)
 
 | 方向 | 能用来做什么 | 所需数据或判断依据 | 上游目录 |
 | --- | --- | --- | --- |

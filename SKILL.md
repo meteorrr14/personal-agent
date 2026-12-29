@@ -12,7 +12,7 @@ description: "个人科研与项目协作，含文献、组学、统计、AI、�
 只读相关小节，按问题组合[目录](README.md#功能目录)中的方法，也可探索新的解释与做法。
 
 - 科研　[选题、验证、排名](references/research.md) · [统计、样本量、批次混杂与 Top-K](references/statistics.md) · [机器学习与 AI4S](references/ai.md) · [强化学习与智能体评测](references/decisions.md)
-- 证据　[荐文、收藏、Zotero 与周检](references/reading.md) · [检索、版本、撤稿与数据库](references/science.md) · [富集 ORA](references/databases.md#候选列表与本地富集)
+- 证据　[荐文、收藏、Zotero 与周检](references/reading.md) · [检索、版本、撤稿与数据库](references/science.md) · [基因集、富集、PPI、MCODE 与排序](references/databases.md#候选列表与本地富集)
 - 组学　[单细胞与 QC](references/single-cell.md) · [空间与邻域](references/spatial.md) · [代谢组、PCA](references/metabolomics.md) · [项目接手、bulk、蛋白、调控与多组学](references/omics-analysis.md) · [方法库](references/omics-catalog.md)
 - 表达　[读图、核引与文献周报](references/paper.md) · [写稿与审稿](references/writing.md) · [科研绘图、组图、改图与 PDF](references/figures.md)
 - 知识　[每周 Notebook、归档、共享记忆](references/knowledge.md#每周工作-notebook) · [Obsidian、教学与练习](references/notes.md)

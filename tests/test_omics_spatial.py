@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
-from scripts.omics_spatial import analyze, plot
+from scripts.omics_spatial import analyze
+from scripts.figure_diagnostics import spatial as plot
 
 
 def cells(rows):
@@ -89,7 +90,7 @@ class SpatialPair(unittest.TestCase):
         self.assertEqual(table.status.tolist(), ["ok", "no_variation"])
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "diagnostic.svg"
-            plot(table, path, ["H", "E"], 1, 99, 42)
+            plot(table, path)
             svg = ET.parse(path).getroot()
             self.assertEqual(len(svg.findall("{*}circle")), 1)
             labels = [t.text for t in svg.findall("{*}text")]

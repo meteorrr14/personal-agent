@@ -6,7 +6,6 @@ including non-target and explicitly unassigned labels. No significance testing.
 import argparse
 import csv
 from collections import Counter
-from html import escape
 from pathlib import Path
 
 
@@ -26,7 +25,7 @@ def summarize(stream, by, label, target=None):
         if row["cell_id"] in seen:
             raise ValueError("细胞键重复，请先核对文库和条码")
         seen.add(row["cell_id"])
-        key = tuple(row[c] for c in by)
+        key = tuple(row[c].strip() for c in by)
         total[key] += 1
         if target is None or row[label] == target:
             types[row[label]] = None
@@ -36,33 +35,6 @@ def summarize(stream, by, label, target=None):
     return [{**dict(zip(by, key)), "target": cell_type, "n_target": hits[key, cell_type],
              "n_parent": n, "fraction": hits[key, cell_type] / n}
             for key, n in total.items() for cell_type in types]
-
-
-def plot(rows, by, stream):
-    """Draw a linear 0–100% bar per sample and type with both counts."""
-    multi = len({r["target"] for r in rows}) > 1
-    keys = [*by, "target"] if multi else by
-    title = ("Cell types" if multi else rows[0]["target"]) + " / parent cells   (0–100%)"
-    labels = [" / ".join(r[c] for c in keys) for r in rows]
-    names = " / ".join(keys)
-    left = 20 + 14 * max(map(len, [names, *labels]))
-    width, height = max(left + 620, len(title) * 17 + 24), 74 + 26 * len(rows)
-    print(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-          f'viewBox="0 0 {width} {height}" font-family="sans-serif" font-size="13" fill="#1f3141">', file=stream)
-    print('<rect width="100%" height="100%" fill="white"/>', file=stream)
-    print(f'<text x="12" y="23" font-size="16">{escape(title)}</text>', file=stream)
-    print(f'<text x="12" y="48">{escape(names)}</text>', file=stream)
-    for i, (row, label) in enumerate(zip(rows, labels)):
-        y, share = 60 + 26 * i, row["fraction"]
-        percent = f"{share:.2%}"
-        if 0 < share < 1 and percent in ("0.00%", "100.00%"):
-            percent = "<0.01%" if share < 0.5 else ">99.99%"
-        print(f'<text x="12" y="{y+12}">{escape(label)}</text>', file=stream)
-        print(f'<rect x="{left}" y="{y}" width="360" height="14" fill="#edf1f4"/>', file=stream)
-        print(f'<rect x="{left}" y="{y}" width="{360*share:.5f}" height="14" fill="#236d87"/>', file=stream)
-        print(f'<text x="{left+373}" y="{y+12}">{escape(percent)}  '
-              f'({row["n_target"]} / {row["n_parent"]})</text>', file=stream)
-    print('</svg>', file=stream)
 
 
 def main():
@@ -87,10 +59,13 @@ def main():
             writer.writerows(rows)
         if args.plot:
             with args.plot.open("x", encoding="utf-8") as out:
-                plot(rows, args.by, out)
+                from scripts.figure_diagnostics import composition
+                composition(rows, args.by, out)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     main()

@@ -39,7 +39,7 @@ cellbender remove-background --cuda --input raw_feature_bc_matrix.h5 --output ou
 & $py -X utf8 "$skill/scripts/omics_qc.py" cells.h5ad --unit capture --layer counts --outdir qc-py
 ```
 
-诊断图为 `qc.svg`。大图谱按完整捕获分批或复用已有指标。
+[按需从 groups.tsv 画图](figures.md#重画诊断图)。圆点为中位数，线为 P10–P90，各指标从 0 到该列最大 P90，横线占位表示不可评。大图谱按完整捕获分批或复用已有指标。
 
 **评估**　每次用新目录。`cells.tsv` 保存总计数、检出基因数和线粒体百分数，`groups.tsv` 列出各组数量、可评数和分位数。诊断图对照中位数和 P10–P90，各指标的横轴独立。若整组偏低，先核平台、分选与样本来源，再按[质控教程](https://scanpy.scverse.org/en/stable/tutorials/basics/clustering.html)看组内分布与计数对检出基因数的散点图，按线粒体占比着色。
 

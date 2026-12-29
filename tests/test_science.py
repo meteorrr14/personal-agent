@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+from scripts.figure_diagnostics import ora_bars
 from scripts import science, science_evidence, science_enrichment, science_papers
 
 
@@ -122,7 +123,7 @@ class Enrichment(unittest.TestCase):
             for hits, expected in [("A", "0.5"), ("CD", "无交集")]:
                 result = science_enrichment.enrich(set(hits), set("ABCD"), gmt, "human", 1)
                 path = Path(root) / (hits + ".svg")
-                science_enrichment.plot(result, path)
+                ora_bars(result, path)
                 self.assertIn(expected, "".join(ElementTree.parse(path).getroot().itertext()))
 
     def test_adjust_before_display_limit_and_omit_unmeasurable_terms(self):

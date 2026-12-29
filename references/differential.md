@@ -1,5 +1,7 @@
 # 转录与蛋白差异
 
+全量差异表可[生成候选与背景](databases.md#取名单与交集)，方向、对比和可检验范围按本次设计确定。只重画用[原结果表](figures.md#重画诊断图)。
+
 ## bulk 转录
 
 **先看样本差异来自哪里。** 参考[哈佛 bulk 质量报告 §3–5](https://bcbio.github.io/rnaseq-reports/01_quality_assessment/quality_assessment.html)。有比对报告时，按建库方案看测序深度及外显子、内含子、rRNA 构成。只有矩阵时，从文库总量、检出基因数和样本相关性开始。用适合可视化的变换值做 PCA，把偏离样本连回批次、建库和生物学分组。若主要变化与批次一致，先看[设计能否分离两种效应](statistics.md#批次与分组)，再决定协变量或分层。单凭 PCA 偏离不删样本，不能用校正后的坐标做计数检验。
@@ -10,7 +12,7 @@
 
 **配对核对。** 用供者固定效应加条件效应，检验同一供者内 B 相对 A 的变化。输出 `samples.csv` 中核对 `contrast_design`、`contrast_role` 和 `design_df_residual`。n 对完整观测的设计残差自由度为 n − 1，独立设计为总样本数减 2。这是设计层面的自由度，单基因检验或方差收缩后的自由度可能不同。RNA 诊断图用线连接同一供者的两个点，蛋白箱线图把同一供者的参照和比较样本相邻放置。若个别样本偏离，先回查供者编号、批次和质量。
 
-供者编号按文本保留前导零。空白、`NA`、`N/A`、`NaN` 按缺失处理，不能用两份未知来源的样本凑成一对。
+供者按文本去掉首尾空格再判重、配对。`01` 和 `1` 仍是两人。空白、`NA`、`N/A`、`NaN` 按缺失处理，不能用两份未知来源的样本凑成一对。
 
 ### Python 计数差异
 
@@ -20,13 +22,13 @@
 & $py -X utf8 "$skill/scripts/omics_de.py" counts counts.csv samples.csv --reference A --test B --outdir de-rna-py
 ```
 
-看 `results.csv` 的 `log2FoldChange`、`lfcSE`、`pvalue` 和 `padj`。保留异常值处理和独立过滤产生的空值。`diagnostics.pdf` 用归一化计数加一取 log2 做 PCA，另画 MA 图。`samples.csv` 保留归一化因子与主成分坐标。
+看 `results.csv` 的 `log2FoldChange`、`lfcSE`、`pvalue` 和 `padj`。保留异常值处理和独立过滤产生的空值。按需[从表画 PCA 与 MA 图](figures.md#重画诊断图)。用归一化计数加一取 log2 做 PCA。`samples.csv` 保留归一化因子与主成分坐标。
 
 ### 计数交接与评估
 
 [单细胞汇总](pseudobulk.md#pseudobulk-汇总)直接接入同批输出的两张表。将输入换成 `pb/counts.csv pb/samples.csv`，加 `--cell-type pDC` 只选一个类型。回查 `samples.csv` 的供者、`contrast_role` 和细胞量，对异常样本和低丰度大效应逐一看原始计数。
 
-保留实际检验过的特征 ID、过滤规则和校正范围。做[富集](databases.md#候选列表与本地富集)时传同一次比较中可入选的背景。不同实现的默认过滤和统计量可能不同。
+保留实际受检 ID、过滤和校正范围。汇总表的基因列是 `gene_id`，可直接用 `results.csv` [取名单和同次背景](databases.md#取名单与交集)或[排序](databases.md#多证据排序)。不同实现的默认过滤和统计量可能不同。
 
 用模拟数据核过配对、供者编号前导零与反向比较的效应变号，未检验显著性校准。PyDESeq2 若回退到均值离散度趋势，保留该提示。
 
@@ -58,7 +60,7 @@ ax = samples.plot.scatter("median_log2", "missing_fraction")
 & $py -X utf8 "$skill/scripts/omics_de.py" log2-protein log2.csv samples.csv --reference A --test B --outdir de-protein-py
 ```
 
-结果列为 `log_fc`、`p_value` 和 `adj_p_value`。诊断图包括样本箱线图和平均丰度对残差标准差散点图。
+结果列为 `log_fc`、`p_value` 和 `adj_p_value`。[诊断图](figures.md#重画诊断图)包括样本箱线图和平均丰度对残差标准差散点图。
 
 ### 蛋白交接与评估
 

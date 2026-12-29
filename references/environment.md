@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path.home() / ".agents/skills/personal-agent"))
 
 仅在配置或更新专用环境时运行，沿用上面的变量。`.pth` 只让该环境找到技能根目录，不改系统 Python。常规单细胞、bulk、蛋白、活性、轨迹和建模用[基础依赖](../scripts/requirements-omics.txt)，CellBender 等按需另配。
 
-基础环境同时包含 statsmodels、openpyxl、Matplotlib、PyMuPDF 和 Pillow。峰表、混合模型、作图与[成品检查](pdf.md)可在同一 `$py` 中完成。已有环境缺包时只补缺少的依赖。
+基础环境同时包含 statsmodels、openpyxl、Matplotlib、PyMuPDF 和 Pillow。网络分析用 NetworkX，弦图另用 pyCirclize。峰表、混合模型、作图与[成品检查](pdf.md)可在同一 `$py` 中完成。已有环境缺包时只补缺少的依赖。
 
 ```powershell
 if (-not (Test-Path -LiteralPath $py)) { uv venv --python 3.12 $envDir }

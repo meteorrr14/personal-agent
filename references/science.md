@@ -8,7 +8,9 @@
 
 本机 MCP 用 `search_papers` 找论文，`preprint_history` 查版本，`gene_evidence` 查公开基因。批量、本地富集或匹配馆藏用 [science.py](../scripts/science.py)。`--zotero` 只读本机默认库，`errors.zotero` 表示查重失败。换库另用 [Zotero 查重](reading.md#zotero)。本模块不写库。
 
-“做个富集”按手头数据选。筛选名单和可入选背景走[本地 ORA](databases.md#候选列表与本地富集)，完整的有方向排序或逐样本打分查[备选 GSEA、GSVA](omics-catalog.md#丰度与表达)，逐细胞打分走[集合活性](signals.md#基因集活性)。
+“做个富集”按手头数据选。筛选名单和可入选背景走[本地 ORA](databases.md#候选列表与本地富集)，[多组比较与通路去冗余](databases.md#多名单与通路去冗余)要求共同可入选背景。完整的有方向排序或逐样本打分查[备选 GSEA、GSVA](omics-catalog.md#丰度与表达)，逐细胞打分走[集合活性](signals.md#基因集活性)。
+
+[名单交集](databases.md#取名单与交集)、[PPI 与 MCODE](databases.md#蛋白网络与-mcode)、[多证据排序](databases.md#多证据排序)按问题组合。已有分析表直接[重画](figures.md#通路与网络绘图)。
 
 ## 查文献与版本
 

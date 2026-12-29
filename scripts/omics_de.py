@@ -22,6 +22,8 @@ def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False
         if role != column and role in meta:
             raise ValueError(f"同时存在 {column} 和 {role}，请先核对两列含义")
     meta = meta.rename(columns={column: role for role, column in roles.items()})
+    for role in roles:
+        meta[role] = meta[role].str.strip()
     x = pd.read_csv(matrix, dtype=str, keep_default_na=False)
     x = x.set_index(x.columns[0])
     for ids in (meta.index, x.index):
@@ -41,14 +43,14 @@ def load_contrast(matrix, samples, reference, test, cell_type=None, paired=False
     meta = meta.loc[selected].copy()
     if min((meta.condition == g).sum() for g in (reference, test)) < 2:
         raise ValueError("两组各至少需要两个独立供者，请核对分组和细胞类型")
-    if meta.donor.str.strip().str.upper().isin(["", "NA", "N/A", "NAN"]).any():
+    if meta.donor.str.upper().isin(["", "NA", "N/A", "NAN"]).any():
         raise ValueError("donor 缺失")
     if paired:
         if meta.duplicated(["donor", "condition"]).any() or len(meta) != 2 * meta.donor.nunique():
             raise ValueError("配对分析要求每位供者在两个条件下各有且仅有一个观测")
     elif not meta.donor.is_unique:
         raise ValueError("donor 重复，仅完整配对可加 --paired")
-    x = x[meta.index].replace({"": None, "NA": None, "NaN": None}).astype(float)
+    x = x[meta.index].replace(["", "NA", "N/A"], "NaN").astype(float)
     return x, meta
 
 
@@ -131,54 +133,6 @@ def protein_test(x, meta, test, paired=False):
     return table
 
 
-def diagnostics(x, meta, result, reference, test, out):
-    import matplotlib.pyplot as plt
-    from matplotlib import font_manager
-
-    plt.rcParams["pdf.fonttype"] = 42
-    if "Microsoft YaHei" in font_manager.get_font_names():
-        plt.rcParams["font.family"] = ["DejaVu Sans", "Microsoft YaHei"]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
-    palette = {reference: "#276a90", test: "#bb532c"}
-    paired = meta.contrast_design.iloc[0] == "paired"
-    if "log2FoldChange" in result:
-        from adjustText import adjust_text
-        if paired:
-            for _, pair in meta.groupby("donor"):
-                left.plot(pair.PC1, pair.PC2, color="#a6b1ba", lw=.7, zorder=0)
-        for group, color in palette.items():
-            rows = meta.loc[meta.condition == group]
-            left.scatter(rows.PC1, rows.PC2, c=color, label=group)
-        left.set(title="PCA of log2(normalized counts + 1)", xlabel="PC1", ylabel="PC2")
-        left.legend(frameon=False)
-        left.margins(.2)
-        if len(meta) <= 24:
-            tagged = meta.loc[meta.condition == reference] if paired else meta
-            labels = [left.text(r.PC1, r.PC2, r.donor, fontsize=8) for r in tagged.itertuples()]
-            adjust_text(labels, ax=left, x=meta.PC1, y=meta.PC2, iter_lim=100,
-                        arrowprops={"arrowstyle": "-", "lw": .5, "color": "#78818a"})
-        right.scatter(result.baseMean, result.log2FoldChange, s=6, color="#276a90", alpha=.5)
-        right.set(xscale="log", xlabel="Mean normalized count", ylabel="log2 fold change")
-        right.tick_params(axis="x", which="both", labelrotation=30, labelsize=8)
-        right.axhline(0, c="#555555", lw=.7)
-    else:
-        shown = meta.sort_values(["donor", "contrast_role"]) if paired else meta
-        colors = shown.condition.map(palette)
-        boxes = left.boxplot(x[shown.index].to_numpy(), tick_labels=shown.donor, patch_artist=True)
-        for box, color in zip(boxes["boxes"], colors):
-            box.set_facecolor(color)
-        from matplotlib.patches import Patch
-        left.legend(handles=[Patch(color=c, label=g) for g, c in palette.items()], frameon=False, ncols=2)
-        left.margins(y=.18)
-        left.tick_params(axis="x", rotation=60)
-        left.set(ylabel="log2 intensity", title="Sample distributions")
-        right.scatter(result.ave_expr, result.residual_sd, s=6, color="#276a90", alpha=.5)
-        right.set(xlabel="Mean log2 intensity", ylabel="Residual SD")
-    fig.suptitle(f"{test} vs {reference} ({meta.contrast_design.iloc[0]})")
-    fig.savefig(out)
-    plt.close(fig)
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("assay", choices=["counts", "log2-protein"])
@@ -194,7 +148,7 @@ def main():
     p.add_argument("--outdir", type=Path, required=True)
     a = p.parse_args()
     if a.outdir.exists() and any((a.outdir / f).exists() for f in
-                                 ("results.csv", "samples.csv", "diagnostics.pdf")):
+                                 ("results.csv", "samples.csv")):
         p.error("请换一个输出目录以保留已有结果")
     try:
         x, meta = load_contrast(a.matrix, a.samples, a.reference, a.test, a.cell_type, a.paired,
@@ -211,7 +165,6 @@ def main():
     meta["contrast_design"] = "paired" if a.paired else "independent"
     meta.to_csv(a.outdir / "samples.csv")
     result.to_csv(a.outdir / "results.csv")
-    diagnostics(x, meta, result, a.reference, a.test, a.outdir / "diagnostics.pdf")
     print(f"{a.test} 相对 {a.reference}，{meta.donor.nunique()} 位供者、{len(meta)} 个样本，"
           f"设计残差自由度 {meta.design_df_residual.iloc[0]}，输出 {len(result)}/{len(x)} 个特征。")
 
