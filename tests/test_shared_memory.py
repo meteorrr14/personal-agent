@@ -161,6 +161,71 @@ class Handoff(unittest.TestCase):
         self.assertEqual([r["topic"] for r in memory.recall("甲", "AI")["confirmed"]], ["AI4S"])
         self.assertEqual(len(memory.recall("甲")["confirmed"]), 2)
 
+    def test_common_search_phrases_reach_the_same_material(self):
+        self.source.write_text("单细胞 QC\n单细胞质控\n同一标本跨批重测\n"
+                               "差异表达\nPyDESeq2\ndefine\n基因组图谱\n", encoding="utf-8")
+        for query, lines in [("单细胞QC", [1, 2]), ("单细胞  QC", [1, 2]), ("单细胞质控", [1, 2]),
+                             ("同一标本跨批次重测", [3]), ("换批复测", [3]),
+                             ("差异表达", [4, 5]), ("DE", [4, 5]), ("组图", [])]:
+            with self.subTest(query=query):
+                hit = memory.recall("甲", query)["sources"][0]
+                self.assertEqual([h["line"] for h in hit["matches"]], lines)
+
+    def test_module_stem_reaches_implementation_ahead_of_importers(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("方法", encoding="utf-8")
+        scripts = self.home / "scripts"
+        scripts.mkdir()
+        impl = scripts / "model_eval.py"
+        impl.write_text("def donor_folds(): pass", encoding="utf-8")
+        for i in range(4):
+            (scripts / f"caller{i}.py").write_text("from scripts.model_eval import donor_folds", encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            for word in ("model_eval", "model_eval.py"):
+                data = memory.recall("科研工作流", word)
+                found = next(s for s in data["sources"] if s["kind"] == "code")
+                self.assertEqual(found["path"], str(impl))
+                self.assertEqual(found["matches"][0]["filename"], impl.name)
+
+    def test_explicit_method_link_beats_incidental_mentions(self):
+        skill = self.home / "SKILL.md"
+        refs = self.home / "references"
+        refs.mkdir()
+        links = ["[空液滴与环境 RNA](references/qc.md#条码判定)"]
+        for i in range(4):
+            links.append(f"[其他{i}](references/other{i}.md)")
+            (refs / f"other{i}.md").write_text("举例提到空液滴\n"*4, encoding="utf-8")
+        skill.write_text(" ".join(links), encoding="utf-8")
+        config = {"科研工作流": {"files": [str(skill)]}}
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            for body in ["## 条码判定\n看全条码", "## 条码判定\n检查空液滴"]:
+                (refs / "qc.md").write_text(body, encoding="utf-8")
+                data = memory.recall("科研工作流", "空液滴")
+                shown = [Path(s["path"]).name for s in data["sources"] if s["kind"] == "guide"]
+                self.assertIn("qc.md", shown)
+                self.assertLessEqual(len(shown), 3)
+
+    def test_unavailable_library_is_distinct_from_a_valid_empty_search(self):
+        skill = self.home / "SKILL.md"
+        skill.write_text("方法", encoding="utf-8")
+        config = memory.projects()
+        config["甲"]["library"] = "科研工作流"
+        config["科研工作流"] = {"files": [str(self.home / "old" / "SKILL.md")]}
+        self.source.write_text("项目决定", encoding="utf-8")
+        with patch.object(memory, "SKILL", skill), patch.object(memory, "projects", return_value=config):
+            row = memory.propose("甲", "条件", "按人分组", "样本表", "A")
+            memory.resolve(row["id"], "confirm")
+            data = memory.recall("甲", "项目决定")
+            self.assertNotIn("library", data)
+            self.assertIn("SKILL.md", data["notice"])
+            self.assertIn("筛掉了 1 条", data["notice"])
+            self.assertEqual(data["sources"][0]["match_count"], 1)
+            (self.home / "sub").mkdir()
+            config["科研工作流"]["files"] = [str(self.home / "sub" / ".." / "SKILL.md")]
+            self.assertEqual(memory.recall("甲", "无此关键词")["library"],
+                             {"guide": 0, "knowledge": 0, "code": 0})
+
     def test_topic_heading_survives_later_mentions_and_display_limit(self):
         skill = self.home / "SKILL.md"
         skill.write_text("索引", encoding="utf-8")
@@ -240,6 +305,17 @@ class Handoff(unittest.TestCase):
         config = memory.projects()
         config["甲"]["aliases"].append("旧名")
         (self.home / "sources.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def test_ambiguous_alias_cannot_choose_a_project_by_file_order(self):
+        cfg = {"甲":{"aliases":["Lab"]}, "乙":{"aliases":["lab"]}}
+        for catalog in [cfg, dict(reversed(list(cfg.items())))]:
+            with patch.object(memory, "projects", return_value=catalog):
+                with self.assertRaisesRegex(ValueError, "别名"):
+                    memory.recall("LAB")
+                with self.assertRaisesRegex(ValueError, "别名"):
+                    memory.propose("lab", "样本", "按个体", "记录", "A")
+                self.assertEqual(memory.recall("甲")["project"], "甲")
+                self.assertEqual(memory.review(), [])
 
     def test_alias_added_after_confirmation(self):
         old = memory.propose("旧名", "范围", "原样本", "记录一", "A")

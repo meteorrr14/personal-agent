@@ -1,4 +1,4 @@
-"""Summarize original H5AD counts or existing per-cell QC metrics. No filtering."""
+"""单细胞质控。Summarize original H5AD counts or existing per-cell QC metrics. No filtering."""
 import argparse
 from pathlib import Path
 

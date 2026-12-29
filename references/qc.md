@@ -2,7 +2,7 @@
 
 ## 条码判定与环境 RNA
 
-按实际捕获核对全条码的原始 UMI 矩阵。区分条码是否有细胞证据和已保留细胞内的背景贡献。已有判定先沿用并[复核分母](#复核已有决定)。排名曲线显示低计数背景和高计数保留区，不能单凭曲线逐条码决定去留。
+**空液滴判定**　按实际捕获核对全条码的原始 UMI 矩阵。区分条码是否有细胞证据和已保留细胞内的背景贡献。已有判定先沿用并[复核分母](#复核已有决定)。排名曲线显示低计数背景和高计数保留区，不能单凭曲线逐条码决定去留。
 
 ### Python 条码判定
 
@@ -33,7 +33,7 @@ cellbender remove-background --cuda --input raw_feature_bc_matrix.h5 --output ou
 
 ### Python 逐组质控
 
-在[课题目录](environment.md#从课题目录运行)用[质控脚本](../scripts/omics_qc.py)读取可放入内存、同物种同面板的 H5AD。细胞名取 `obs_names`。确认 X 为原始计数时可将 `--layer counts` 换成 `--use-x`。基因符号默认取 `var_names`，另列时加 `--symbol gene_symbol`。
+在[课题目录](environment.md#从课题目录运行)用[单细胞质控脚本](../scripts/omics_qc.py)读取可放入内存、同物种同面板的 H5AD。细胞名取 `obs_names`。确认 X 为原始计数时可将 `--layer counts` 换成 `--use-x`。基因符号默认取 `var_names`，另列时加 `--symbol gene_symbol`。
 
 ```powershell
 & $py -X utf8 "$skill/scripts/omics_qc.py" cells.h5ad --unit capture --layer counts --outdir qc-py

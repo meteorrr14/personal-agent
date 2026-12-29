@@ -4,6 +4,37 @@ from importlib.util import find_spec
 
 @unittest.skipUnless(find_spec("sklearn") and find_spec("pandas"), "needs the omics environment")
 class Blocks(unittest.TestCase):
+    def test_saved_predictions_keep_visits_and_targets_but_reject_bad_handoffs(self):
+        import numpy as np
+        import pandas as pd
+        from scripts.omics_blocks import block_errors
+
+        p = pd.DataFrame({
+            "sample_id": ["01", "1", "c", "b", "d"], "donor": list("AACBD"),
+            "fold": [0, 0, 0, 1, 1], "target": "lipid",
+            "observed": [0, 0, 3, 0, 4], "predicted": [5.25, 0, 3, 0, 4],
+            "baseline": [2, 2, 2, 1, 1],
+        })
+        good = pd.concat([p, p.assign(target="protein")], ignore_index=True)
+        errors = block_errors(good.astype(str))
+        self.assertEqual(errors.n_samples.tolist(), [5, 5])
+        self.assertEqual(errors.n_donors.tolist(), [4, 4])
+        np.testing.assert_allclose(errors.donor_rmse, np.sqrt(5.25**2 / 8))
+        np.testing.assert_allclose(errors.donor_baseline_rmse, np.sqrt(15 / 4))
+        # Counting the high-error first visit twice would reverse the comparison.
+        with self.assertRaisesRegex(ValueError, "sample_id.*target"):
+            block_errors(pd.concat([p, p.iloc[:1]], ignore_index=True))
+        with self.assertRaisesRegex(ValueError, "donor|供者"):
+            block_errors(p.assign(fold=[0, 1, 0, 1, 1]))
+        with self.assertRaisesRegex(ValueError, "fold|折"):
+            block_errors(pd.concat([p, p.assign(target="protein").iloc[:3]]))
+        with self.assertRaisesRegex(ValueError, "target"):
+            block_errors(p.assign(target=p.target.mask(p.index == 0)))
+        with self.assertRaisesRegex(ValueError, "fold"):
+            block_errors(p.drop(columns="fold"))
+        with self.assertRaisesRegex(ValueError, "sample_id|donor|供者"):
+            block_errors(pd.concat([p, p.assign(target="protein", donor=list("XXCBD"))]))
+
     def test_holdout_never_sets_training_scale_or_baseline(self):
         import numpy as np
         import pandas as pd

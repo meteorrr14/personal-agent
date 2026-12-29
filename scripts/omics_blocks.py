@@ -38,12 +38,30 @@ def block_errors(rows):
     For equal donor weight, average squared errors within each donor, then across
     donors, then take the square root. Both estimates use the same predictions.
     """
-    if not np.isfinite(rows[["observed", "predicted", "baseline"]].to_numpy(float)).all():
+    keys = ["sample_id", "donor", "fold", "target"]
+    values = ["observed", "predicted", "baseline"]
+    missing = [name for name in keys + values if name not in rows]
+    if missing:
+        raise ValueError("留出表缺列 " + ", ".join(missing))
+    ids = rows[keys].apply(unit_ids)
+    duplicate = ids.duplicated(["sample_id", "target"])
+    if duplicate.any():
+        bad = ids.loc[duplicate].iloc[0]
+        raise ValueError(f"重复的 sample_id={bad.sample_id}, target={bad.target}。请核对是否合并了多轮预测")
+
+    # Repeated targets share one assignment per sample in this round.
+    assignments = ids.drop(columns="target").drop_duplicates()
+    split = donor_folds(assignments, assignments).set_index("sample_id")
+    ids["fold"] = ids.sample_id.map(split.fold)
+    if ids.groupby("target", observed=True).fold.nunique().lt(2).any():
+        raise ValueError("每个目标至少要有两个留出折，请核对缺失的预测")
+
+    scores = rows[values].apply(pd.to_numeric, errors="coerce").astype(float)
+    if not np.isfinite(scores.to_numpy()).all():
         raise ValueError("Compare model and baseline on the same complete observations")
-    errors = rows[["target"]].assign(
-        donor=unit_ids(rows.donor),
-        rmse=(rows.predicted - rows.observed)**2,
-        baseline_rmse=(rows.baseline - rows.observed)**2,
+    errors = ids[["target", "donor"]].assign(
+        rmse=(scores.predicted - scores.observed)**2,
+        baseline_rmse=(scores.baseline - scores.observed)**2,
     )
     samples = errors.groupby("target", sort=False, observed=True)
     per_donor = errors.groupby(["target", "donor"], sort=False, observed=True).mean()

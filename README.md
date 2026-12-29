@@ -176,7 +176,7 @@ Windows 默认把记忆保存在 `%LOCALAPPDATA%\PersonalAgent\shared.sqlite3`�
 }
 ```
 
-先查课题和通用的已确认决定。带关键词时才查原文，也会筛选决定。`files` 是本项目资料。给“科研工作流”登记当前安装的 `SKILL.md` 后，`library` 指向它的课题可共用技能目录、关联指南、`scripts` 和 `examples` 下的 Python 源码，以及 `knowledge` 所列目录中的 Markdown 笔记。选择可共用的学科目录，课题原文单独登记。共用方法不继承其他项目的决定和文件。
+项目名和别名各自唯一。先查课题和通用的已确认决定。带关键词时才查原文，也会筛选决定。`files` 是本项目资料。给“科研工作流”登记当前安装的 `SKILL.md` 后，`library` 指向它的课题可共用技能目录、关联指南、`scripts` 和 `examples` 下的 Python 源码，以及 `knowledge` 所列目录中的 Markdown 笔记。选择可共用的学科目录，课题原文单独登记。共用方法不继承其他项目的决定和文件。
 
 ```powershell
 $memory = "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py"
@@ -184,7 +184,7 @@ py -3.12 -B -X utf8 $memory recall "示例"
 py -3.12 -B -X utf8 $memory recall "示例" "变化量之差"
 ```
 
-查“变化量之差”可核对[前后配对和缺失](references/metabolomics.md#两组变化量之差)、[paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。查“跨组学预测”可对照[按人和按测量计算的误差](scripts/omics_blocks.py)与[结论反转的例子](tests/test_omics_blocks.py)。[检索用法](references/knowledge.md#按问题查方法)
+查“变化量之差”可核对[前后配对和缺失](references/metabolomics.md#两组变化量之差)、[paired_changes](scripts/metabolomics.py) 和[可复算输入](tests/test_metabolomics.py)。查“跨组学预测”或 `omics_blocks` 可对照[按人和按测量计算的误差](scripts/omics_blocks.py)与[结论反转的例子](tests/test_omics_blocks.py)。[检索用法](references/knowledge.md#按问题查方法)
 
 ### 和 Dot 一起用
 

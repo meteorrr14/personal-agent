@@ -43,6 +43,20 @@ class Metabolomics(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "condition"):
             paired_changes(x, m.assign(condition=list("AABBBBAB")), 0, 1)
 
+    def test_infinite_log_signals_cannot_cancel_before_the_pair_check(self):
+        from scripts.metabolomics import paired_changes
+        meta = pd.DataFrame({"donor": ["A", "A", "B", "B"], "condition": ["a", "a", "b", "b"],
+                             "visit": ["pre", "post", "pre", "post"]})
+        for bad in [-np.inf, np.inf]:
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "infinite|无穷"):
+                paired_changes(pd.DataFrame([[bad, bad, 0., 1.]]), meta, "pre", "post")
+        valid = pd.DataFrame([[0., np.nan, 0., 1.], [np.nan, 0., 1., 3.]])
+        delta, people = paired_changes(valid, meta, "pre", "post")
+        self.assertEqual(people.loc["A", ["n_peaks_before", "n_peaks_after", "n_peaks_paired"]].tolist(),
+                         [1, 1, 0])
+        self.assertTrue(delta["A"].isna().all())
+        self.assertEqual(delta["B"].tolist(), [1., 2.])
+
     def test_missing_peak_and_wholly_empty_visit_are_different(self):
         import warnings
         from scripts.metabolomics import paired_changes

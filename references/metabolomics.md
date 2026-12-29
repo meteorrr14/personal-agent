@@ -156,7 +156,7 @@ result.join(detected.add_prefix("detected_")).to_csv("peak_effects.csv")
 
 ### 两组变化量之差
 
-两组人不同，每人固定一组，有前后两份标本。无须调整其他协变量时，用未填补的 log₂ 强度按[供者编号](statistics.md#供者编号)对齐。每人每次只留一份已处理技术重复的测量。`visit` 用样本表中的两个实际标签。
+两组人不同，每人固定一组，有前后两份标本。无须调整其他协变量时，用未填补的 log₂ 强度按[供者编号](statistics.md#供者编号)对齐。外部表先排查无穷值。原始零值先核对未检出编码，取对数后的 0 可以是有效值。每人每次只留一份已处理技术重复的测量。`visit` 用样本表中的两个实际标签。
 
 ```python
 from scripts.metabolomics import paired_changes, contrast

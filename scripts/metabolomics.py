@@ -201,6 +201,8 @@ def paired_changes(x, meta, before, after):
     Pass the result to contrast for independent groups without covariates.
     """
     m = _aligned(x, meta)
+    if np.isinf(x.to_numpy(float)).any():
+        raise ValueError("配对前发现无穷值，请核对取对数前的零值和未检出编码")
     m["donor"] = unit_ids(m.donor)
     m["visit"] = unit_ids(m.visit)
     if (before == after or set(m.visit) != {before, after}

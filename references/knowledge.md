@@ -14,11 +14,13 @@ py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" 
 
 ### 按问题查方法
 
-用 `recall(项目名, 关键词)` 查原话中的短语、函数或文件名。它会筛选决定，首次接续仍查完整决定。[接入方法库的课题](../README.md#跨-agent-共享记忆)可同时找到项目原文、指南、源码和 Obsidian。未接入的项目可另查“科研工作流”。
+用 `recall(项目名, 关键词)` 查原话中的短语、函数、模块或文件名。它会筛选决定，首次接续仍查完整决定。[接入方法库的课题](../README.md#跨-agent-共享记忆)可同时找到项目原文、指南、源码和 Obsidian。未接入的项目可另查“科研工作流”。
 
 “谁随访后涨得更多”查“变化量之差”，按 `sources` 的行号和小节核对[配对条件](metabolomics.md#两组变化量之差)、`paired_changes` 和例题。相同标本换批上机查“跨批重测”。想知道新个体表现查“供者等权”或 `block_errors`。
 
-检索优先展示标题和定义。短缩写按词匹配，少数[常用写法](../scripts/search_terms.json)会一起查，如“组图”和“多面板”。`library` 给出各类总数，每类最多展示三份。`via` 指向引出该文件的一处链接。太宽时换具体词。项目事实回原表，决定只看 `confirmed`。已接入课题用关键词却没有 `library` 时，旧连接可能尚未重载，改用同库命令。
+标题、定义和明确链接的方法优先。常用[术语](../scripts/search_terms.json)可换用中英文，如“差异表达”和 `DE`。`library` 给出各类总数，每类最多展示三份。`via` 标明链接来源。未命中时换短语或查目录。项目事实回原表，决定只看 `confirmed`。
+
+项目别名有冲突时用唯一项目名。已接入的课题带关键词却没有 `library`，先看 `notice` 中的路径提示。旧连接未重载时用同库命令。
 
 ```powershell
 py -3.12 -X utf8 "$HOME/.agents/skills/personal-agent/scripts/shared_memory.py" recall '科研工作流' '变化量之差'

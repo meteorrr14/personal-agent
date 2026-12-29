@@ -38,15 +38,16 @@ def projects():
 
 def canonical(name, catalog):
     name = name.strip() or GLOBAL
-    for key, entry in catalog.items():
-        if any(name.casefold() == s.casefold() for s in [key, *entry.get("aliases", [])]):
-            return key
-    return name
+    matches = [key for key, entry in catalog.items()
+               if any(name.casefold() == s.strip().casefold() for s in [key, *entry.get("aliases", [])])]
+    if len(matches) > 1:
+        raise ValueError(f"项目别名 {name} 同时指向 {'、'.join(matches)}，请使用唯一项目名或修正 sources.json")
+    return matches[0] if matches else name
 
 
 def workflow_sources(config):
     """Return the installed guides, runnable library and selected Obsidian chapters."""
-    if SKILL not in map(Path, config.get("files", ())) or not SKILL.is_file():
+    if not SKILL.is_file() or not any(Path(p).resolve() == SKILL for p in config.get("files", ())):
         return {}
     root = SKILL.parent
     refs = root / "references"
@@ -81,12 +82,20 @@ LOCAL_LINK = re.compile(r"\[([^\]]+)\]\((?:\.\./|file:///[^)]*/personal-agent/)?
 def keyword(query):
     """Keep short identifiers separate from English word fragments, including next to Chinese."""
     terms = json.loads(Path(__file__).with_name("search_terms.json").read_text(encoding="utf-8"))
+    flags = re.IGNORECASE | re.ASCII
+    # Keep qualifiers around a known phrase, e.g. the specimen in a remeasurement query.
+    for phrase in terms["phrases"]:
+        if match := re.search(phrase, query, flags):
+            left, right = re.escape(query[:match.start()]), re.escape(query[match.end():])
+            return re.compile(f"{left}(?:{phrase}){right}", flags)
+    expr = None
     if re.fullmatch("[a-z0-9]{1,5}", query):
         expr = terms["short"].get(query, query)
-        expr = rf"(?<![a-z0-9])(?:{expr})(?![a-z0-9])"
-    else:
-        expr = next((p for p in terms["phrases"] if re.fullmatch(p, query)), re.escape(query))
-    return re.compile(expr, re.IGNORECASE | re.ASCII)
+    elif not query.isascii():
+        expr = next((s for s in terms["short"].values() if re.fullmatch(s, query, flags)), None)
+    if expr:
+        return re.compile(rf"(?<![a-z0-9])(?:{expr})(?![a-z0-9])", flags)
+    return re.compile(re.escape(query), flags)
 
 
 def lead_term(line):
@@ -120,13 +129,16 @@ def find_passages(path, query, pattern, links=None):
             match = pattern.search(line)
             if links is not None and markdown and not fenced and (match or in_topic):
                 for label, target in LOCAL_LINK.findall(line):
-                    if not (in_topic or pattern.search(heading) or pattern.search(label)):
+                    named = bool(pattern.search(label))
+                    if not (named or in_topic or pattern.search(heading)):
                         continue
                     if "/" not in target:
                         if path.parent != SKILL.parent / "references":
                             continue
                         target = "references/" + target
-                    links.setdefault(SKILL.parent / target, {"path": str(path), "line": n})
+                    dest = SKILL.parent / target
+                    if dest not in links or (named and not links[dest][0]):
+                        links[dest] = named, {"path": str(path), "line": n}
             if not match:
                 continue
             start = max(0, match.start() - 100)
@@ -138,7 +150,7 @@ def find_passages(path, query, pattern, links=None):
             else:
                 other.append(hit)
     count = len(headings) + len(other)
-    if not count and query == path.name.casefold():
+    if not count and query in (path.name.casefold(), path.stem.casefold()):
         return 1, [{"line": 1, "text": first_line, "filename": path.name}]
     # Keep the actual heading or definition even when later mentions fill the preview.
     headings.sort(key=lambda pair: pair[0] != query)
@@ -149,14 +161,16 @@ def find_passages(path, query, pattern, links=None):
     return count, preview
 
 
-def topic_order(item, query, pattern):
-    """Put an exact title, function or lead term before partial and incidental mentions."""
+def topic_order(item, query, pattern, named_links):
+    """Prefer named topics and linked methods over incidental mentions."""
     path = Path(item["path"])
     titles = [path.name.casefold(), path.stem.casefold()]
     for hit in item["matches"]:
         titles.extend((hit.get("section", "").casefold(), lead_term(hit["text"])))
-    return ("via" in item, query not in titles, not any(pattern.search(t) for t in titles),
-            -item["match_count"])
+        if item["kind"] == "knowledge":
+            titles.extend(label.casefold() for label in re.findall(r"\[([^\]]+)\]\(", hit["text"]))
+    return (query not in titles, not any(pattern.search(t) for t in titles),
+            path not in named_links, "via" in item, -item["match_count"])
 
 
 def recall(project: str = "通用", query: str = "") -> dict:
@@ -180,12 +194,16 @@ def recall(project: str = "通用", query: str = "") -> dict:
             data["projects"] = sorted(set(catalog) | {r[0] for r in db.execute(
                 "SELECT DISTINCT project_key(project) FROM decisions WHERE state='active' AND project!=?", (GLOBAL,))})
     scope = catalog.get(project, {})
-    files = dict.fromkeys(map(Path, scope.get("files", ())), "project")
+    files = dict.fromkeys((Path(p).resolve() for p in scope.get("files", ())), "project")
     results = {"guide": [], "code": [], "knowledge": []}
     links = {}
     if query and (project == "科研工作流" or scope.get("library") == "科研工作流"):
-        files.update(workflow_sources(catalog.get("科研工作流", {})))
-        data["library"] = {}
+        library = workflow_sources(catalog.get("科研工作流", {}))
+        if library:
+            files.update(library)
+            data["library"] = {}
+        else:
+            data["notice"] = data.get("notice", "") + "方法库未接入，请核对 sources.json 中科研工作流的 SKILL.md 路径。"
     for path, kind in files.items():
         item = {"path": str(path), "kind": kind, "available": path.is_file()}
         if query and item["available"]:
@@ -201,14 +219,15 @@ def recall(project: str = "通用", query: str = "") -> dict:
     if "library" in data:
         # Follow only explicit links into the installed library, never another project's files.
         found = {Path(item["path"]) for hits in results.values() for item in hits}
-        for target, via in links.items():
+        named_links = {p for p, (named, _) in links.items() if named}
+        for target, (_, via) in links.items():
             kind = files.get(target)
             if kind in ("guide", "code") and target not in found and target.is_file():
                 results[kind].append({"path": str(target), "kind": kind, "available": True,
                                       "via": via, "match_count": 0, "matches": []})
         for kind, hits in results.items():
             data["library"][kind] = len(hits)
-            hits.sort(key=lambda h: topic_order(h, query, pattern))
+            hits.sort(key=lambda h: topic_order(h, query, pattern, named_links))
             if len(hits) > 3:
                 for hit in hits[:3]:
                     hit["matches"] = hit["matches"][:2]
